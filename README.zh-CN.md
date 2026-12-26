@@ -1,0 +1,63 @@
+# PDF Auto Input · Demo 0.2
+
+Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户、无网络请求，不记录 PDF 或财务文本。
+
+## 直接使用（不需要安装 Python）
+
+1. **完整解压 ZIP。不要只把 EXE 单独复制出来。** 便携版 EXE 和 `python/`、`app/` 同属一个 dist 文件夹。
+2. 双击 **`dist\PDF_Auto_Input.exe`**。例如将项目解压至 `C:\Users\你的用户名\Downloads\PDF_Auto_Input`，EXE 就是 `C:\Users\你的用户名\Downloads\PDF_Auto_Input\dist\PDF_Auto_Input.exe`。
+3. 点击 Open PDF，或将 `samples\synthetic_statement.pdf` 拖到左侧预览。
+4. 在第 1 页从金额列第一行上方到最后一行下方拖出矩形；右侧应出现 24 行，例如第一行 `$1,234.56`、最后一行 `$12.05`。先核对文本，必要时编辑。第二页空白，用于测试无文字层提示。
+5. 直接打开记事本或执行 `run_test_window.bat`，聚焦一个测试输入框。
+6. 设置 After each row、字符间隔、行间延迟、起始行等。自动模式按 **F8** 连续输入；手动模式每次按 F8 输入下一行。也可按应用里的 Start，然后在倒计时期间切换目标窗口。
+7. 默认 F9 暂停/继续；F10 停止（Hotkeys 可自定义）。切换窗口会自动暂停，回到原目标窗口再按 F9；手动模式等待下一行时按 F8。
+8. 先用测试数据验证，之后才使用 Excel / Sage 50。输入本身可能改变目标应用中的数据，本工具不会自动保存或撤销其他应用中的输入。
+
+### 按键与参数
+
+| 设置 | 行为 |
+|--|--|
+| Enter | 普通回车 |
+| Double Enter | 两次普通回车，间隔 200ms，适用于先创建记录再进入下一行编辑的流程 |
+| Down | 独立方向键（extended scan code） |
+| NumPad Down | 小键盘 2 的方向功能，需 Num Lock OFF |
+| NumPad 2 | 小键盘数字 2，需 Num Lock ON |
+| Tab | 普通 Tab |
+| None | 每行之间不发送额外键；适合自定义目标应用 |
+| Character delay | 0–1000ms，默认 30ms |
+| Row delay | 0–5000ms，默认 200ms |
+| Countdown | 0–10s，默认 3s |
+| Start row | 从原始编辑器的第几行开始（1-based），默认 1 |
+| Apply row action after final row | 默认勾选；取消则最后一行只输入文字 |
+
+默认保留所有行和空格；可选择忽略空行或去除首尾空格。Unicode 用 SendInput 的 Unicode keyboard events 注入，不通过剪贴板粘贴；Copy 按钮只用于用户主动复制。Num Lock 状态不符时会暂停，按提示调整后 F9。保持目标窗口和输入焦点不变；同一个窗口内切换活动单元格/控件并不一定会被检测。按 Stop 后检查目标中是否已输入半行。需要继续时点击 Resume stopped checkpoint，确认原目标、文本和设置均未改变，再切回原窗口按 Pause/Resume；不确定的部分输入无法自动续输。0ms 表示不添加人为延时，依然有短事件循环开销。
+
+## v0.2 新功能
+- Append selections：勾选后每次框选将结果追加到待输入文本，默认仍为替换；不会混入显示行号。
+- Apply selection to pages：将当前选区应用到指定页码，例如 2-10,15；自动跳过不同页面尺寸及无选区文字的页。提交前确认行数；仍需检查布局一致性。
+- Review：只读逐行预览、识别金额小计、重复值和非金额/空行提醒；不删除重复行或改写数据。
+- 左侧独立滚动行号栏，当前输入行高亮，行号不进入剪贴板和模拟输入。
+- 双回车间隔 200ms，第二次回车之后才开始行间延迟；暂停、切窗和停止能在两个 Enter 之间中断。
+- Hotkeys：可选不同 F1–F11 热键（F12 为 Windows 保留）；无法注册 Stop 时禁用输入。
+- Preset：内置 Sage 50、Excel、Notepad，可保存自定义键和两个延迟。偏好只保存非敏感设置，不保留 PDF 或输入文字。
+- 断点继续：仅当文本、设置、原目标窗口保持一致且上一次没有不确定的部分注入时可用；仍需人工确认目标当前输入位置。
+
+## 构建单文件 EXE（Windows）
+便携文件夹已经带 Python，不要求系统安装 Python。若需要真正的 PyInstaller 单文件，请双击项目根目录 `build.bat`。首次构建需联网下载开发/打包依赖，程序运行仍离线。脚本使用项目内 Python（若无则使用已安装的 Python 3.12 x64），创建独立 .venv-win，不改 PATH 或系统设置。执行单元测试、PyInstaller、启动 smoke test，成功输出 `dist_single\PDF_Auto_Input.exe`。备用文件夹模式：命令行执行 `build.bat --onedir`，输出 `dist_onedir\PDF_Auto_Input\PDF_Auto_Input.exe`。原有 dist 便携版不被覆盖。
+
+## 源码运行与维护
+Python 3.12 x64 + Tk（Windows Python 自带）。从项目根目录：
+```bat
+py -3.12-64 -m venv .venv-win
+.venv-win\Scripts\python -m pip install -r requirements-dev.txt
+.venv-win\Scripts\python -m unittest discover -v
+.venv-win\Scripts\python app.py
+```
+`app.py` 界面；`pdf_extract.py` PDFium 坐标与字符提取；`input_engine.py` 单状态机（无阻塞 sleep）；`win_input.py` SendInput / RegisterHotKey；`tests/` 自动测试及测试窗口；`scripts/make_portable.py` 便携打包过程；`THIRD_PARTY_NOTICES.md` 开源说明；`docs/WINDOWS_TEST.md` 实机验收；`docs/TEST_REPORT.md` 当前测试证据。
+
+## 已知限制
+- 这是 Demo，不保证所有非标准 PDF 的字形/顺序都完全正确。按显示字符中心筛选，轴对齐矩形适合常见水平表格；旋转后的正常横向表格已做自动测试。无可用文字层时不会使用 OCR。复杂竖排、重叠字符、自定义字体编码或跨行排版需要人工核对。
+- PDF 空白行没有字形，不会凭空重建；用户手动粘贴/编辑的空白行默认保留。
+- 密码保护 PDF 若无法打开会提示，Demo 不提供密码输入。
+- SendInput 受 Windows UIPI 权限限制及目标软件对 Unicode keyboard events 的支持影响。禁止绕过权限。若目标为管理员权限应用，不默认提权；可检查目标的正常运行方式。首次先在记事本、Excel 或测试窗口验证。
+- 便携 EXE 已在 Linux 离线组装并做 PE 架构、DLL 文件、启动脚本 ZIP、原始包完整性静态核验。此处没有原生 Windows 桌面，未声称启动/真实按键测试已通过；单文件需在 Windows 构建。未代码签名，Windows 可能提示未知发布者；不要关闭防护，先核对来源及哈希。

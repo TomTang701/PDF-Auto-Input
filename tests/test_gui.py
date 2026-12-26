@@ -1,0 +1,43 @@
+"""GUI smoke test requires a desktop/display; skips explicitly on headless Linux."""
+import unittest
+import tkinter as tk
+from pathlib import Path
+from app import Application,create_root,MARGIN
+from tests.make_sample import AMOUNTS
+
+class GuiTest(unittest.TestCase):
+    def test_open_preview_selection_zoom_edit_close(self):
+        try: root=create_root()
+        except tk.TclError as exc: self.skipTest(f"No usable desktop/display: {exc}")
+        app=None
+        try:
+            app=Application(root)
+            root.update()
+            self.assertTrue(app.open_pdf(Path(__file__).resolve().parents[1]/"samples/synthetic_statement.pdf"))
+            root.update()
+            # Simulate canvas drag using actual coordinates with offsets and after scroll.
+            for scale in (100,150,75):
+                app.set_zoom(scale)
+                root.update()
+                w,h=app.image_size
+                app.canvas.xview_moveto(.25)
+                app.canvas.yview_moveto(.25)
+                root.update()
+                from types import SimpleNamespace
+                a=SimpleNamespace(x=MARGIN+420/612*w-app.canvas.canvasx(0),y=MARGIN+50/792*h-app.canvas.canvasy(0))
+                b=SimpleNamespace(x=MARGIN+560/612*w-app.canvas.canvasx(0),y=MARGIN+650/792*h-app.canvas.canvasy(0))
+                app.select_begin(a); app.select_move(b); app.select_end(b)
+                self.assertEqual(app.text_value().splitlines(),AMOUNTS)
+            app.goto(1)
+            self.assertFalse(app.view.has_text)
+            app.replace_text("A\n\nB")
+            self.assertEqual(app.raw_total,3)
+            self.assertEqual(app.text_value(),"A\n\nB")
+            app.root.update()
+            app._redraw_gutter()
+            self.assertGreaterEqual(len(app.gutter.find_all()),3)
+            self.assertEqual(app.text_value(),"A\n\nB")
+        finally:
+            if app: app.close()
+            else: root.destroy()
+if __name__=="__main__": unittest.main()

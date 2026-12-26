@@ -1,0 +1,43 @@
+test_open_preview_selection_zoom_edit_close (tests.test_gui.GuiTest.test_open_preview_selection_zoom_edit_close) ... skipped 'No usable desktop/display: no display name and no $DISPLAY environment variable'
+test_auto_order_and_final_key (tests.test_input.InputTests.test_auto_order_and_final_key) ... ok
+test_countdown_and_focus (tests.test_input.InputTests.test_countdown_and_focus) ... ok
+test_countdown_stop (tests.test_input.InputTests.test_countdown_stop) ... ok
+test_double_enter_manual_skip_final (tests.test_input.InputTests.test_double_enter_manual_skip_final) ... ok
+test_double_enter_pause_focus_preserves_first_action (tests.test_input.InputTests.test_double_enter_pause_focus_preserves_first_action) ... ok
+test_double_enter_spacing_and_order (tests.test_input.InputTests.test_double_enter_spacing_and_order) ... ok
+test_double_enter_stop_between_keys (tests.test_input.InputTests.test_double_enter_stop_between_keys) ... ok
+test_duplicate_start (tests.test_input.InputTests.test_duplicate_start) ... ok
+test_manual_wait_and_f8 (tests.test_input.InputTests.test_manual_wait_and_f8) ... ok
+test_partial_input_stops_without_retry (tests.test_input.InputTests.test_partial_input_stops_without_retry) ... ok
+test_pause_resume_partial (tests.test_input.InputTests.test_pause_resume_partial) ... ok
+test_preserve_and_prepare_lines (tests.test_input.InputTests.test_preserve_and_prepare_lines) ... ok
+test_resume_changed_text_or_settings_rejected (tests.test_input.InputTests.test_resume_changed_text_or_settings_rejected) ... ok
+test_resume_stopped_checkpoint_after_first_enter (tests.test_input.InputTests.test_resume_stopped_checkpoint_after_first_enter) ... ok
+test_scan_codes (tests.test_input.InputTests.test_scan_codes) ... ok
+test_send_failure_pauses_without_advancing (tests.test_input.InputTests.test_send_failure_pauses_without_advancing) ... ok
+test_start_row_and_blank (tests.test_input.InputTests.test_start_row_and_blank) ... ok
+test_start_row_before_blank_filter (tests.test_input.InputTests.test_start_row_before_blank_filter) ... ok
+test_stop_during_delay (tests.test_input.InputTests.test_stop_during_delay) ... ok
+test_switch_window_preserves_progress (tests.test_input.InputTests.test_switch_window_preserves_progress) ... ok
+test_uncertain_partial_input_cannot_resume (tests.test_input.InputTests.test_uncertain_partial_input_cannot_resume) ... ok
+test_unicode_surrogates (tests.test_input.InputTests.test_unicode_surrogates) ... ok
+test_blank_page (tests.test_pdf.PDFTests.test_blank_page) ... ok
+test_cropped_page (tests.test_pdf.PDFTests.test_cropped_page) ... ok
+test_exact_amounts (tests.test_pdf.PDFTests.test_exact_amounts) ... ok
+test_multiword_space (tests.test_pdf.PDFTests.test_multiword_space) ... ok
+test_reverse_selection_clamped (tests.test_pdf.PDFTests.test_reverse_selection_clamped) ... ok
+test_rotation (tests.test_pdf.PDFTests.test_rotation) ... ok
+test_zoom_scroll (tests.test_pdf.PDFTests.test_zoom_scroll) ... ok
+test_bundled_runtime_and_sources (tests.test_portable.PortableTests.test_bundled_runtime_and_sources) ... ok
+test_pe_and_launcher_archive (tests.test_portable.PortableTests.test_pe_and_launcher_archive) ... ok
+test_append_preserves_blank_rows (tests.test_workbench.WorkbenchTests.test_append_preserves_blank_rows) ... ok
+test_batch_geometry_skip_blank_and_mismatch (tests.test_workbench.WorkbenchTests.test_batch_geometry_skip_blank_and_mismatch) ... ok
+test_hotkey_validation (tests.test_workbench.WorkbenchTests.test_hotkey_validation) ... ok
+test_private_preferences_roundtrip (tests.test_workbench.WorkbenchTests.test_private_preferences_roundtrip) ... ok
+test_range (tests.test_workbench.WorkbenchTests.test_range) ... ok
+test_review_exact_and_nonamount (tests.test_workbench.WorkbenchTests.test_review_exact_and_nonamount) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 0.138s
+
+OK (skipped=1)
