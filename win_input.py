@@ -49,11 +49,14 @@ if sys.platform=="win32":
         def __init__(self):
             self.pid=K.GetCurrentProcessId()
         def foreground(self): return U.GetForegroundWindow()
-        def is_target(self, hwnd):
-            if not hwnd or not U.IsWindow(hwnd): return False
+        def identity(self,hwnd):
+            if not hwnd or not U.IsWindow(hwnd):return None
             pid=W.DWORD()
-            U.GetWindowThreadProcessId(hwnd,C.byref(pid))
-            return pid.value not in (0,self.pid)
+            thread=U.GetWindowThreadProcessId(hwnd,C.byref(pid))
+            return (hwnd,pid.value,int(thread)) if thread and pid.value else None
+        def is_target(self, hwnd):
+            identity=self.identity(hwnd)
+            return bool(identity and identity[1]!=self.pid)
         def _send(self,units):
             # A held modifier may change the meaning of an injected key. Do not release user's keys.
             if any(U.GetAsyncKeyState(v)&0x8000 for v in (0x10,0x11,0x12,0x5b,0x5c)):

@@ -46,8 +46,14 @@ class PDFDocument:
     def __len__(self): return len(self._doc)
     def page(self, index):
         if not 0 <= index < len(self): raise IndexError(index)
-        if self._page is not None: self._page.close()
-        self._page = PageView(self._doc[index])
+        if self._page is not None:
+            self._page.close()
+            self._page=None
+        raw=self._doc[index]
+        try:self._page=PageView(raw)
+        except Exception:
+            raw.close()
+            raise
         return self._page
     def close(self):
         if self._page:

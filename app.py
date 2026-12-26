@@ -9,11 +9,11 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from PIL import ImageTk
 from pdf_extract import PDFDocument, normalize_selection
-from input_engine import Controller, Config, KEYS, ACTIVE
+from input_engine import Controller, Config, KEYS, ACTIVE, PRIMITIVE_KEYS
 from win_input import WindowsKeyboard, Hotkeys
-from workbench import combine_text, parse_page_range, batch_extract, review_rows, Preferences, HOTKEY_CHOICES, validate_hotkeys
+from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_rows, Preferences, HOTKEY_CHOICES, validate_hotkeys
 
-APP_TITLE="PDF Auto Input v0.2"
+APP_TITLE="PDF Auto Input v0.2.1"
 MARGIN=16
 ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -45,7 +45,7 @@ class Application:
     def __init__(self,root):
         self.root=root
         root.title(APP_TITLE)
-        root.geometry("1280x850")
+        root.geometry("1280x900")
         root.minsize(880,600)
         self.doc=None
         self.view=None
@@ -64,6 +64,7 @@ class Application:
         self.preferences=Preferences()
         self.hotkeys=Hotkeys(self.queue,self.preferences.hotkeys)
         self.modal_busy=False
+        self.input_needs_review=False
         self.gutter_pending=False
         self.last_gutter_row=None
         self.after_id=None
@@ -151,6 +152,8 @@ class Application:
         ttk.Button(textbar,text="Select all",width=9,command=self.select_all).pack(side="right",padx=(0,4))
         self.review_btn=ttk.Button(textbar,text="Review",command=self.open_review)
         self.review_btn.pack(side="right",padx=(0,4))
+        self.undo_btn=ttk.Button(textbar,text="Undo",width=6,command=self.undo_input)
+        self.undo_btn.pack(side="right",padx=(0,4))
         text_frame=ttk.Frame(right); text_frame.pack(fill="both",expand=True)
         text_frame.rowconfigure(0,weight=1); text_frame.columnconfigure(1,weight=1)
         self.editor=tk.Text(text_frame,wrap="none",font=("Consolas",11),undo=True,bg="#ffffff",fg="#1f2937",insertbackground="#111827",padx=8,pady=8)
@@ -190,12 +193,15 @@ class Application:
         self.mode_var=tk.StringVar(value="Automatic")
         self.char_var=tk.StringVar(value="30")
         self.delay_var=tk.StringVar(value="200")
+        self.action_var=tk.StringVar(value="200")
+        self.pre_var=tk.StringVar(value="0")
+        self.sequence_var=tk.StringVar(value="Enter, Enter")
         self.count_var=tk.StringVar(value="3")
         self.start_var=tk.StringVar(value="1")
         self.last_var=tk.BooleanVar(value=True)
         self.blank_var=tk.BooleanVar(value=False)
         self.trim_var=tk.BooleanVar(value=False)
-        self.setting_widgets=[(self.preset_box,"readonly"),(self.save_profile_btn,"normal"),(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal")]
+        self.setting_widgets=[(self.preset_box,"readonly"),(self.save_profile_btn,"normal"),(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.undo_btn,"normal")]
         def combo(row,col,label,var,vals,width=13):
             ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
             widget=ttk.Combobox(options,state="readonly",textvariable=var,values=vals,width=width)
@@ -212,12 +218,20 @@ class Application:
         spin(1,2,"Row delay (ms)",self.delay_var,0,5000)
         spin(2,0,"Countdown (s)",self.count_var,0,10)
         spin(2,2,"Start row",self.start_var,1,1000000)
-        for row,var,label in [(3,self.last_var,"Apply row action after final row"),(4,self.blank_var,"Ignore blank rows"),(5,self.trim_var,"Trim leading and trailing whitespace")]:
+        spin(3,0,"Key gap (ms)",self.action_var,0,5000)
+        spin(3,2,"Before row (ms)",self.pre_var,0,5000)
+        self.seq_label=ttk.Label(options,text="Custom keys")
+        self.seq_label.grid(row=4,column=0,sticky="w",pady=3)
+        self.seq_entry=ttk.Entry(options,textvariable=self.sequence_var)
+        self.seq_entry.grid(row=4,column=1,columnspan=3,sticky="ew",pady=3,padx=(0,8))
+        self.key_var.trace_add("write",lambda *_:self._sequence_visibility())
+        self._sequence_visibility()
+        for row,var,label in [(5,self.last_var,"Apply row action after final row"),(6,self.blank_var,"Ignore blank rows"),(7,self.trim_var,"Trim leading and trailing whitespace")]:
             widget=ttk.Checkbutton(options,text=label,variable=var)
             widget.grid(row=row,column=0,columnspan=4,sticky="w",pady=2)
             self.setting_widgets.append((widget,"normal"))
         options.columnconfigure(1,weight=1); options.columnconfigure(3,weight=1)
-        ttk.Label(right,text="Double Enter: 200ms gap • NumPad Down: Num Lock OFF • NumPad 2: ON",wraplength=450,style="Subtitle.TLabel").pack(fill="x",pady=(7,4))
+        ttk.Label(right,text="Key gap applies between row keys. Custom: Enter, Down, Tab, NumPad Down, NumPad 2. Num Lock OFF for NumPad Down; ON for NumPad 2.",wraplength=450,style="Subtitle.TLabel").pack(fill="x",pady=(7,4))
         actions=ttk.Frame(right); actions.pack(fill="x",pady=(4,4))
         self.start_btn=ttk.Button(actions,text="Start  F8",command=self.start_button)
         self.pause_btn=ttk.Button(actions,text="Pause / Resume  F9",command=self.pause_button)
@@ -236,9 +250,15 @@ class Application:
         ttk.Label(root,textvariable=self.help_var,padding=(12,0,12,8),style="Subtitle.TLabel",wraplength=1100).pack(fill="x")
         self._update_hotkey_labels()
         self._schedule_gutter()
+    def _sequence_visibility(self):
+        if self.key_var.get()=="Custom":
+            self.seq_label.grid();self.seq_entry.grid()
+            self.seq_entry.configure(state="disabled" if self.engine.active else "normal")
+        else:
+            self.seq_label.grid_remove();self.seq_entry.grid_remove()
     def _update_hotkey_labels(self):
         start,pause,stop=self.preferences.hotkeys
-        self.start_btn.configure(text=f"Start  {start}")
+        self.start_btn.configure(text="New run…" if self.engine.state in ("Stopped","Completed") else f"Start  {start}")
         self.pause_btn.configure(text=f"Pause / Resume  {pause}")
         self.stop_btn.configure(text=f"Stop  {stop}")
         msg=f"{start} Start / Next   •   {pause} Pause / Resume   •   {stop} Stop"
@@ -268,29 +288,92 @@ class Application:
             self.gutter.create_text(width-7,y,text=str(line),anchor="e",font=("Consolas",10),fill="#0f766e" if line==current else "#64748b")
             line+=1
     def batch_apply(self):
-        if self.engine.active or not self.doc or not self.selection:
+        if self.engine.active or self.modal_busy or not self.doc or not self.selection:
             self.pdf_status.set("Select a rectangle before applying it to pages")
             return
         self.modal_busy=True
+        session=None
         try:
             start=min(self.index+2,len(self.doc))
             default=f"{start}-{len(self.doc)}"
-            value=simpledialog.askstring(APP_TITLE,f"Apply this rectangle to pages (1–{len(self.doc)}). Pages with different visual sizes or no text are skipped. Use 1-5,8.",initialvalue=default,parent=self.root)
+            value=simpledialog.askstring(APP_TITLE,f"Apply this rectangle to pages (1–{len(self.doc)}). Use 1-5,8. Review each page before applying.",initialvalue=default,parent=self.root)
             if value is None:return
             indices=parse_page_range(value,len(self.doc))
-            result=batch_extract(self.path,indices,self.selection,(self.view.width,self.view.height))
-            if not result.text:
-                self.pdf_status.set("No matching text on the requested pages; existing text kept")
-                return
-            count=len(result.text.split("\n"))
-            skipped=", ".join(map(str,result.skipped[:25])) or "None"
-            if len(result.skipped)>25:skipped+=" …"
-            mode="Append to" if self.append_var.get() else "Replace"
-            if messagebox.askyesno(APP_TITLE,f"{mode} input text with {count} rows from {len(result.pages)} page(s)?\nSkipped pages: {skipped}\nAlways review the collected rows before typing.",parent=self.root):
-                self.replace_text(combine_text(self.text_value(),result.text,self.append_var.get()))
-                self.pdf_status.set(f"Batch: {count} rows from {len(result.pages)} pages; {len(result.skipped)} skipped")
-        except Exception as exc:messagebox.showerror(APP_TITLE,str(exc),parent=self.root)
-        finally:self.modal_busy=False
+            session=BatchSession(self.path,self.selection,(self.view.width,self.view.height))
+            details=[];chosen=set();accept=False;pending=None
+            w=tk.Toplevel(self.root);w.title("Batch capture — review before applying");w.geometry("800x480")
+            w.transient(self.root);w.grab_set()
+            status=tk.StringVar(value=f"Reading 0 of {len(indices)} pages")
+            ttk.Label(w,textvariable=status,padding=10,style="Section.TLabel").pack(fill="x")
+            bar=ttk.Progressbar(w,maximum=len(indices),mode="determinate")
+            bar.pack(fill="x",padx=10,pady=3)
+            ttk.Label(w,text="Review page counts and previews. Select only the desired rows of this page list; skipped pages never contribute text.",padding=8,wraplength=750).pack(fill="x")
+            table=ttk.Frame(w,padding=(10,0,10,0));table.pack(fill="both",expand=True)
+            table.columnconfigure(0,weight=1);table.rowconfigure(0,weight=1)
+            tree=ttk.Treeview(table,columns=("page","rows","status","preview"),show="headings",selectmode="extended")
+            for col,label,width in (("page","Page",60),("rows","Rows",60),("status","Status",205),("preview","First / last value",350)):
+                tree.heading(col,text=label);tree.column(col,width=width,stretch=col=="preview")
+            tree.grid(row=0,column=0,sticky="nsew")
+            sc=ttk.Scrollbar(table,orient="vertical",command=tree.yview);sc.grid(row=0,column=1,sticky="ns")
+            tree.configure(yscrollcommand=sc.set)
+            controls=ttk.Frame(w,padding=8);controls.pack(fill="x")
+            def cancel():
+                nonlocal pending
+                if pending is not None:
+                    try:w.after_cancel(pending)
+                    except tk.TclError:pass
+                    pending=None
+                w.destroy()
+            def select_valid():
+                tree.selection_set([str(page.page) for page in details if page.text])
+            def apply():
+                nonlocal accept,chosen
+                chosen={int(i) for i in tree.selection()}
+                if not BatchResult(details).selected_text(chosen):
+                    status.set("Select at least one successful page.")
+                    return
+                accept=True;w.destroy()
+            ttk.Button(controls,text="Cancel",command=cancel).pack(side="right")
+            apply_btn=ttk.Button(controls,text="Apply selected pages",command=apply,state="disabled")
+            apply_btn.pack(side="right",padx=5)
+            all_btn=ttk.Button(controls,text="Select valid pages",command=select_valid,state="disabled")
+            all_btn.pack(side="left")
+            ttk.Button(controls,text="Deselect all",command=lambda:tree.selection_remove(tree.selection())).pack(side="left",padx=5)
+            def step():
+                nonlocal pending
+                pending=None
+                if not w.winfo_exists():return
+                if len(details)==len(indices):
+                    valid=sum(bool(page.text) for page in details)
+                    status.set(f"Ready: {valid} selectable pages; {len(details)-valid} skipped. Review before applying.")
+                    if valid:
+                        select_valid();apply_btn.configure(state="normal");all_btn.configure(state="normal")
+                    return
+                index=indices[len(details)]
+                try: page=session.read_page(index)
+                except Exception as exc:page=BatchPage(index+1,"",f"Read error ({type(exc).__name__}) — skipped")
+                details.append(page)
+                preview=""
+                if page.text:
+                    lines=page.text.split("\n")
+                    preview=lines[0][:80]+(" … "+lines[-1][:80] if len(lines)>1 else "")
+                tree.insert("","end",iid=str(page.page),values=(page.page,page.rows,page.status,preview))
+                bar.configure(value=len(details))
+                status.set(f"Reading {len(details)} of {len(indices)} pages")
+                pending=w.after(1,step)
+            w.protocol("WM_DELETE_WINDOW",cancel)
+            pending=w.after(1,step)
+            self.root.wait_window(w)
+            if accept:
+                result=BatchResult(details);text=result.selected_text(chosen)
+                self.replace_text(combine_text(self.text_value(),text,self.append_var.get()))
+                self.pdf_status.set(f"Batch: {len(text.splitlines())} rows from {sum(p.page in chosen and bool(p.text) for p in details)} pages; Undo restores prior text")
+            else:self.pdf_status.set("Batch cancelled; original input unchanged")
+        except Exception as exc:
+            if self.root.winfo_exists():messagebox.showerror(APP_TITLE,str(exc),parent=self.root)
+        finally:
+            if session:session.close()
+            self.modal_busy=False
     def open_review(self):
         if self.engine.active:return
         rows,total,count=review_rows(self.text_value())
@@ -313,6 +396,12 @@ class Application:
             sx=ttk.Scrollbar(frame,orient="horizontal",command=tree.xview);sx.grid(row=1,column=0,sticky="ew")
             tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
             for row in rows:tree.insert("","end",values=(row.line,row.raw,"" if row.amount is None else str(row.amount),row.note))
+            def confirm():
+                self.input_needs_review=False
+                self.pdf_status.set("Existing input confirmed for use")
+                w.destroy()
+            if self.input_needs_review:
+                ttk.Button(w,text="Use reviewed input from previous document",command=confirm).pack(pady=(0,5))
             ttk.Button(w,text="Close",command=w.destroy).pack(pady=(0,8))
             self.root.wait_window(w)
         finally:self.modal_busy=False
@@ -321,15 +410,17 @@ class Application:
         profile=self.preferences.choices().get(self.preset_var.get())
         if profile:
             self.key_var.set(profile["key"]);self.char_var.set(str(profile["char_ms"]));self.delay_var.set(str(profile["line_ms"]))
+            self.action_var.set(str(profile.get("action_ms",200)));self.pre_var.set(str(profile.get("pre_ms",0)))
+            self.sequence_var.set(", ".join(profile.get("row_sequence") or ("Enter","Enter")))
     def save_profile(self):
         if self.engine.active:return
         self.modal_busy=True
         try:
-            name=simpledialog.askstring(APP_TITLE,"Name this input preset (action and two delays only):",parent=self.root)
+            name=simpledialog.askstring(APP_TITLE,"Name this input preset (key sequence and delays only):",parent=self.root)
             if not name:return
             if name.strip() in self.preferences.profiles and not messagebox.askyesno(APP_TITLE,"Replace the existing preset?",parent=self.root):return
             config=self._config();config.validate()
-            self.preferences.save_profile(name,{"key":config.key,"char_ms":config.char_ms,"line_ms":config.line_ms})
+            self.preferences.save_profile(name,{"key":config.key,"char_ms":config.char_ms,"line_ms":config.line_ms,"action_ms":config.action_ms,"pre_ms":config.pre_ms,"row_sequence":list(config.row_sequence)})
             self.preferences.save()
             self.preset_box.configure(values=list(self.preferences.choices()));self.preset_var.set(name.strip())
         except (ValueError,OSError) as exc:messagebox.showerror(APP_TITLE,str(exc),parent=self.root)
@@ -413,7 +504,10 @@ class Application:
         self.doc,self.view=new_doc,new_view
         self.path=Path(path)
         self.index=0; self.selection=None; self.selected_text=""
+        self.input_needs_review=bool(self.text_value()) and not self.append_var.get()
         self._display_image(image,reset=True)
+        if self.input_needs_review:
+            self.pdf_status.set("Previous input retained. Select new text or use Review to confirm it before typing.")
         return True
     def goto(self,index):
         if not self.doc or self.engine.active: return
@@ -495,16 +589,30 @@ class Application:
                 messagebox.showerror(APP_TITLE,str(exc),parent=self.root); return
             if self.selected_text:self.replace_text(combine_text(self.text_value(),self.selected_text,self.append_var.get()))
             count=len(self.selected_text.split("\n")) if self.selected_text else 0
-            self.pdf_status.set(f"Selection: {count} rows • "+("Review extracted values on the right" if count else "No text in this rectangle"))
+            self.pdf_status.set(f"Selection: {count} rows • "+("Review extracted values on the right" if count else "No text in this rectangle; existing input retained"))
     def text_value(self): return self.editor.get("1.0","end-1c")
     def replace_text(self,value):
         if self.engine.active:return
-        self.editor.delete("1.0","end")
-        self.editor.insert("1.0",value)
+        self.input_needs_review=False
+        if value==self.text_value():return
+        self.editor.edit_separator()
+        self.editor.configure(autoseparators=False)
+        try:
+            self.editor.delete("1.0","end")
+            self.editor.insert("1.0",value)
+        finally:
+            self.editor.configure(autoseparators=True)
+            self.editor.edit_separator()
         self.editor.edit_modified(False)
+        self._update_lines()
+    def undo_input(self):
+        if self.engine.active:return
+        try:self.editor.edit_undo()
+        except tk.TclError:return
         self._update_lines()
     def _text_changed(self,_=None):
         if self.editor.edit_modified():
+            self.input_needs_review=False
             self.editor.edit_modified(False)
             self._update_lines()
     def _update_lines(self):
@@ -527,14 +635,18 @@ class Application:
         try:self.menu.tk_popup(e.x_root,e.y_root)
         finally:self.menu.grab_release()
     def _config(self):
-        return Config(key=self.key_var.get(),char_ms=int(self.char_var.get()),line_ms=int(self.delay_var.get()),countdown=int(self.count_var.get()),start_line=int(self.start_var.get()),mode=self.mode_var.get(),last_key=self.last_var.get(),ignore_blank=self.blank_var.get(),trim=self.trim_var.get())
+        return Config(key=self.key_var.get(),char_ms=int(self.char_var.get()),line_ms=int(self.delay_var.get()),countdown=int(self.count_var.get()),start_line=int(self.start_var.get()),mode=self.mode_var.get(),last_key=self.last_var.get(),ignore_blank=self.blank_var.get(),trim=self.trim_var.get(),action_ms=int(self.action_var.get()),pre_ms=int(self.pre_var.get()),row_sequence=tuple(v.strip() for v in self.sequence_var.get().split(",")) if self.key_var.get()=="Custom" else ())
     def _can_inject(self):
         return sys.platform=="win32" and self.hotkeys.stop_ready
-    def _start(self,target=None):
+    def _start(self,target=None,*,restart=False):
+        if self.input_needs_review:
+            self.engine.message="Previous document input retained; select new text, edit it or explicitly confirm Review first"
+            self._refresh_status()
+            return
         if not self._can_inject():
             self.engine.message="Windows keyboard input or emergency stop hotkey unavailable"
             return
-        try: self.engine.start(self.text_value(),self._config(),time.monotonic(),target)
+        try: self.engine.start(self.text_value(),self._config(),time.monotonic(),target,restart=restart)
         except (ValueError,RuntimeError) as exc:
             self.engine.message=str(exc)
         self._refresh_status()
@@ -542,7 +654,13 @@ class Application:
         if self.engine.active:
             self.engine.message=f"For the next manual row, focus target and press {self.preferences.hotkeys[0]}"
             return
-        self._start()
+        if self.engine.state in ("Stopped","Completed"):
+            self.modal_busy=True
+            try:
+                accepted=messagebox.askyesno(APP_TITLE,f"The previous run {self.engine.state.lower()}. A new run starts from source row {self.start_var.get()} and may repeat data already entered. Check the target. Start a NEW run? For continuation use Resume stopped checkpoint instead.",parent=self.root)
+            finally:self.modal_busy=False
+            if accepted:self._start(restart=True)
+        else:self._start()
     def pause_button(self):
         self.engine.toggle_pause(time.monotonic())
         if self.engine.state=="Paused" and self.engine.target is not None and self.keyboard.foreground()!=self.engine.target:
@@ -556,6 +674,8 @@ class Application:
         elif key==8:
             if self.engine.active:
                 self.engine.next_manual(now)
+            elif self.engine.state in ("Stopped","Completed"):
+                self.engine.message="Previous run ended — return to the tool and choose New run or Resume stopped checkpoint"
             elif self.keyboard.is_target(foreground):
                 if foreground==self.keyboard.foreground(): self._start(foreground)
             else: self.engine.message="Focus the target first, or click Start and switch during countdown"
@@ -589,6 +709,8 @@ class Application:
             self._schedule_gutter()
         if self.last_state!=e.state:
             self.last_state=e.state
+            self._update_hotkey_labels()
+            self._sequence_visibility()
             for widget,normal in self.setting_widgets: widget.configure(state="disabled" if active else normal)
             self.editor.configure(state="disabled" if active else "normal")
             self.clear_btn.configure(state="disabled" if active else "normal")

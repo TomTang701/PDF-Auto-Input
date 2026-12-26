@@ -43,3 +43,11 @@
 - [ ] Stop while typing, inspect original field, choose Resume stopped checkpoint, then refocus original target and press Pause/Resume. Changing data or settings prevents checkpoint resume.
 - [ ] Choose three different function keys, test Start/Next, Pause/Resume and emergency Stop. Conflicting registration must not silently enable input.
 - [ ] Save a custom preset; restart and apply it. No PDF content or entered text is saved.
+
+## E. v0.2.1 additions
+- [ ] Stop after partial row and press Start hotkey: no new typing. Confirm New run explicitly or resume eligible stopped checkpoint.
+- [ ] Set custom key sequence, key gap and before-row delay; observe ordered events in the synthetic test window.
+- [ ] Batch across mixed pages: verify preview rows, deselect unwanted pages, cancel without altering existing text, then apply and Undo.
+- [ ] Open a different PDF without Append; previous editor text is retained but start is blocked until confirmed or replaced.
+- [ ] Review negative currency formatting and numerically equal duplicate hints; copied text is unchanged.
+- [ ] Test the packaged EXE on Windows before using genuine financial data.

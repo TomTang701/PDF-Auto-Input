@@ -40,4 +40,55 @@ class GuiTest(unittest.TestCase):
         finally:
             if app: app.close()
             else: root.destroy()
+    def test_v021_batch_apply_undo_and_restart_guard(self):
+        from unittest.mock import patch
+        from tkinter import ttk
+        try: root=create_root()
+        except tk.TclError as exc: self.skipTest(f"No usable desktop/display: {exc}")
+        app=None
+        try:
+            app=Application(root);root.update()
+            app.open_pdf(Path(__file__).resolve().parents[1]/"samples/synthetic_statement.pdf")
+            app.replace_text("KEEP")
+            app.append_var.set(True)
+            app.selection=(420/612,50/792,560/612,650/792)
+            def descendants(w):
+                for child in w.winfo_children():
+                    yield child
+                    yield from descendants(child)
+            def batch_dialog_action():
+                for child in descendants(root):
+                    if isinstance(child,ttk.Button) and child.cget("text")=="Apply selected pages" and str(child.cget("state"))=="normal":
+                        child.invoke();return
+                root.after(30,batch_dialog_action)
+            timer=root.after(30,batch_dialog_action)
+            # Avoid hanging a CI runner if the modal is not constructed.
+            def bailout():
+                for child in root.winfo_children():
+                    if isinstance(child,tk.Toplevel):child.destroy()
+            limit=root.after(5000,bailout)
+            try:
+                with patch("app.simpledialog.askstring",return_value="1-2"):
+                    app.batch_apply()
+            finally:
+                root.after_cancel(limit)
+                try:root.after_cancel(timer)
+                except tk.TclError:pass
+            self.assertEqual(app.text_value().splitlines(),["KEEP"]+AMOUNTS)
+            app.undo_input()
+            self.assertEqual(app.text_value(),"KEEP")
+            app.key_var.set("Custom");app.sequence_var.set("Enter, Tab")
+            app.action_var.set("400");app.pre_var.set("250")
+            self.assertEqual(app._config().actions(),("Enter","Tab"))
+            self.assertEqual(app._config().action_ms,400)
+            app.engine.state="Stopped"
+            with patch("app.messagebox.askyesno",return_value=False), patch.object(app,"_start") as start:
+                app.start_button()
+                start.assert_not_called()
+            with patch("app.messagebox.askyesno",return_value=True), patch.object(app,"_start") as start:
+                app.start_button()
+                start.assert_called_once_with(restart=True)
+        finally:
+            if app:app.close()
+            else:root.destroy()
 if __name__=="__main__": unittest.main()

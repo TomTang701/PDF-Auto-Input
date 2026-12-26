@@ -1,4 +1,4 @@
-# PDF Auto Input · Demo 0.2
+# PDF Auto Input · Demo 0.2.1
 
 Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户、无网络请求，不记录 PDF 或财务文本。
 
@@ -18,7 +18,7 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 | 设置 | 行为 |
 |--|--|
 | Enter | 普通回车 |
-| Double Enter | 两次普通回车，间隔 200ms，适用于先创建记录再进入下一行编辑的流程 |
+| Double Enter | 两次普通回车，间隔可设（默认 200ms），适用于先创建记录再进入下一行编辑的流程 |
 | Down | 独立方向键（extended scan code） |
 | NumPad Down | 小键盘 2 的方向功能，需 Num Lock OFF |
 | NumPad 2 | 小键盘数字 2，需 Num Lock ON |
@@ -37,10 +37,12 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 - Apply selection to pages：将当前选区应用到指定页码，例如 2-10,15；自动跳过不同页面尺寸及无选区文字的页。提交前确认行数；仍需检查布局一致性。
 - Review：只读逐行预览、识别金额小计、重复值和非金额/空行提醒；不删除重复行或改写数据。
 - 左侧独立滚动行号栏，当前输入行高亮，行号不进入剪贴板和模拟输入。
-- 双回车间隔 200ms，第二次回车之后才开始行间延迟；暂停、切窗和停止能在两个 Enter 之间中断。
+- 双回车默认间隔 200ms，Key gap 可调整，Before row 可设行首等待；可选 Enter → Tab、Down → Enter 或自定义 1–5 个键。暂停、切窗和停止可在按键之间中断。
 - Hotkeys：可选不同 F1–F11 热键（F12 为 Windows 保留）；无法注册 Stop 时禁用输入。
 - Preset：内置 Sage 50、Excel、Notepad，可保存自定义键和两个延迟。偏好只保存非敏感设置，不保留 PDF 或输入文字。
-- 断点继续：仅当文本、设置、原目标窗口保持一致且上一次没有不确定的部分注入时可用；仍需人工确认目标当前输入位置。
+- 断点继续：仅当文本、设置、原目标窗口及进程保持一致且上一次没有不确定的部分注入时可用；仍需人工确认目标当前输入位置。停止或完成后按 F8 不会自动重输；点 New run 明确确认才开始新运行。
+- 批量框选逐页预览，选择要保留的页面；可以取消且不影响原有数据，确认后 Undo 可撤销。
+- 金额审核支持常见负数格式并提示等值重复；仍保留原始文本。
 
 ## 构建单文件 EXE（Windows）
 便携文件夹已经带 Python，不要求系统安装 Python。若需要真正的 PyInstaller 单文件，请双击项目根目录 `build.bat`。首次构建需联网下载开发/打包依赖，程序运行仍离线。脚本使用项目内 Python（若无则使用已安装的 Python 3.12 x64），创建独立 .venv-win，不改 PATH 或系统设置。执行单元测试、PyInstaller、启动 smoke test，成功输出 `dist_single\PDF_Auto_Input.exe`。备用文件夹模式：命令行执行 `build.bat --onedir`，输出 `dist_onedir\PDF_Auto_Input\PDF_Auto_Input.exe`。原有 dist 便携版不被覆盖。
@@ -60,4 +62,4 @@ py -3.12-64 -m venv .venv-win
 - PDF 空白行没有字形，不会凭空重建；用户手动粘贴/编辑的空白行默认保留。
 - 密码保护 PDF 若无法打开会提示，Demo 不提供密码输入。
 - SendInput 受 Windows UIPI 权限限制及目标软件对 Unicode keyboard events 的支持影响。禁止绕过权限。若目标为管理员权限应用，不默认提权；可检查目标的正常运行方式。首次先在记事本、Excel 或测试窗口验证。
-- 便携 EXE 已在 Linux 离线组装并做 PE 架构、DLL 文件、启动脚本 ZIP、原始包完整性静态核验。此处没有原生 Windows 桌面，未声称启动/真实按键测试已通过；单文件需在 Windows 构建。未代码签名，Windows 可能提示未知发布者；不要关闭防护，先核对来源及哈希。
+- 便携 EXE 已在 Linux 离线组装并做 PE 架构、DLL 文件、启动脚本 ZIP、原始包完整性静态核验。Linux 环境的 GUI 测试跳过；Windows CI 构建、GUI 和单文件启动状态以 GitHub Actions 与对应版本发布说明为准。真实按键和 Sage 50 仍需本机验收。未代码签名，Windows 可能提示未知发布者；不要关闭防护，先核对来源及哈希。

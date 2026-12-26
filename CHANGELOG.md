@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.1 — 2026-12-26
+
+- Require explicit new-run confirmation after Stop/Completed; no blind replay via hotkey.
+- Configurable inter-key and pre-row delay, built-in combination actions and bounded custom sequences.
+- Cancellable per-page batch preview with selection and atomic Undo; empty/mismatched pages do not overwrite input.
+- Recognize common accounting negative amount forms, equal numeric duplicates and exact decimal subtotals.
+- Bind foreground target identity to window/process/thread; protect retained input when opening another document.
+- Extend GUI and unit regression tests; add packaged EXE startup smoke test to Windows CI.
+
 ## v0.2.0 — 2026-12-26
 
 - Double Enter row action with interruptible 200 ms delay.

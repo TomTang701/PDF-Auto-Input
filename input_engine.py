@@ -1,7 +1,8 @@
 """Nonblocking, single-owner input state machine. No Windows imports or background input."""
 from dataclasses import dataclass
 
-KEYS=("Enter","Double Enter","Down","NumPad Down","NumPad 2","Tab","None")
+PRIMITIVE_KEYS=("Enter","Down","NumPad Down","NumPad 2","Tab")
+KEYS=("Enter","Double Enter","Down","NumPad Down","NumPad 2","Tab","Enter → Tab","Down → Enter","Custom","None")
 ACTIVE=("Countdown","Running","Paused")
 
 def prepare_lines(text,ignore_blank=False,trim=False):
@@ -21,10 +22,21 @@ class Config:
     last_key: bool=True
     ignore_blank: bool=False
     trim: bool=False
+    action_ms: int=200
+    pre_ms: int=0
+    row_sequence: tuple[str,...]=()
+    def actions(self):
+        if self.key=="None":return ()
+        if self.key=="Double Enter":return ("Enter","Enter")
+        if self.key=="Enter → Tab":return ("Enter","Tab")
+        if self.key=="Down → Enter":return ("Down","Enter")
+        if self.key=="Custom":return self.row_sequence
+        return (self.key,)
     def validate(self):
         if self.key not in KEYS or self.mode not in ("Automatic","Manual"): raise ValueError("Invalid input mode or action")
-        for value,low,high,name in ((self.char_ms,0,1000,"Character delay"),(self.line_ms,0,5000,"Line delay"),(self.countdown,0,10,"Countdown")):
+        for value,low,high,name in ((self.char_ms,0,1000,"Character delay"),(self.line_ms,0,5000,"Line delay"),(self.action_ms,0,5000,"Key gap"),(self.pre_ms,0,5000,"Pre-input delay"),(self.countdown,0,10,"Countdown")):
             if not isinstance(value,int) or not low<=value<=high: raise ValueError(f"{name} must be {low}–{high}")
+        if self.key=="Custom" and (not 1<=len(self.row_sequence)<=5 or any(k not in PRIMITIVE_KEYS for k in self.row_sequence)): raise ValueError("Custom sequence needs 1–5 supported keys")
         if not isinstance(self.start_line,int) or self.start_line<1: raise ValueError("Start row must be >= 1")
 
 class Controller:
@@ -36,11 +48,13 @@ class Controller:
         self.row_index=0
         self.char_index=0
         self.action_index=0
+        self.row_prepared=False
         self.source_text=""
         self.can_resume=False
         self.stopped_manual_wait=False
         self.config=Config()
         self.target=None
+        self.target_identity=None
         self.due=0.0
         self.remaining=0.0
         self.resume_state="Running"
@@ -53,8 +67,9 @@ class Controller:
         return self.records[min(self.row_index,len(self.records)-1)][0]
     @property
     def progress(self): return self.row_index,len(self.records)
-    def start(self,text,config,now,target=None):
+    def start(self,text,config,now,target=None,*,restart=False):
         if self.active: raise RuntimeError("An input run is already active")
+        if self.state in ("Stopped","Completed") and not restart: raise RuntimeError("Previous run ended; explicitly confirm New run or Resume stopped checkpoint")
         config.validate()
         if not text: raise ValueError("Enter or extract some text first")
         raw=prepare_lines(text,False,config.trim)
@@ -66,15 +81,23 @@ class Controller:
         self.source_text=text
         self.config=config
         self.row_index=self.char_index=self.action_index=0
+        self.row_prepared=False
         self.can_resume=False
         self.target=target
+        self.target_identity=self._identity(target) if target is not None else None
         self.manual_wait=False
         self.state="Countdown"
         self.message="Switch to target window"
         self.due=now+config.countdown
+    def _identity(self,hwnd):
+        identify=getattr(self.keyboard,"identity",None)
+        return identify(hwnd) if identify else hwnd
+    def _bind_target(self,hwnd):
+        self.target=hwnd
+        self.target_identity=self._identity(hwnd)
     def _focus_ok(self):
         h=self.keyboard.foreground()
-        return self.keyboard.is_target(h) and (self.target is None or h==self.target)
+        return self.keyboard.is_target(h) and (self.target is None or (h==self.target and self._identity(h)==self.target_identity))
     def _pause(self,now,message,resume_state=None):
         self.remaining=max(0.0,self.due-now)
         self.resume_state=resume_state or self.state
@@ -89,7 +112,7 @@ class Controller:
             if not self._focus_ok():
                 self.message="Focus the original target window, then press Pause/Resume hotkey"
                 return
-            if self.target is None: self.target=self.keyboard.foreground()
+            if self.target is None: self._bind_target(self.keyboard.foreground())
             self.state=self.resume_state
             self.due=now+self.remaining
             self.message="Resumed"
@@ -134,7 +157,7 @@ class Controller:
             if not self._focus_ok():
                 self._pause(now,"No external target; focus it and press Pause/Resume hotkey","Countdown")
                 return
-            self.target=self.keyboard.foreground()
+            self._bind_target(self.keyboard.foreground())
             self.state="Running"
             self.message="Running"
             return
@@ -144,6 +167,12 @@ class Controller:
             return
         line=self.records[self.row_index][1]
         try:
+            # Pre-input wait applies once per row and survives pause/stop/resume.
+            if not self.row_prepared:
+                self.row_prepared=True
+                if self.config.pre_ms:
+                    self.due=now+self.config.pre_ms/1000
+                    return
             # One character or one line action per tick; never send an entire row in a loop.
             if self.char_index<len(line):
                 self.keyboard.send_char(line[self.char_index])
@@ -151,17 +180,16 @@ class Controller:
                 self.due=now+self.config.char_ms/1000
                 return
             final=self.row_index==len(self.records)-1
-            if self.config.key!="None" and (not final or self.config.last_key):
-                if self.config.key=="Double Enter":
-                    self.keyboard.send_key("Enter")
-                    self.action_index+=1
-                    if self.action_index==1:
-                        self.due=now+.2
-                        return
-                else:
-                    self.keyboard.send_key(self.config.key)
+            actions=self.config.actions() if not final or self.config.last_key else ()
+            if self.action_index<len(actions):
+                self.keyboard.send_key(actions[self.action_index])
+                self.action_index+=1
+                if self.action_index<len(actions):
+                    self.due=now+self.config.action_ms/1000
+                    return
             self.row_index+=1
             self.char_index=self.action_index=0
+            self.row_prepared=False
             self.due=now+self.config.line_ms/1000
             if final:
                 self.state="Completed"

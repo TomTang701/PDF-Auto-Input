@@ -11,8 +11,8 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 | Capture & review | Keyboard input |
 | --- | --- |
 | Rectangle selection using PDF character coordinates | Automatic or manual row-by-row input |
-| Scroll, zoom, page navigation and rotation-aware extraction | Enter, Double Enter, Down, NumPad Down, NumPad 2, Tab, None |
-| Append selections across pages or apply an existing rectangle to a page range | Adjustable character and row delays, countdown, start row |
+| Scroll, zoom, page navigation and rotation-aware extraction | Enter, Double Enter, Down, NumPad Down, NumPad 2, Tab, custom sequences, None |
+| Append selections across pages or apply an existing rectangle to a page range with cancellable preview | Adjustable character, row, inter-key and pre-input delays, countdown, start row |
 | Non-copyable line-number gutter and active-row highlight | Global configurable F1–F11 shortcuts |
 | Read-only row review, amount subtotal, duplicate and non-amount alerts | Foreground target guard, pause, stop and checked checkpoint resume |
 | No automatic modification of raw data | Local, nonsensitive presets for Sage 50, Excel and Notepad |
@@ -25,7 +25,7 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F9** pause/resume, **F10** stop.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
 
-Double Enter sends two distinct Enter events 200 ms apart; the configured row delay runs afterward. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
+Double Enter sends two distinct Enter events with a configurable key gap (default 200 ms); the configured row delay runs afterward. Set **Before row** if the destination needs more time to prepare a field. **Custom** supports 1–5 comma-separated keys: Enter, Down, NumPad Down, NumPad 2, Tab. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
 
 ## Build from source
 
@@ -45,9 +45,17 @@ py -3.12-64 -m venv .venv-win
 - `win_input.py`: Win32 SendInput and RegisterHotKey adapter.
 - `app.py`: Tk desktop interface; visual line numbers stay separate from data.
 
+## Safety and review
+
+- After Stop or Completed, F8 does not silently restart the run. Choose **New run…** and confirm, or use **Resume stopped checkpoint…** when available.
+- A checkpoint requires unchanged input/settings and the original target window/process. Partial or uncertain Windows injection cannot be automatically resumed.
+- Batch capture previews each page, lets you select valid pages, cancel without changing the editor, and Undo a committed batch. A different layout with the same page size still needs human review.
+- Amount review handles common negative currency formats, flags equal decimal values and repeats; it does not rewrite or remove data. Subtotals include recognized numeric entries only.
+- Opening another PDF retains prior text but requires an explicit review, edit, or fresh selection before starting if not in Append mode.
+
 ## Verification and limits
 
-The v0.2 Linux verification run executed 38 tests: 37 passed and 1 GUI test skipped because the environment has no desktop. Windows PE and runtime files were statically checked; the specific Windows UI, physical key behavior, Excel and Sage 50 integration require real Windows acceptance. A portable launcher is provided rather than claiming a Windows-native single-file build has already run.
+For v0.2.1, the Linux suite executed 49 checks: 47 passed, two GUI tests skipped (no display). See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
 
 The tool deliberately avoids automatic tax/accounting decisions. Review extracted amounts, duplicated values, page layouts and destination focus. It may pause if the original target window changes, but cannot guarantee that the intended cell within the same window remains focused. No attempt is made to bypass Windows privilege restrictions.
 
