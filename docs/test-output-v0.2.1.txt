@@ -49,6 +49,6 @@ test_range (tests.test_workbench.WorkbenchTests.test_range) ... ok
 test_review_exact_and_nonamount (tests.test_workbench.WorkbenchTests.test_review_exact_and_nonamount) ... ok
 
 ----------------------------------------------------------------------
-Ran 49 tests in 0.115s
+Ran 49 tests in 0.204s
 
 OK (skipped=2)

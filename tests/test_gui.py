@@ -88,6 +88,16 @@ class GuiTest(unittest.TestCase):
             with patch("app.messagebox.askyesno",return_value=True), patch.object(app,"_start") as start:
                 app.start_button()
                 start.assert_called_once_with(restart=True)
+            # Opening another PDF never silently arms the retained editor text in replace mode.
+            app.append_var.set(False)
+            app.open_pdf(Path(__file__).resolve().parents[1]/"samples/synthetic_statement.pdf")
+            self.assertTrue(app.input_needs_review)
+            self.assertEqual(app.text_value(),"KEEP")
+            with patch.object(app.engine,"start") as engine_start:
+                app._start(restart=True)
+                engine_start.assert_not_called()
+            app.replace_text("NEW")
+            self.assertFalse(app.input_needs_review)
         finally:
             if app:app.close()
             else:root.destroy()

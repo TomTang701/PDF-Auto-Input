@@ -504,6 +504,7 @@ class Application:
         self.doc,self.view=new_doc,new_view
         self.path=Path(path)
         self.index=0; self.selection=None; self.selected_text=""
+        self.editor.edit_modified(False)
         self.input_needs_review=bool(self.text_value()) and not self.append_var.get()
         self._display_image(image,reset=True)
         if self.input_needs_review:
