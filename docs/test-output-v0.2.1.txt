@@ -22,6 +22,8 @@ test_stop_during_delay (tests.test_input.InputTests.test_stop_during_delay) ... 
 test_switch_window_preserves_progress (tests.test_input.InputTests.test_switch_window_preserves_progress) ... ok
 test_uncertain_partial_input_cannot_resume (tests.test_input.InputTests.test_uncertain_partial_input_cannot_resume) ... ok
 test_unicode_surrogates (tests.test_input.InputTests.test_unicode_surrogates) ... ok
+test_native_registered_hotkeys (tests.test_native_windows.NativeWindows.test_native_registered_hotkeys) ... skipped 'Native foreground injection is opt-in on disposable Windows CI'
+test_native_text_double_enter_and_order (tests.test_native_windows.NativeWindows.test_native_text_double_enter_and_order) ... skipped 'Native foreground injection is opt-in on disposable Windows CI'
 test_blank_page (tests.test_pdf.PDFTests.test_blank_page) ... ok
 test_cropped_page (tests.test_pdf.PDFTests.test_cropped_page) ... ok
 test_exact_amounts (tests.test_pdf.PDFTests.test_exact_amounts) ... ok
@@ -49,6 +51,6 @@ test_range (tests.test_workbench.WorkbenchTests.test_range) ... ok
 test_review_exact_and_nonamount (tests.test_workbench.WorkbenchTests.test_review_exact_and_nonamount) ... ok
 
 ----------------------------------------------------------------------
-Ran 49 tests in 0.204s
+Ran 51 tests in 0.211s
 
-OK (skipped=2)
+OK (skipped=4)

@@ -1,0 +1,125 @@
+"""Native Win32 integration tests, opt-in ONLY in a disposable Windows CI runner.
+
+All injected events target a unique synthetic Tk window in a separate process.
+Never run on a desktop containing real financial work.
+"""
+import ctypes as C
+from ctypes import wintypes as W
+import json
+import os
+from pathlib import Path
+from queue import Queue, Empty
+import subprocess
+import sys
+import threading
+import time
+import unittest
+
+ENABLED=sys.platform=="win32" and os.environ.get("PDF_AUTO_NATIVE_CI")=="1"
+
+def receiver():
+    import tkinter as tk
+    u=C.WinDLL("user32",use_last_error=True)
+    u.GetAncestor.argtypes=[W.HWND,W.UINT];u.GetAncestor.restype=W.HWND
+    root=tk.Tk()
+    root.title(f"PDF Auto Input synthetic native probe {os.getpid()}")
+    root.geometry("520x300+40+40")
+    root.attributes("-topmost",True)
+    text=tk.Text(root)
+    text.pack(fill="both",expand=True)
+    root.update()
+    hwnd=int(u.GetAncestor(text.winfo_id(),2))
+    def focus():
+        root.lift();text.focus_force()
+    focus()
+    print(json.dumps({"ready":hwnd,"pid":os.getpid()}),flush=True)
+    def key(event):
+        print(json.dumps({"key":event.keysym,"char":event.char},ensure_ascii=True),flush=True)
+    text.bind("<KeyPress>",key,add="+")
+    last=None
+    def snapshot():
+        nonlocal last
+        current=text.get("1.0","end-1c")
+        if current!=last:
+            print(json.dumps({"text":current},ensure_ascii=True),flush=True)
+            last=current
+        root.after(40,snapshot)
+    root.after(40,snapshot)
+    root.mainloop()
+
+@unittest.skipUnless(ENABLED,"Native foreground injection is opt-in on disposable Windows CI")
+class NativeWindows(unittest.TestCase):
+    def setUp(self):
+        from win_input import WindowsKeyboard
+        self.keyboard=WindowsKeyboard()
+        self.events=Queue()
+        self.process=subprocess.Popen([sys.executable,"-u",str(Path(__file__).resolve()),"--receiver"],
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding="utf-8",errors="replace")
+        self.addCleanup(self._cleanup)
+        self.reader=threading.Thread(target=self._read,daemon=True)
+        self.reader.start()
+        ready=self._wait(lambda m:"ready" in m,8)
+        self.hwnd=ready["ready"];self.identity=self.keyboard.identity(self.hwnd)
+        self.assertIsNotNone(self.identity)
+        self.assertEqual(self.identity[1],self.process.pid)
+        deadline=time.monotonic()+3
+        while time.monotonic()<deadline and not self._focused():time.sleep(.03)
+        if not self._focused():
+            self.skipTest("CI runner has no controllable foreground desktop for the synthetic target")
+    def _read(self):
+        for line in self.process.stdout:
+            try:self.events.put(json.loads(line))
+            except (ValueError,TypeError):pass
+    def _cleanup(self):
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:self.process.wait(timeout=5)
+            except subprocess.TimeoutExpired:self.process.kill();self.process.wait()
+        if self.process.stdout:self.process.stdout.close()
+        if self.process.stderr:self.process.stderr.close()
+    def _focused(self):
+        return self.keyboard.foreground()==self.hwnd and self.keyboard.identity(self.hwnd)==self.identity
+    def _safe(self):
+        if not self._focused():
+            self.skipTest("Synthetic CI target lost foreground; no further keys injected")
+    def _wait(self,predicate,timeout=5):
+        deadline=time.monotonic()+timeout
+        while time.monotonic()<deadline:
+            try:m=self.events.get(timeout=min(.1,max(.001,deadline-time.monotonic())))
+            except Empty:
+                if self.process.poll() is not None:break
+                continue
+            if predicate(m):return m
+        self.fail("Timed out waiting for synthetic target event")
+    def test_native_text_double_enter_and_order(self):
+        from input_engine import Controller,Config
+        self._safe()
+        controller=Controller(self.keyboard)
+        cfg=Config(key="Double Enter",char_ms=12,line_ms=20,action_ms=40,countdown=0)
+        controller.start("A12\nB34",cfg,time.monotonic(),self.hwnd)
+        deadline=time.monotonic()+8
+        while controller.active and time.monotonic()<deadline:
+            self._safe()
+            controller.tick(time.monotonic())
+            if controller.state=="Paused":
+                self.fail(f"Native controlled input paused: {controller.message}")
+            time.sleep(.005)
+        self.assertEqual(controller.state,"Completed")
+        self._wait(lambda m:m.get("text")=="A12\n\nB34\n\n",5)
+    def test_native_registered_hotkeys(self):
+        from win_input import Hotkeys
+        q=Queue()
+        hooks=Hotkeys(q)
+        self.addCleanup(hooks.close)
+        if hooks.errors:
+            self.skipTest("CI global test hotkeys unavailable: "+"; ".join(hooks.errors))
+        for ident,scan in ((8,0x42),(9,0x43),(10,0x44)):
+            self._safe()
+            self.keyboard._send([(scan,0x0008)]) # F8/F9/F10, only into identified synthetic target
+            try:got,foreground=q.get(timeout=3)
+            except Empty:self.fail(f"Registered global hotkey F{ident} did not dispatch on controlled desktop")
+            self.assertEqual((got,foreground),(ident,self.hwnd))
+
+if __name__=="__main__":
+    if "--receiver" in sys.argv:receiver()
+    else:unittest.main()

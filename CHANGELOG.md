@@ -7,7 +7,7 @@
 - Cancellable per-page batch preview with selection and atomic Undo; empty/mismatched pages do not overwrite input.
 - Recognize common accounting negative amount forms, equal numeric duplicates and exact decimal subtotals.
 - Bind foreground target identity to window/process/thread; protect retained input when opening another document.
-- Extend GUI and unit regression tests; add packaged EXE startup smoke test to Windows CI.
+- Extend GUI and unit regression tests; add packaged EXE startup smoke test and opt-in isolated real Win32 SendInput/global hotkey probes to Windows CI. Use verified release-candidate commits to avoid redundant CI runs on promotion.
 
 ## v0.2.0 — 2026-12-26
 
