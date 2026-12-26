@@ -33,34 +33,29 @@ class InputTests(unittest.TestCase):
     def test_manual_wait_and_f8(self):
         self.setup_run("1\n2",mode="Manual",key="Tab")
         self.run_ticks()
-        self.assertEqual(self.c.state,"Paused")
+        self.assertEqual(self.c.state,"Waiting")
         self.assertEqual(self.k.events,[("char","1"),("key","Tab")])
         self.c.next_manual(5)
         self.run_ticks(5)
         self.assertEqual(self.k.events,[("char","1"),("key","Tab"),("char","2"),("key","Tab")])
         self.assertEqual(self.c.state,"Completed")
-    def test_pause_resume_partial(self):
+    def test_stop_does_not_resume_partial_row(self):
         self.setup_run("ABC",key="None")
-        self.c.tick(0); self.c.tick(.01)
-        self.c.toggle_pause(.02)
-        events=list(self.k.events)
-        self.run_ticks(.03)
+        self.c.tick(0);self.c.tick(.01);self.c.stop(.02)
+        events=list(self.k.events);self.run_ticks(.03)
         self.assertEqual(self.k.events,events)
-        self.c.toggle_pause(6)
-        self.run_ticks(6)
-        self.assertEqual(self.k.events,[("char",x) for x in "ABC"])
-    def test_switch_window_preserves_progress(self):
+        self.assertEqual(self.c.state,"Stopped")
+        self.setup_run("ABC",key="None");self.run_ticks()
+        self.assertEqual(self.k.events,events+[("char",x) for x in "ABC"])
+    def test_switch_window_terminates_run(self):
         self.setup_run("12",key="Enter")
-        self.c.tick(0); self.c.tick(.01)
-        self.k.focus=22
+        self.c.tick(0);self.c.tick(.01);self.k.focus=22
         self.run_ticks(.02)
-        self.assertEqual(self.c.state,"Paused")
+        self.assertEqual(self.c.state,"Stopped")
         events=list(self.k.events)
-        self.c.toggle_pause(6)
-        self.run_ticks(6)
+        self.k.focus=21;self.run_ticks(12)
         self.assertEqual(self.k.events,events)
-        self.k.focus=21; self.c.toggle_pause(12); self.run_ticks(12)
-        self.assertEqual(self.k.events,[("char","1"),("char","2"),("key","Enter")])
+        self.assertEqual(self.c.char_index,1)
     def test_stop_during_delay(self):
         self.c.start("12",Config(countdown=0,char_ms=1000,line_ms=5000),0,21)
         self.c.tick(0); self.c.tick(.01)
@@ -73,8 +68,8 @@ class InputTests(unittest.TestCase):
         self.c.start("X",Config(countdown=3,char_ms=0,line_ms=0),0,None)
         self.k.focus=1
         self.c.tick(1); self.assertFalse(self.k.events)
-        self.c.tick(3); self.assertEqual(self.c.state,"Paused")
-        self.k.focus=21; self.c.toggle_pause(4); self.run_ticks(4)
+        self.c.tick(3); self.assertEqual(self.c.state,"Stopped")
+        self.k.focus=21; self.c.start("X",Config(countdown=0,char_ms=0,line_ms=0),4,21); self.run_ticks(4)
         self.assertIn(("char","X"),self.k.events)
     def test_start_row_and_blank(self):
         self.setup_run("skip\n\nZ",key="Enter",start_line=2)
@@ -85,18 +80,20 @@ class InputTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): self.setup_run("second")
         self.run_ticks()
         self.assertEqual("".join(v for typ,v in self.k.events if typ=="char"),"first")
-    def test_send_failure_pauses_without_advancing(self):
+    def test_send_failure_stops_without_advancing(self):
         self.setup_run("12"); self.k.fail=True; self.run_ticks(n=3)
-        self.assertEqual(self.c.state,"Paused")
+        self.assertEqual(self.c.state,"Stopped")
         self.assertEqual(self.c.char_index,0)
-        self.k.fail=False; self.c.toggle_pause(1); self.run_ticks(1)
+        self.k.fail=False; self.run_ticks(1)
+        self.assertEqual(self.k.events,[])
+        self.setup_run("12");self.run_ticks(1)
         self.assertEqual(self.k.events,[("char","1"),("char","2"),("key","Enter")])
     def test_partial_input_stops_without_retry(self):
         self.setup_run("12")
         self.k.send_char=lambda ch: (_ for _ in ()).throw(InterruptedError("partial"))
         self.run_ticks(n=4)
         self.assertEqual(self.c.state,"Stopped")
-        self.c.toggle_pause(1); self.run_ticks(1)
+        self.run_ticks(1)
         self.assertEqual(self.c.state,"Stopped")
     def test_countdown_stop(self):
         self.c.start("1",Config(countdown=10),0,21)
@@ -116,17 +113,13 @@ class InputTests(unittest.TestCase):
         self.assertEqual(self.k.events,[("char","1"),("key","Enter"),("key","Enter")])
         self.run_ticks(.24)
         self.assertEqual(self.k.events,[("char","1"),("key","Enter"),("key","Enter"),("char","2"),("key","Enter"),("key","Enter")])
-    def test_double_enter_pause_focus_preserves_first_action(self):
+    def test_double_enter_focus_stop_prevents_second_enter(self):
         self.setup_run("1",key="Double Enter")
-        self.c.tick(0); self.c.tick(.01); self.c.tick(.02)
-        self.k.focus=22
-        self.c.tick(.05)
-        self.assertEqual(self.c.state,"Paused")
-        self.run_ticks(1)
-        self.assertEqual(len(self.k.events),2)
-        self.k.focus=21
-        self.c.toggle_pause(6);self.run_ticks(6)
-        self.assertEqual(self.k.events,[("char","1"),("key","Enter"),("key","Enter")])
+        self.c.tick(0);self.c.tick(.01);self.c.tick(.02)
+        self.k.focus=22;self.c.tick(.05)
+        self.assertEqual(self.c.state,"Stopped")
+        self.k.focus=21;self.run_ticks(6)
+        self.assertEqual(self.k.events,[("char","1"),("key","Enter")])
     def test_double_enter_stop_between_keys(self):
         self.setup_run("1",key="Double Enter")
         self.c.tick(0); self.c.tick(.01); self.c.tick(.02)
@@ -135,30 +128,26 @@ class InputTests(unittest.TestCase):
     def test_double_enter_manual_skip_final(self):
         self.setup_run("1\n2",key="Double Enter",mode="Manual",last_key=False)
         self.run_ticks()
-        self.assertEqual(self.c.state,"Paused")
+        self.assertEqual(self.c.state,"Waiting")
         self.assertEqual(self.k.events,[("char","1"),("key","Enter"),("key","Enter")])
         self.c.next_manual(5);self.run_ticks(5)
         self.assertEqual(self.k.events,[("char","1"),("key","Enter"),("key","Enter"),("char","2")])
         self.assertEqual(self.c.state,"Completed")
-    def test_resume_stopped_checkpoint_after_first_enter(self):
+    def test_new_run_resets_double_enter_state(self):
         self.setup_run("1",key="Double Enter")
-        self.c.tick(0);self.c.tick(.01);self.c.tick(.02)
-        self.c.stop(.03)
-        self.assertTrue(self.c.can_resume)
-        self.c.arm_resume("1",self.c.config)
-        self.k.focus=22;self.c.toggle_pause(1)
-        self.assertEqual(self.c.state,"Paused")
-        self.k.focus=21;self.c.toggle_pause(2);self.run_ticks(2)
-        self.assertEqual(self.k.events,[("char","1"),("key","Enter"),("key","Enter")])
-    def test_resume_changed_text_or_settings_rejected(self):
+        self.c.tick(0);self.c.tick(.01);self.c.tick(.02);self.c.stop(.03)
+        self.setup_run("2",key="Double Enter");self.run_ticks()
+        self.assertEqual(self.k.events,[("char","1"),("key","Enter"),("char","2"),("key","Enter"),("key","Enter")])
+    def test_new_run_uses_changed_text_and_settings(self):
         self.setup_run("1");self.c.tick(0);self.c.tick(.01);self.c.stop(.02)
-        with self.assertRaises(ValueError):self.c.arm_resume("2",self.c.config)
-        with self.assertRaises(ValueError):self.c.arm_resume("1",Config())
-    def test_uncertain_partial_input_cannot_resume(self):
+        self.setup_run("2",key="Tab");self.run_ticks()
+        self.assertEqual(self.k.events,[("char","1"),("char","2"),("key","Tab")])
+    def test_uncertain_partial_input_does_not_replay(self):
         self.setup_run("ABC")
         self.k.send_char=lambda ch: (_ for _ in ()).throw(InterruptedError("partial"))
-        self.run_ticks(0,3)
-        with self.assertRaises(ValueError):self.c.arm_resume("ABC",self.c.config)
+        self.run_ticks(0,3);self.run_ticks(1)
+        self.assertEqual(self.c.state,"Stopped")
+        self.assertEqual(self.k.events,[])
     def test_scan_codes(self):
         self.assertEqual(key_plan("Down",False),(0x50,True))
         self.assertEqual(key_plan("NumPad Down",False),(0x50,False))

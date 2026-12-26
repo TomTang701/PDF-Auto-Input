@@ -12,14 +12,14 @@ class GuardAndSequenceTests(unittest.TestCase):
         self.k=FakeKeyboard(); self.c=Controller(self.k)
     def tick(self,start=0,n=100,step=.05):
         for i in range(n):self.c.tick(start+i*step)
-    def test_stop_and_completed_require_explicit_restart(self):
+    def test_terminal_state_does_not_replay_by_itself(self):
         cfg=Config(countdown=0,char_ms=0,line_ms=0,key="None")
-        self.c.start("AB",cfg,0,21);self.c.tick(0);self.c.tick(.01);self.c.stop(.02)
-        with self.assertRaises(RuntimeError): self.c.start("AB",cfg,.03,21)
+        self.c.start("AB",cfg,0,21);self.c.tick(0);self.c.tick(.01);self.c.stop(.02);self.tick(1)
         self.assertEqual(self.k.events,[("char","A")])
-        self.c.start("AB",cfg,1,21,restart=True);self.tick(1)
+        self.c.start("AB",cfg,7,21);self.tick(7)
         self.assertEqual(self.c.state,"Completed")
-        with self.assertRaises(RuntimeError):self.c.start("AB",cfg,7,21)
+        events=list(self.k.events);self.tick(12)
+        self.assertEqual(self.k.events,events)
     def test_pre_wait_and_interkey_delay(self):
         cfg=Config(countdown=0,char_ms=0,line_ms=0,key="Double Enter",pre_ms=300,action_ms=450)
         self.c.start("A",cfg,0,21)
@@ -30,10 +30,10 @@ class GuardAndSequenceTests(unittest.TestCase):
         self.c.tick(.77);self.assertEqual(len(self.k.events),2)
         self.c.tick(.79);self.assertEqual(self.k.events[-1],("key","Enter"))
         self.assertEqual(self.c.state,"Completed")
-    def test_custom_sequence_pause_and_final_skip(self):
+    def test_custom_sequence_order_and_final_skip(self):
         cfg=Config(countdown=0,char_ms=0,line_ms=0,key="Custom",row_sequence=("Down","Enter","Tab"),action_ms=100,last_key=False)
         self.c.start("A\nB",cfg,0,21);self.c.tick(0);self.c.tick(.01);self.c.tick(.02)
-        self.k.focus=22;self.c.tick(.03);self.k.focus=21;self.c.toggle_pause(1);self.tick(1)
+        self.tick(1)
         self.assertEqual(self.k.events,[("char","A"),("key","Down"),("key","Enter"),("key","Tab"),("char","B")])
     def test_window_handle_reused_by_other_process(self):
         self.k.identity=lambda hwnd:(hwnd,100)
@@ -41,7 +41,7 @@ class GuardAndSequenceTests(unittest.TestCase):
         self.c.start("AB",cfg,0,21);self.c.tick(0);self.c.tick(.01)
         self.k.identity=lambda hwnd:(hwnd,999)
         self.c.tick(.02)
-        self.assertEqual(self.c.state,"Paused")
+        self.assertEqual(self.c.state,"Stopped")
         self.assertEqual(self.k.events,[("char","A")])
     def test_exact_subtotal_with_large_values(self):
         _,total,count=review_rows("1000000000000000000000000000000.01\n0.02")

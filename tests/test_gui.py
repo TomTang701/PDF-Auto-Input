@@ -40,7 +40,7 @@ class GuiTest(unittest.TestCase):
         finally:
             if app: app.close()
             else: root.destroy()
-    def test_v021_batch_apply_undo_and_restart_guard(self):
+    def test_batch_apply_undo_and_smooth_restart(self):
         from unittest.mock import patch
         from tkinter import ttk
         try: root=create_root()
@@ -81,20 +81,21 @@ class GuiTest(unittest.TestCase):
             app.action_var.set("400");app.pre_var.set("250")
             self.assertEqual(app._config().actions(),("Enter","Tab"))
             self.assertEqual(app._config().action_ms,400)
-            app.engine.state="Stopped"
-            with patch("app.messagebox.askyesno",return_value=False), patch.object(app,"_start") as start:
-                app.start_button()
-                start.assert_not_called()
-            with patch("app.messagebox.askyesno",return_value=True), patch.object(app,"_start") as start:
-                app.start_button()
-                start.assert_called_once_with(restart=True)
+            for state in ("Completed","Stopped"):
+                app.engine.state=state
+                with patch("app.messagebox.askyesno") as confirmation, patch.object(app,"_start") as start:
+                    app.start_button()
+                    confirmation.assert_not_called()
+                    start.assert_called_once_with()
+            self.assertFalse(hasattr(app,"pause_btn"))
+            self.assertFalse(hasattr(app,"resume_btn"))
             # Opening another PDF never silently arms the retained editor text in replace mode.
             app.append_var.set(False)
             app.open_pdf(Path(__file__).resolve().parents[1]/"samples/synthetic_statement.pdf")
             self.assertTrue(app.input_needs_review)
             self.assertEqual(app.text_value(),"KEEP")
             with patch.object(app.engine,"start") as engine_start:
-                app._start(restart=True)
+                app._start()
                 engine_start.assert_not_called()
             app.replace_text("NEW")
             self.assertFalse(app.input_needs_review)

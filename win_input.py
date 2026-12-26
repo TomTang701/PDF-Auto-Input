@@ -11,8 +11,8 @@ def unicode_plan(ch):
 
 def key_plan(key,numlock):
     if key=="None": return None
-    if key=="NumPad Down" and numlock: raise ValueError("NumPad Down requires Num Lock OFF; change it and press Pause/Resume hotkey")
-    if key=="NumPad 2" and not numlock: raise ValueError("NumPad 2 requires Num Lock ON; change it and press Pause/Resume hotkey")
+    if key=="NumPad Down" and numlock: raise ValueError("NumPad Down requires Num Lock OFF; change it and check the Start row before starting again")
+    if key=="NumPad 2" and not numlock: raise ValueError("NumPad 2 requires Num Lock ON; change it and check the Start row before starting again")
     return {"Enter":(0x1c,False),"Down":(0x50,True),"NumPad Down":(0x50,False),"NumPad 2":(0x50,False),"Tab":(0x0f,False)}[key]
 
 if sys.platform=="win32":
@@ -60,7 +60,7 @@ if sys.platform=="win32":
         def _send(self,units):
             # A held modifier may change the meaning of an injected key. Do not release user's keys.
             if any(U.GetAsyncKeyState(v)&0x8000 for v in (0x10,0x11,0x12,0x5b,0x5c)):
-                raise RuntimeError("Release Shift/Ctrl/Alt/Win, then press Pause/Resume hotkey")
+                raise RuntimeError("Release Shift/Ctrl/Alt/Win, then check the Start row before starting again")
             events=[]
             for scan,flags in units:
                 for up in (0,2):
@@ -77,7 +77,7 @@ if sys.platform=="win32":
                     U.SendInput(1,release,C.sizeof(INPUT))
                 if sent:
                     raise InterruptedError("Partial Windows input; check the target text before restarting")
-                raise RuntimeError("Windows rejected input; check permissions/target, then press Pause/Resume hotkey")
+                raise RuntimeError("Windows rejected input; check permissions/target, then check the Start row before starting again")
         def send_char(self,ch):
             self._send([(u,0x0004) for u in unicode_plan(ch)])
         def send_key(self,key):
@@ -87,7 +87,7 @@ if sys.platform=="win32":
                 self._send([(scan,0x0008|(0x0001 if extended else 0))])
 
     class Hotkeys:
-        def __init__(self,queue: Queue,keys=("F8","F9","F10")):
+        def __init__(self,queue: Queue,keys=("F8","F10")):
             self.queue=queue
             self.keys=tuple(keys)
             self.stop_ready=False
@@ -103,7 +103,7 @@ if sys.platform=="win32":
             U.PeekMessageW(C.byref(msg),None,0,0,0)
             registered=[]
             try:
-                for ident,key in zip((8,9,10),self.keys):
+                for ident,key in zip((8,10),self.keys):
                     vk=0x70+int(key[1:])-1
                     if U.RegisterHotKey(None,ident,0x4000,vk): registered.append(ident)
                     else: self.errors.append(f"{key} unavailable (already registered?)")
@@ -131,5 +131,5 @@ else:
     class Hotkeys:
         errors=["Global hotkeys are Windows-only"]
         stop_ready=False
-        def __init__(self,queue,keys=("F8","F9","F10")): pass
+        def __init__(self,queue,keys=("F8","F10")): pass
         def close(self): pass

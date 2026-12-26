@@ -101,8 +101,8 @@ class NativeWindows(unittest.TestCase):
         while controller.active and time.monotonic()<deadline:
             self._safe()
             controller.tick(time.monotonic())
-            if controller.state=="Paused":
-                self.fail(f"Native controlled input paused: {controller.message}")
+            if controller.state=="Stopped":
+                self.fail(f"Native controlled input stopped unexpectedly: {controller.message}")
             time.sleep(.005)
         self.assertEqual(controller.state,"Completed")
         self._wait(lambda m:m.get("text")=="A12\n\nB34\n\n",5)
@@ -113,12 +113,44 @@ class NativeWindows(unittest.TestCase):
         self.addCleanup(hooks.close)
         if hooks.errors:
             self.skipTest("CI global test hotkeys unavailable: "+"; ".join(hooks.errors))
-        for ident,scan in ((8,0x42),(9,0x43),(10,0x44)):
+        for ident,scan in ((8,0x42),(10,0x44)):
             self._safe()
-            self.keyboard._send([(scan,0x0008)]) # F8/F9/F10, only into identified synthetic target
+            self.keyboard._send([(scan,0x0008)]) # F8/F10, only into identified synthetic target
             try:got,foreground=q.get(timeout=3)
             except Empty:self.fail(f"Registered global hotkey F{ident} did not dispatch on controlled desktop")
             self.assertEqual((got,foreground),(ident,self.hwnd))
+        # F9 remains an ordinary key for the destination application, not a global pause shortcut.
+        self._safe();self.keyboard._send([(0x43,0x0008)])
+        self._wait(lambda m:m.get("key")=="F9",3)
+        self.assertTrue(q.empty())
+
+
+
+    def test_native_f8_starts_second_completed_run(self):
+        from input_engine import Controller,Config
+        from win_input import Hotkeys
+        from app import Application
+        from types import SimpleNamespace
+        q=Queue();hooks=Hotkeys(q);self.addCleanup(hooks.close)
+        if hooks.errors:self.skipTest("CI global test hotkeys unavailable: "+"; ".join(hooks.errors))
+        controller=Controller(self.keyboard)
+        cfg=Config(key="Enter",char_ms=12,line_ms=20,countdown=0)
+        stub=SimpleNamespace(engine=controller,keyboard=self.keyboard,modal_busy=False,
+            _start=lambda target:controller.start("R",cfg,time.monotonic(),target))
+        for expected in ("R\n","R\nR\n"):
+            self._safe()
+            self.keyboard._send([(0x42,0x0008)])
+            try:key,foreground=q.get(timeout=3)
+            except Empty:self.fail("Global Start hotkey did not dispatch")
+            self.assertEqual((key,foreground),(8,self.hwnd))
+            Application._handle_hotkey(stub,key,foreground)
+            until=time.monotonic()+5
+            while controller.active and time.monotonic()<until:
+                self._safe()
+                controller.tick(time.monotonic())
+                time.sleep(.005)
+            self.assertEqual(controller.state,"Completed")
+            self._wait(lambda m:m.get("text")==expected,5)
 
 if __name__=="__main__":
     if "--receiver" in sys.argv:receiver()

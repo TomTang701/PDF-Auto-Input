@@ -1,0 +1,63 @@
+test_batch_apply_undo_and_smooth_restart (tests.test_gui.GuiTest.test_batch_apply_undo_and_smooth_restart) ... skipped 'No usable desktop/display: no display name and no $DISPLAY environment variable'
+test_open_preview_selection_zoom_edit_close (tests.test_gui.GuiTest.test_open_preview_selection_zoom_edit_close) ... skipped 'No usable desktop/display: no display name and no $DISPLAY environment variable'
+test_auto_order_and_final_key (tests.test_input.InputTests.test_auto_order_and_final_key) ... ok
+test_countdown_and_focus (tests.test_input.InputTests.test_countdown_and_focus) ... ok
+test_countdown_stop (tests.test_input.InputTests.test_countdown_stop) ... ok
+test_double_enter_focus_stop_prevents_second_enter (tests.test_input.InputTests.test_double_enter_focus_stop_prevents_second_enter) ... ok
+test_double_enter_manual_skip_final (tests.test_input.InputTests.test_double_enter_manual_skip_final) ... ok
+test_double_enter_spacing_and_order (tests.test_input.InputTests.test_double_enter_spacing_and_order) ... ok
+test_double_enter_stop_between_keys (tests.test_input.InputTests.test_double_enter_stop_between_keys) ... ok
+test_duplicate_start (tests.test_input.InputTests.test_duplicate_start) ... ok
+test_manual_wait_and_f8 (tests.test_input.InputTests.test_manual_wait_and_f8) ... ok
+test_new_run_resets_double_enter_state (tests.test_input.InputTests.test_new_run_resets_double_enter_state) ... ok
+test_new_run_uses_changed_text_and_settings (tests.test_input.InputTests.test_new_run_uses_changed_text_and_settings) ... ok
+test_partial_input_stops_without_retry (tests.test_input.InputTests.test_partial_input_stops_without_retry) ... ok
+test_preserve_and_prepare_lines (tests.test_input.InputTests.test_preserve_and_prepare_lines) ... ok
+test_scan_codes (tests.test_input.InputTests.test_scan_codes) ... ok
+test_send_failure_stops_without_advancing (tests.test_input.InputTests.test_send_failure_stops_without_advancing) ... ok
+test_start_row_and_blank (tests.test_input.InputTests.test_start_row_and_blank) ... ok
+test_start_row_before_blank_filter (tests.test_input.InputTests.test_start_row_before_blank_filter) ... ok
+test_stop_does_not_resume_partial_row (tests.test_input.InputTests.test_stop_does_not_resume_partial_row) ... ok
+test_stop_during_delay (tests.test_input.InputTests.test_stop_during_delay) ... ok
+test_switch_window_terminates_run (tests.test_input.InputTests.test_switch_window_terminates_run) ... ok
+test_uncertain_partial_input_does_not_replay (tests.test_input.InputTests.test_uncertain_partial_input_does_not_replay) ... ok
+test_unicode_surrogates (tests.test_input.InputTests.test_unicode_surrogates) ... ok
+test_native_f8_starts_second_completed_run (tests.test_native_windows.NativeWindows.test_native_f8_starts_second_completed_run) ... skipped 'Native foreground injection is opt-in on disposable Windows CI'
+test_native_registered_hotkeys (tests.test_native_windows.NativeWindows.test_native_registered_hotkeys) ... skipped 'Native foreground injection is opt-in on disposable Windows CI'
+test_native_text_double_enter_and_order (tests.test_native_windows.NativeWindows.test_native_text_double_enter_and_order) ... skipped 'Native foreground injection is opt-in on disposable Windows CI'
+test_blank_page (tests.test_pdf.PDFTests.test_blank_page) ... ok
+test_cropped_page (tests.test_pdf.PDFTests.test_cropped_page) ... ok
+test_exact_amounts (tests.test_pdf.PDFTests.test_exact_amounts) ... ok
+test_multiword_space (tests.test_pdf.PDFTests.test_multiword_space) ... ok
+test_reverse_selection_clamped (tests.test_pdf.PDFTests.test_reverse_selection_clamped) ... ok
+test_rotation (tests.test_pdf.PDFTests.test_rotation) ... ok
+test_zoom_scroll (tests.test_pdf.PDFTests.test_zoom_scroll) ... ok
+test_bundled_runtime_and_sources (tests.test_portable.PortableTests.test_bundled_runtime_and_sources) ... ok
+test_pe_and_launcher_archive (tests.test_portable.PortableTests.test_pe_and_launcher_archive) ... ok
+test_custom_sequence_order_and_final_skip (tests.test_v021.GuardAndSequenceTests.test_custom_sequence_order_and_final_skip) ... ok
+test_exact_subtotal_with_large_values (tests.test_v021.GuardAndSequenceTests.test_exact_subtotal_with_large_values) ... ok
+test_pre_wait_and_interkey_delay (tests.test_v021.GuardAndSequenceTests.test_pre_wait_and_interkey_delay) ... ok
+test_sequence_validation (tests.test_v021.GuardAndSequenceTests.test_sequence_validation) ... ok
+test_terminal_state_does_not_replay_by_itself (tests.test_v021.GuardAndSequenceTests.test_terminal_state_does_not_replay_by_itself) ... ok
+test_window_handle_reused_by_other_process (tests.test_v021.GuardAndSequenceTests.test_window_handle_reused_by_other_process) ... ok
+test_custom_profile_roundtrip (tests.test_v021.ReviewAndBatchTests.test_custom_profile_roundtrip) ... ok
+test_equal_value_duplicates (tests.test_v021.ReviewAndBatchTests.test_equal_value_duplicates) ... ok
+test_negative_currency_formats (tests.test_v021.ReviewAndBatchTests.test_negative_currency_formats) ... ok
+test_per_page_details_and_selection (tests.test_v021.ReviewAndBatchTests.test_per_page_details_and_selection) ... ok
+test_click_start_after_complete_has_no_modal (tests.test_v022.StartStopTests.test_click_start_after_complete_has_no_modal) ... ok
+test_foreground_loss_stops_irreversibly_until_new_start (tests.test_v022.StartStopTests.test_foreground_loss_stops_irreversibly_until_new_start) ... ok
+test_manual_wait_is_not_pause (tests.test_v022.StartStopTests.test_manual_wait_is_not_pause) ... ok
+test_repeat_completed_run_with_f8 (tests.test_v022.StartStopTests.test_repeat_completed_run_with_f8) ... ok
+test_stop_is_terminal_and_f8_can_start_again (tests.test_v022.StartStopTests.test_stop_is_terminal_and_f8_can_start_again) ... ok
+test_two_hotkeys_and_legacy_migration (tests.test_v022.StartStopTests.test_two_hotkeys_and_legacy_migration) ... ok
+test_append_preserves_blank_rows (tests.test_workbench.WorkbenchTests.test_append_preserves_blank_rows) ... ok
+test_batch_geometry_skip_blank_and_mismatch (tests.test_workbench.WorkbenchTests.test_batch_geometry_skip_blank_and_mismatch) ... ok
+test_hotkey_validation (tests.test_workbench.WorkbenchTests.test_hotkey_validation) ... ok
+test_private_preferences_roundtrip (tests.test_workbench.WorkbenchTests.test_private_preferences_roundtrip) ... ok
+test_range (tests.test_workbench.WorkbenchTests.test_range) ... ok
+test_review_exact_and_nonamount (tests.test_workbench.WorkbenchTests.test_review_exact_and_nonamount) ... ok
+
+----------------------------------------------------------------------
+Ran 58 tests in 0.128s
+
+OK (skipped=5)

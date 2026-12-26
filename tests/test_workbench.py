@@ -34,18 +34,18 @@ class WorkbenchTests(unittest.TestCase):
         self.assertEqual(rows[4].note,"Blank")
         self.assertEqual(rows[2].raw,"$1,234.56")
     def test_hotkey_validation(self):
-        self.assertEqual(validate_hotkeys(["F6","F7","F8"]),("F6","F7","F8"))
-        for bad in [("F8","F8","F10"),("F12","F9","F10"),("A","F9","F10")]:
+        self.assertEqual(validate_hotkeys(["F6","F8"]),("F6","F8"))
+        for bad in [("F8","F8"),("F12","F10"),("A","F10")]:
             with self.assertRaises(ValueError):validate_hotkeys(bad)
     def test_private_preferences_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"prefs.json"
-            p=Preferences(path);p.hotkeys=("F4","F5","F6")
+            p=Preferences(path);p.hotkeys=("F4","F6")
             p.save_profile("Mine",{"key":"Double Enter","char_ms":45,"line_ms":700})
             p.save()
             p=Preferences(path)
-            self.assertEqual(p.hotkeys,("F4","F5","F6"))
+            self.assertEqual(p.hotkeys,("F4","F6"))
             self.assertEqual(p.profiles["Mine"]["char_ms"],45)
             self.assertNotIn("text",path.read_text())
             path.write_text("{bad json")
-            self.assertEqual(Preferences(path).hotkeys,("F8","F9","F10"))
+            self.assertEqual(Preferences(path).hotkeys,("F8","F10"))

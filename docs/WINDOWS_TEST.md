@@ -21,14 +21,14 @@
    - [ ] NumPad 2：先切 Num Lock ON（应输入小键盘数字 2）；错误状态要暂停
    - [ ] Tab：下一个控件
    - [ ] None：相邻文本连续输入
-4. [ ] 测试应用不是前台时 F8 能开始，F9 能暂停/继续，F10 能及时停止。将行间延迟设 5000ms，间隔中 Stop 仍应生效。
+4. [ ] 测试应用不是前台时 F8 能开始，F10 能及时停止；完成后直接再按 F8，无弹窗。将行间延迟设 5000ms，间隔中 Stop 仍应生效。
 5. [ ] 手动模式下首次 F8 输入一行；等待并再次 F8 才输入下一行。
-6. [ ] 输入过程中 Alt+Tab 到别的窗口；确认自动暂停且另一个窗口没有收到后续字符。回原窗口 F9 后继续，不重复已发送字符。F10 必须停止。若发现目标被部分输入，先检查并手工修正。
+6. [ ] 输入过程中 Alt+Tab 到别的窗口；确认自动停止且另一个窗口没有收到后续字符。回原窗口检查起始行后 F8 开始新一轮。F10 必须停止。若发现目标被部分输入，先检查并手工修正。
 7. [ ] 起始行设 2，应跳过第一行；空行默认保留；勾选 Ignore blank rows 后跳过。Trim 默认关闭。取消 final row action，最后一行无额外按键。
 8. [ ] 测试 Unicode：中、é、😀 及常见字符（目标软件可能不支持某些字符）。金额中货币符号、小数点、负号、括号、逗号不要被改动。
 9. [ ] 在 Notepad / Excel 的临时空白工作表再次验证，之后才考虑 Sage 50。
-10. [ ] 运行中关闭本工具；不应有残余输入或占用 F8/F9/F10；重新打开后快捷键正常。
-11. [ ] F8 / F9 / F10 被其他软件占用时出现提示；若 F10 不可注册，Start 禁用。
+10. [ ] 运行中关闭本工具；不应有残余输入或占用 F8/F10；重新打开后快捷键正常。
+11. [ ] F8 / F10 被其他软件占用时出现提示；若 F10 不可注册，Start 禁用。
 
 ## C. 可选单文件
 - [ ] 双击 build.bat，待日志中测试和 PyInstaller 完成。
@@ -36,18 +36,23 @@
 - [ ] 在无 Python 的 Windows x64 环境双击启动，并重复 A/B。
 
 ## D. v0.2 additions
-- [ ] Double Enter produces two Enter events separated by 200 ms; a Stop/Pause between events prevents further injection; final row setting suppresses both events.
+- [ ] Double Enter produces two Enter events separated by 200 ms; a Stop between events prevents further injection; final row setting suppresses both events.
 - [ ] Append selections across pages maintains earlier text; batch applies the selected rectangle to explicit page ranges and reports skipped pages.
 - [ ] Line numbers track scroll and active row but do not appear in Copy or typed text.
 - [ ] Review displays recognized-value subtotal, repeated values, blank/non-amount rows without editing the text.
-- [ ] Stop while typing, inspect original field, choose Resume stopped checkpoint, then refocus original target and press Pause/Resume. Changing data or settings prevents checkpoint resume.
-- [ ] Choose three different function keys, test Start/Next, Pause/Resume and emergency Stop. Conflicting registration must not silently enable input.
+- [ ] Stop while typing, inspect original field, choose the correct Start row, then focus target and press F8 for a new run.
+- [ ] Choose two different function keys, test Start/Next and emergency Stop. Conflicting registration must not silently enable input.
 - [ ] Save a custom preset; restart and apply it. No PDF content or entered text is saved.
 
 ## E. v0.2.1 additions
-- [ ] Stop after partial row and press Start hotkey: no new typing. Confirm New run explicitly or resume eligible stopped checkpoint.
+- [ ] Stop after partial row, confirm no more text is entered automatically. Press F8 explicitly to start a fresh run at the configured row.
 - [ ] Set custom key sequence, key gap and before-row delay; observe ordered events in the synthetic test window.
 - [ ] Batch across mixed pages: verify preview rows, deselect unwanted pages, cancel without altering existing text, then apply and Undo.
 - [ ] Open a different PDF without Append; previous editor text is retained but start is blocked until confirmed or replaced.
 - [ ] Review negative currency formatting and numerically equal duplicate hints; copied text is unchanged.
 - [ ] Test the packaged EXE on Windows before using genuine financial data.
+
+## F. v0.2.2 simplified controls
+- [ ] Run a complete selection. Focus the next desired target cell; press F8 again. New run starts without any modal dialog.
+- [ ] Ensure F9 behaves like a normal application key; the program only owns F8/F10 by default.
+- [ ] Stop during input; verify no auto continuation and manually adjust Start row before the next F8.

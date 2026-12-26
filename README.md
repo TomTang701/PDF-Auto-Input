@@ -14,7 +14,7 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 | Scroll, zoom, page navigation and rotation-aware extraction | Enter, Double Enter, Down, NumPad Down, NumPad 2, Tab, custom sequences, None |
 | Append selections across pages or apply an existing rectangle to a page range with cancellable preview | Adjustable character, row, inter-key and pre-input delays, countdown, start row |
 | Non-copyable line-number gutter and active-row highlight | Global configurable F1–F11 shortcuts |
-| Read-only row review, amount subtotal, duplicate and non-amount alerts | Foreground target guard, pause, stop and checked checkpoint resume |
+| Read-only row review, amount subtotal, duplicate and non-amount alerts | Foreground target guard and immediate stop |
 | No automatic modification of raw data | Local, nonsensitive presets for Sage 50, Excel and Notepad |
 
 ## Quick start (Windows x64)
@@ -22,7 +22,7 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 1. Download the folder-portable ZIP from Releases and **extract the entire archive**.
 2. Double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Keep its bundled `python/` and `app/` folders adjacent.
 3. Open `samples/synthetic_statement.pdf`. Drag a rectangle around a column and review the extracted data.
-4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F9** pause/resume, **F10** stop.
+4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. Press F8 again after a completed run; no restart dialog.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
 
 Double Enter sends two distinct Enter events with a configurable key gap (default 200 ms); the configured row delay runs afterward. Set **Before row** if the destination needs more time to prepare a field. **Custom** supports 1–5 comma-separated keys: Enter, Down, NumPad Down, NumPad 2, Tab. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
@@ -47,16 +47,16 @@ py -3.12-64 -m venv .venv-win
 
 ## Safety and review
 
-- After Stop or Completed, F8 does not silently restart the run. Choose **New run…** and confirm, or use **Resume stopped checkpoint…** when available.
-- A checkpoint requires unchanged input/settings and the original target window/process. Partial or uncertain Windows injection cannot be automatically resumed.
+- F8 starts a new run after Stop or Completed from the configured Start row. There is no restart popup and no pause/resume hotkey.
+- Stopping or changing the target window ends the run. Check any partially entered row and set Start row before starting again. No automatic replay or continuation occurs.
 - Batch capture previews each page, lets you select valid pages, cancel without changing the editor, and Undo a committed batch. A different layout with the same page size still needs human review.
 - Amount review handles common negative currency formats, flags equal decimal values and repeats; it does not rewrite or remove data. Subtotals include recognized numeric entries only.
 - Opening another PDF retains prior text but requires an explicit review, edit, or fresh selection before starting if not in Append mode.
 
 ## Verification and limits
 
-For v0.2.1, the Linux suite executed 51 checks: 47 passed, two GUI tests skipped (no display), two native keyboard checks skipped (Windows CI only). The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
+For v0.2.2, the Linux suite ran 58 tests (53 passed, five Windows GUI/native checks skipped). See the release notes for Windows CI, native repeated F8 and packaged executable startup results. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
 
-The tool deliberately avoids automatic tax/accounting decisions. Review extracted amounts, duplicated values, page layouts and destination focus. It may pause if the original target window changes, but cannot guarantee that the intended cell within the same window remains focused. No attempt is made to bypass Windows privilege restrictions.
+The tool deliberately avoids automatic tax/accounting decisions. Review extracted amounts, duplicated values, page layouts and destination focus. It stops if the original target window changes, but cannot guarantee that the intended cell within the same window remains focused. No attempt is made to bypass Windows privilege restrictions.
 
 Third-party acknowledgements and distribution notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The repository never includes real customer financial documents.

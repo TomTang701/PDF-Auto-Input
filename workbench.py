@@ -123,15 +123,15 @@ def review_rows(text):
     return rows,total,len(numbers)
 
 HOTKEY_CHOICES=tuple(f"F{i}" for i in range(1,12))
-DEFAULT_HOTKEYS=("F8","F9","F10")
+DEFAULT_HOTKEYS=("F8","F10")
 BUILTINS={
     "Sage 50 (Double Enter)":{"key":"Double Enter","char_ms":40,"line_ms":400},
     "Excel (Down)":{"key":"Down","char_ms":30,"line_ms":200},
     "Notepad (Enter)":{"key":"Enter","char_ms":30,"line_ms":200},
 }
 def validate_hotkeys(keys):
-    if len(keys)!=3 or len(set(keys))!=3 or any(k not in HOTKEY_CHOICES for k in keys):
-        raise ValueError("Choose three different function keys from F1–F11")
+    if len(keys)!=2 or len(set(keys))!=2 or any(k not in HOTKEY_CHOICES for k in keys):
+        raise ValueError("Choose two different function keys from F1–F11")
     return tuple(keys)
 
 class Preferences:
@@ -142,7 +142,10 @@ class Preferences:
         if self.path.exists():
             try:
                 data=json.loads(self.path.read_text(encoding="utf-8"))
-                self.hotkeys=validate_hotkeys(data.get("hotkeys",DEFAULT_HOTKEYS))
+                saved=data.get("hotkeys",DEFAULT_HOTKEYS)
+                # Migrate older Start/Pause/Stop preferences without changing Start or Stop.
+                if isinstance(saved,(list,tuple)) and len(saved)==3:saved=(saved[0],saved[2])
+                self.hotkeys=validate_hotkeys(saved)
                 for name,profile in data.get("profiles",{}).items():
                     try:self.save_profile(name,profile)
                     except (ValueError,TypeError,KeyError):pass

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.2 — 2026-12-26
+
+- Restore smooth repeat entry: F8 starts again after a completed or stopped run, without a dialog.
+- Remove Pause/Resume, F9, checkpoint UI and New run confirmation. Start/Next and Stop are the only input controls; prior custom key preferences migrate automatically.
+- Changing target windows or an input error safely stops rather than pausing. New runs use Start row and never automatically resume partial rows.
+- Regression tests cover repeated real F8 input on an isolated Windows target and the simplified controls.
+
 ## v0.2.1 — 2026-12-26
 
 - Require explicit new-run confirmation after Stop/Completed; no blind replay via hotkey.

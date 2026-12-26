@@ -13,7 +13,7 @@ from input_engine import Controller, Config, KEYS, ACTIVE, PRIMITIVE_KEYS
 from win_input import WindowsKeyboard, Hotkeys
 from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_rows, Preferences, HOTKEY_CHOICES, validate_hotkeys
 
-APP_TITLE="PDF Auto Input v0.2.1"
+APP_TITLE="PDF Auto Input v0.2.2"
 MARGIN=16
 ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -234,11 +234,8 @@ class Application:
         ttk.Label(right,text="Key gap applies between row keys. Custom: Enter, Down, Tab, NumPad Down, NumPad 2. Num Lock OFF for NumPad Down; ON for NumPad 2.",wraplength=450,style="Subtitle.TLabel").pack(fill="x",pady=(7,4))
         actions=ttk.Frame(right); actions.pack(fill="x",pady=(4,4))
         self.start_btn=ttk.Button(actions,text="Start  F8",command=self.start_button)
-        self.pause_btn=ttk.Button(actions,text="Pause / Resume  F9",command=self.pause_button)
         self.stop_btn=ttk.Button(actions,text="Stop  F10",command=self.stop_button)
-        for w in (self.start_btn,self.pause_btn,self.stop_btn): w.pack(side="left",fill="x",expand=True,padx=(0,5))
-        self.resume_btn=ttk.Button(right,text="Resume stopped checkpoint…",command=self.resume_stopped,state="disabled")
-        self.resume_btn.pack(fill="x",pady=(3,1))
+        for w in (self.start_btn,self.stop_btn): w.pack(side="left",fill="x",expand=True,padx=(0,5))
         self.progress=ttk.Progressbar(right,mode="determinate",maximum=1)
         self.progress.pack(fill="x",pady=(4,0))
         status=ttk.Frame(root,padding=(12,6)); status.pack(fill="x")
@@ -246,7 +243,7 @@ class Application:
         ttk.Label(status,textvariable=self.status_var,style="State.TLabel").pack(side="left")
         self.progress_var=tk.StringVar(value="Row 0 / 0")
         ttk.Label(status,textvariable=self.progress_var).pack(side="right")
-        self.help_var=tk.StringVar(value="F8 Start / Next   •   F9 Pause / Resume   •   F10 Stop   •   Review synthetic data first")
+        self.help_var=tk.StringVar(value="F8 Start / Next   •   F10 Stop   •   Review synthetic data first")
         ttk.Label(root,textvariable=self.help_var,padding=(12,0,12,8),style="Subtitle.TLabel",wraplength=1100).pack(fill="x")
         self._update_hotkey_labels()
         self._schedule_gutter()
@@ -257,11 +254,10 @@ class Application:
         else:
             self.seq_label.grid_remove();self.seq_entry.grid_remove()
     def _update_hotkey_labels(self):
-        start,pause,stop=self.preferences.hotkeys
-        self.start_btn.configure(text="New run…" if self.engine.state in ("Stopped","Completed") else f"Start  {start}")
-        self.pause_btn.configure(text=f"Pause / Resume  {pause}")
+        start,stop=self.preferences.hotkeys
+        self.start_btn.configure(text=f"Start  {start}")
         self.stop_btn.configure(text=f"Stop  {stop}")
-        msg=f"{start} Start / Next   •   {pause} Pause / Resume   •   {stop} Stop"
+        msg=f"{start} Start / Next   •   {stop} Stop"
         if self.hotkeys.errors:msg+=" • "+" | ".join(self.hotkeys.errors)
         if not self.dnd:msg+=" • Drag-and-drop unavailable; use Open PDF"
         if sys.platform!="win32":msg="Preview only on this OS — Windows is required for keyboard input and hotkeys."
@@ -431,7 +427,7 @@ class Application:
         w=tk.Toplevel(self.root);w.title("Global hotkeys");w.transient(self.root);w.grab_set()
         choices=[]
         try:
-            for index,(label,key) in enumerate(zip(("Start / Next","Pause / Resume","Emergency stop"),self.preferences.hotkeys)):
+            for index,(label,key) in enumerate(zip(("Start / Next","Emergency stop"),self.preferences.hotkeys)):
                 ttk.Label(w,text=label,padding=8).grid(row=index,column=0,sticky="w")
                 var=tk.StringVar(value=key);choices.append(var)
                 ttk.Combobox(w,textvariable=var,values=HOTKEY_CHOICES,state="readonly",width=8).grid(row=index,column=1,padx=8,pady=4)
@@ -458,15 +454,6 @@ class Application:
             ttk.Button(w,text="Apply",command=save).grid(row=3,column=0,padx=8,pady=8)
             ttk.Button(w,text="Cancel",command=w.destroy).grid(row=3,column=1,padx=8,pady=8)
             self.root.wait_window(w)
-        finally:self.modal_busy=False
-    def resume_stopped(self):
-        if self.engine.state!="Stopped" or not self.engine.can_resume or not self._can_inject():return
-        self.modal_busy=True
-        try:
-            if messagebox.askyesno(APP_TITLE,f"Inspect the target before continuing. Resume source row {self.engine.current_line}, next character {self.engine.char_index+1}, after {self.engine.action_index} row actions? Text and settings must match the stopped run. Then focus the exact original target and use Pause/Resume; manual waiting uses Start/Next.",parent=self.root):
-                self.engine.arm_resume(self.text_value(),self._config())
-                self._refresh_status()
-        except (ValueError,RuntimeError) as exc:messagebox.showwarning(APP_TITLE,str(exc),parent=self.root)
         finally:self.modal_busy=False
     def _register_drop(self):
         if not self.dnd: return
@@ -639,7 +626,7 @@ class Application:
         return Config(key=self.key_var.get(),char_ms=int(self.char_var.get()),line_ms=int(self.delay_var.get()),countdown=int(self.count_var.get()),start_line=int(self.start_var.get()),mode=self.mode_var.get(),last_key=self.last_var.get(),ignore_blank=self.blank_var.get(),trim=self.trim_var.get(),action_ms=int(self.action_var.get()),pre_ms=int(self.pre_var.get()),row_sequence=tuple(v.strip() for v in self.sequence_var.get().split(",")) if self.key_var.get()=="Custom" else ())
     def _can_inject(self):
         return sys.platform=="win32" and self.hotkeys.stop_ready
-    def _start(self,target=None,*,restart=False):
+    def _start(self,target=None):
         if self.input_needs_review:
             self.engine.message="Previous document input retained; select new text, edit it or explicitly confirm Review first"
             self._refresh_status()
@@ -647,7 +634,7 @@ class Application:
         if not self._can_inject():
             self.engine.message="Windows keyboard input or emergency stop hotkey unavailable"
             return
-        try: self.engine.start(self.text_value(),self._config(),time.monotonic(),target,restart=restart)
+        try: self.engine.start(self.text_value(),self._config(),time.monotonic(),target)
         except (ValueError,RuntimeError) as exc:
             self.engine.message=str(exc)
         self._refresh_status()
@@ -655,28 +642,15 @@ class Application:
         if self.engine.active:
             self.engine.message=f"For the next manual row, focus target and press {self.preferences.hotkeys[0]}"
             return
-        if self.engine.state in ("Stopped","Completed"):
-            self.modal_busy=True
-            try:
-                accepted=messagebox.askyesno(APP_TITLE,f"The previous run {self.engine.state.lower()}. A new run starts from source row {self.start_var.get()} and may repeat data already entered. Check the target. Start a NEW run? For continuation use Resume stopped checkpoint instead.",parent=self.root)
-            finally:self.modal_busy=False
-            if accepted:self._start(restart=True)
-        else:self._start()
-    def pause_button(self):
-        self.engine.toggle_pause(time.monotonic())
-        if self.engine.state=="Paused" and self.engine.target is not None and self.keyboard.foreground()!=self.engine.target:
-            self.engine.message=f"Refocus original target; {self.preferences.hotkeys[1]} resumes ({self.preferences.hotkeys[0]} for manual next row)"
+        self._start()
     def stop_button(self): self.engine.stop(time.monotonic())
     def _handle_hotkey(self,key,foreground):
         now=time.monotonic()
         if key==10: self.engine.stop(now)
         elif self.modal_busy:return
-        elif key==9: self.engine.toggle_pause(now)
         elif key==8:
             if self.engine.active:
                 self.engine.next_manual(now)
-            elif self.engine.state in ("Stopped","Completed"):
-                self.engine.message="Previous run ended — return to the tool and choose New run or Resume stopped checkpoint"
             elif self.keyboard.is_target(foreground):
                 if foreground==self.keyboard.foreground(): self._start(foreground)
             else: self.engine.message="Focus the target first, or click Start and switch during countdown"
@@ -717,9 +691,7 @@ class Application:
             self.clear_btn.configure(state="disabled" if active else "normal")
             self.open_btn.configure(state="disabled" if active else "normal")
             self.start_btn.configure(state="disabled" if active or not self._can_inject() else "normal")
-            self.pause_btn.configure(state="normal" if active else "disabled")
             self.stop_btn.configure(state="normal" if active else "disabled")
-            self.resume_btn.configure(state="normal" if e.state=="Stopped" and e.can_resume and self._can_inject() else "disabled")
     def close(self):
         self.engine.stop()
         if self.after_id:
