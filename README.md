@@ -25,6 +25,8 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. Press F8 again after a completed run; no restart dialog.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
 
+By default the row action is Enter. When every non-empty input row is a valid calendar date, the two default-checked options **Auto Double Enter for date rows** and **Confirm before switching (date popup)** offer a concise, one-time choice of **Double Enter** or **Single Enter**. Closing the dialog keeps Single Enter. Uncheck only confirmation to select Double Enter automatically without a popup. Uncheck automatic detection to disable confirmation (grayed out) and use Enter as the default; manually selected row actions remain available. A fresh replacement selection or Clear starts a new batch; edits and repeated F8 runs do not re-open a decided prompt. Blank rows are not removed.
+
 Double Enter sends two distinct Enter events with a configurable key gap (default 200 ms); the configured row delay runs afterward. Set **Before row** if the destination needs more time to prepare a field. **Custom** supports 1–5 comma-separated keys: Enter, Down, NumPad Down, NumPad 2, Tab. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
 
 ## Build from source
@@ -55,7 +57,7 @@ py -3.12-64 -m venv .venv-win
 
 ## Verification and limits
 
-For v0.2.2, the Linux suite ran 58 tests (53 passed, five Windows GUI/native checks skipped). See the release notes for Windows CI, native repeated F8 and packaged executable startup results. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
+For v0.2.3, the Linux suite ran 71 tests (65 passed, six Windows GUI/native checks skipped). See the release notes for Windows CI, native repeated F8 and packaged executable startup results. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
 
 The tool deliberately avoids automatic tax/accounting decisions. Review extracted amounts, duplicated values, page layouts and destination focus. It stops if the original target window changes, but cannot guarantee that the intended cell within the same window remains focused. No attempt is made to bypass Windows privilege restrictions.
 

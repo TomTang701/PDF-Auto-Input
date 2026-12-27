@@ -1,6 +1,7 @@
 """Pure helpers for multi-page capture, review and nonsensitive local preferences."""
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation, localcontext
+from datetime import date
 from pathlib import Path
 from collections import Counter
 import json
@@ -8,6 +9,42 @@ import os
 import re
 from input_engine import Config, KEYS
 from pdf_extract import PDFDocument
+
+# Validate dates without normalizing or altering the original input.
+_MONTHS={name:i for i,name in enumerate(("january","february","march","april","may","june",
+    "july","august","september","october","november","december"),1)}
+_MONTHS.update({name[:3]:i for name,i in tuple(_MONTHS.items())})
+_MONTHS["sept"]=9
+
+def _calendar_date(year,month,day):
+    try:date(year,month,day);return True
+    except (ValueError,OverflowError):return False
+
+def _date_row(value):
+    value=value.strip()
+    # A leading four-digit year is unambiguously year/month/day.
+    m=re.fullmatch(r"([0-9]{4})([-/.])([0-9]{1,2})\2([0-9]{1,2})",value)
+    if m:return _calendar_date(int(m[1]),int(m[3]),int(m[4]))
+    m=re.fullmatch(r"([0-9]{1,2})([-/.])([0-9]{1,2})\2([0-9]{2}|[0-9]{4})",value)
+    if m:
+        a,b,year=int(m[1]),int(m[3]),int(m[4])
+        if len(m[4])==2:year+=2000
+        return _calendar_date(year,a,b) or _calendar_date(year,b,a)
+    m=re.fullmatch(r"([0-9]{4})年([0-9]{1,2})月([0-9]{1,2})日",value)
+    if m:return _calendar_date(int(m[1]),int(m[2]),int(m[3]))
+    # US statements often omit the year. Slash-separated month/day only;
+    # leap year allows Feb 29 without guessing the statement year.
+    m=re.fullmatch(r"([0-9]{1,2})/([0-9]{1,2})",value)
+    if m:return _calendar_date(2000,int(m[1]),int(m[2]))
+    m=re.fullmatch(r"([A-Za-z]+)\.? +([0-9]{1,2}),? +([0-9]{4})",value)
+    if m:return _calendar_date(int(m[3]),_MONTHS.get(m[1].lower(),0),int(m[2]))
+    m=re.fullmatch(r"([0-9]{1,2}) +([A-Za-z]+)\.?,? +([0-9]{4})",value)
+    if m:return _calendar_date(int(m[3]),_MONTHS.get(m[2].lower(),0),int(m[1]))
+    return False
+
+def date_only_rows(text):
+    rows=[row.strip() for row in text.replace("\r\n","\n").replace("\r","\n").split("\n") if row.strip()]
+    return bool(rows) and all(_date_row(row) for row in rows)
 
 def combine_text(old,new,append):
     if not append: return new

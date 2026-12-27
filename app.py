@@ -11,9 +11,9 @@ from PIL import ImageTk
 from pdf_extract import PDFDocument, normalize_selection
 from input_engine import Controller, Config, KEYS, ACTIVE, PRIMITIVE_KEYS
 from win_input import WindowsKeyboard, Hotkeys
-from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_rows, Preferences, HOTKEY_CHOICES, validate_hotkeys
+from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_rows, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows
 
-APP_TITLE="PDF Auto Input v0.2.2"
+APP_TITLE="PDF Auto Input v0.2.3"
 MARGIN=16
 ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -65,6 +65,10 @@ class Application:
         self.hotkeys=Hotkeys(self.queue,self.preferences.hotkeys)
         self.modal_busy=False
         self.input_needs_review=False
+        self.row_action_manual=False
+        self.date_prompted=False
+        self.date_accepted=False
+        self.date_prompt_after=None
         self.gutter_pending=False
         self.last_gutter_row=None
         self.after_id=None
@@ -171,6 +175,7 @@ class Application:
         self.gutter.bind("<Button-4>",lambda e:self.editor.yview_scroll(-3,"units"))
         self.gutter.bind("<Button-5>",lambda e:self.editor.yview_scroll(3,"units"))
         self.editor.bind("<<Modified>>",self._text_changed)
+        self.editor.bind("<<Paste>>",self._paste_new_batch,add="+")
         self.editor.bind("<Control-a>",lambda _:self.select_all())
         self.editor.bind("<Button-3>",self._editor_menu)
         self.menu=tk.Menu(root,tearoff=False)
@@ -201,18 +206,22 @@ class Application:
         self.last_var=tk.BooleanVar(value=True)
         self.blank_var=tk.BooleanVar(value=False)
         self.trim_var=tk.BooleanVar(value=False)
+        self.auto_date_var=tk.BooleanVar(value=True)
+        self.date_confirm_var=tk.BooleanVar(value=True)
         self.setting_widgets=[(self.preset_box,"readonly"),(self.save_profile_btn,"normal"),(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.undo_btn,"normal")]
         def combo(row,col,label,var,vals,width=13):
             ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
             widget=ttk.Combobox(options,state="readonly",textvariable=var,values=vals,width=width)
             widget.grid(row=row,column=col+1,sticky="ew",pady=4,padx=(0,8))
             self.setting_widgets.append((widget,"readonly"))
+            return widget
         def spin(row,col,label,var,lo,hi):
             ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
             w=ttk.Spinbox(options,textvariable=var,from_=lo,to=hi,width=8)
             w.grid(row=row,column=col+1,sticky="ew",pady=4,padx=(0,8))
             self.setting_widgets.append((w,"normal"))
-        combo(0,0,"After each row",self.key_var,KEYS)
+        self.row_action_box=combo(0,0,"After each row",self.key_var,KEYS)
+        self.row_action_box.bind("<<ComboboxSelected>>",self._manual_row_action)
         combo(0,2,"Mode",self.mode_var,("Automatic","Manual"),10)
         spin(1,0,"Char delay (ms)",self.char_var,0,1000)
         spin(1,2,"Row delay (ms)",self.delay_var,0,5000)
@@ -230,6 +239,12 @@ class Application:
             widget=ttk.Checkbutton(options,text=label,variable=var)
             widget.grid(row=row,column=0,columnspan=4,sticky="w",pady=2)
             self.setting_widgets.append((widget,"normal"))
+        self.auto_date_check=ttk.Checkbutton(options,text="Auto Double Enter for date rows",variable=self.auto_date_var,command=self._toggle_date_suggestion)
+        self.auto_date_check.grid(row=8,column=0,columnspan=4,sticky="w",pady=2)
+        self.setting_widgets.append((self.auto_date_check,"normal"))
+        self.date_confirm_check=ttk.Checkbutton(options,text="Confirm before switching (date popup)",variable=self.date_confirm_var,command=self._toggle_date_suggestion)
+        self.date_confirm_check.grid(row=9,column=0,columnspan=4,sticky="w",padx=(22,0),pady=2)
+        self._sync_date_checkbox()
         options.columnconfigure(1,weight=1); options.columnconfigure(3,weight=1)
         ttk.Label(right,text="Key gap applies between row keys. Custom: Enter, Down, Tab, NumPad Down, NumPad 2. Num Lock OFF for NumPad Down; ON for NumPad 2.",wraplength=450,style="Subtitle.TLabel").pack(fill="x",pady=(7,4))
         actions=ttk.Frame(right); actions.pack(fill="x",pady=(4,4))
@@ -362,7 +377,7 @@ class Application:
             self.root.wait_window(w)
             if accept:
                 result=BatchResult(details);text=result.selected_text(chosen)
-                self.replace_text(combine_text(self.text_value(),text,self.append_var.get()))
+                self.replace_text(combine_text(self.text_value(),text,self.append_var.get()),new_batch=not self.append_var.get())
                 self.pdf_status.set(f"Batch: {len(text.splitlines())} rows from {sum(p.page in chosen and bool(p.text) for p in details)} pages; Undo restores prior text")
             else:self.pdf_status.set("Batch cancelled; original input unchanged")
         except Exception as exc:
@@ -405,6 +420,7 @@ class Application:
         if self.engine.active:return
         profile=self.preferences.choices().get(self.preset_var.get())
         if profile:
+            self._manual_row_action()
             self.key_var.set(profile["key"]);self.char_var.set(str(profile["char_ms"]));self.delay_var.set(str(profile["line_ms"]))
             self.action_var.set(str(profile.get("action_ms",200)));self.pre_var.set(str(profile.get("pre_ms",0)))
             self.sequence_var.set(", ".join(profile.get("row_sequence") or ("Enter","Enter")))
@@ -575,14 +591,16 @@ class Application:
             try: self.selected_text=self.view.extract(self.selection)
             except Exception as exc:
                 messagebox.showerror(APP_TITLE,str(exc),parent=self.root); return
-            if self.selected_text:self.replace_text(combine_text(self.text_value(),self.selected_text,self.append_var.get()))
+            if self.selected_text:self.replace_text(combine_text(self.text_value(),self.selected_text,self.append_var.get()),new_batch=not self.append_var.get())
             count=len(self.selected_text.split("\n")) if self.selected_text else 0
             self.pdf_status.set(f"Selection: {count} rows • "+("Review extracted values on the right" if count else "No text in this rectangle; existing input retained"))
     def text_value(self): return self.editor.get("1.0","end-1c")
-    def replace_text(self,value):
+    def replace_text(self,value,new_batch=True):
         if self.engine.active:return
         self.input_needs_review=False
-        if value==self.text_value():return
+        old=self.text_value()
+        if value==old:return
+        if (new_batch and old) or not value:self._reset_row_action()
         self.editor.edit_separator()
         self.editor.configure(autoseparators=False)
         try:
@@ -603,11 +621,90 @@ class Application:
             self.input_needs_review=False
             self.editor.edit_modified(False)
             self._update_lines()
+    def _cancel_date_prompt(self):
+        if self.date_prompt_after is not None:
+            try:self.root.after_cancel(self.date_prompt_after)
+            except tk.TclError:pass
+            self.date_prompt_after=None
+    def _reset_row_action(self):
+        self._cancel_date_prompt()
+        self.row_action_manual=False
+        self.date_prompted=False
+        self.date_accepted=False
+        if self.key_var.get()!="Enter":
+            self.key_var.set("Enter")
+            self.preset_var.set("Choose preset…")
+    def _sync_date_checkbox(self):
+        self.date_confirm_check.configure(state="normal" if self.auto_date_var.get() and not self.engine.active else "disabled")
+    def _toggle_date_suggestion(self):
+        if self.engine.active:return
+        self._sync_date_checkbox()
+        self._reset_row_action()
+        self._update_lines()
+    def _manual_row_action(self,_=None):
+        self._cancel_date_prompt()
+        self.row_action_manual=True
+    def _paste_new_batch(self,_=None):
+        # A paste replacing the entire editor is a fresh input batch.
+        selected=self.editor.tag_ranges("sel")
+        if selected and self.editor.compare(selected[0],"==","1.0") and self.editor.compare(selected[-1],">=","end-1c"):
+            self._reset_row_action()
+    def _ask_date_action(self):
+        # Do not steal focus from a destination app if the user has already left.
+        if self.root.focus_displayof() is None:return False
+        dialog=tk.Toplevel(self.root)
+        dialog.title("Date rows detected")
+        dialog.transient(self.root)
+        dialog.resizable(False,False)
+        answer=False
+        frame=ttk.Frame(dialog,padding=16);frame.pack(fill="both",expand=True)
+        ttk.Label(frame,text="All non-empty rows are valid dates.\nChoose the row action.",justify="left").pack(anchor="w",pady=(0,12))
+        buttons=ttk.Frame(frame);buttons.pack(fill="x")
+        def choose(double):
+            nonlocal answer
+            answer=double
+            dialog.destroy()
+        single=ttk.Button(buttons,text="Single Enter",command=lambda:choose(False))
+        single.pack(side="left",fill="x",expand=True,padx=(0,6))
+        ttk.Button(buttons,text="Double Enter",command=lambda:choose(True)).pack(side="left",fill="x",expand=True)
+        dialog.protocol("WM_DELETE_WINDOW",lambda:choose(False))
+        dialog.bind("<Escape>",lambda e:choose(False))
+        dialog.update_idletasks()
+        x=self.root.winfo_rootx()+(self.root.winfo_width()-dialog.winfo_reqwidth())//2
+        y=self.root.winfo_rooty()+(self.root.winfo_height()-dialog.winfo_reqheight())//2
+        dialog.geometry(f"+{max(0,x)}+{max(0,y)}")
+        dialog.grab_set()
+        single.focus_set()
+        self.root.wait_window(dialog)
+        return answer
+    def _suggest_date_action(self):
+        self.date_prompt_after=None
+        if self.engine.active or self.modal_busy or self.row_action_manual or self.date_prompted or not self.auto_date_var.get() or not self.date_confirm_var.get():return
+        if not date_only_rows(self.text_value()):return
+        self.date_prompted=True
+        self.modal_busy=True
+        try:
+            self.date_accepted=self._ask_date_action()
+            self.key_var.set("Double Enter" if self.date_accepted else "Enter")
+        finally:self.modal_busy=False
     def _update_lines(self):
-        row_count=len(self.text_value().split("\n")) if self.text_value() else 0
+        value=self.text_value()
+        row_count=len(value.split("\n")) if value else 0
         self.raw_total=row_count
         self.line_var.set(f"{row_count} rows • Data remains unchanged unless you enable a cleanup option")
         self._schedule_gutter()
+        self._cancel_date_prompt()
+        if not value:
+            self._reset_row_action()
+        elif self.auto_date_var.get() and not self.row_action_manual and not self.engine.active:
+            dates=date_only_rows(value)
+            if not self.date_confirm_var.get():
+                self.key_var.set("Double Enter" if dates else "Enter")
+            elif self.date_prompted:
+                self.key_var.set("Double Enter" if dates and self.date_accepted else "Enter")
+            elif dates:
+                # Debounce typing/pasting so partial edits do not interrupt entry.
+                self.date_prompt_after=self.root.after(400,self._suggest_date_action)
     def copy_selection(self):
         if self.selected_text:
             self.root.clipboard_clear(); self.root.clipboard_append(self.selected_text)
@@ -627,6 +724,7 @@ class Application:
     def _can_inject(self):
         return sys.platform=="win32" and self.hotkeys.stop_ready
     def _start(self,target=None):
+        self._cancel_date_prompt()
         if self.input_needs_review:
             self.engine.message="Previous document input retained; select new text, edit it or explicitly confirm Review first"
             self._refresh_status()
@@ -687,12 +785,14 @@ class Application:
             self._update_hotkey_labels()
             self._sequence_visibility()
             for widget,normal in self.setting_widgets: widget.configure(state="disabled" if active else normal)
+            self._sync_date_checkbox()
             self.editor.configure(state="disabled" if active else "normal")
             self.clear_btn.configure(state="disabled" if active else "normal")
             self.open_btn.configure(state="disabled" if active else "normal")
             self.start_btn.configure(state="disabled" if active or not self._can_inject() else "normal")
             self.stop_btn.configure(state="normal" if active else "disabled")
     def close(self):
+        self._cancel_date_prompt()
         self.engine.stop()
         if self.after_id:
             try:self.root.after_cancel(self.after_id)

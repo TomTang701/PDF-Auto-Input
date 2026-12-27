@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.3 — 2026-12-26
+
+- Default to Single Enter; suggest Double Enter only when all non-empty input rows match valid date formats.
+- Concise dialog with Single Enter and Double Enter buttons; closing it keeps Single Enter. Two dependent checkboxes, both enabled by default: disable automatic detection for Single Enter by default, or disable confirmation for silent date-based switching.
+- Preserve raw text, manual row actions and repeat F8 behavior; no repeated dialog for the same batch.
+
 ## v0.2.2 — 2026-12-26
 
 - Restore smooth repeat entry: F8 starts again after a completed or stopped run, without a dialog.

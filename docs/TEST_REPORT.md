@@ -1,0 +1,22 @@
+# PDF Auto Input — 测试报告
+
+## v0.2.3（2026-12-26）
+- 本地 Linux 测试：71 项，65 通过、6 跳过（3 GUI、3 Windows 原生键盘输入）。
+- 日期测试覆盖合法日期、无效日历日期、金额/混合行、空行、选择 Single/Double Enter、手动调整、双层复选框与无弹窗自动切换、清空新批次和重复提示防护。
+- Windows GUI 实际弹窗按钮、复选框、真实 SendInput、全局热键和单文件 EXE 启动由 Windows CI 验证；请查看对应发行版和 Actions 结果。真实 Sage 50/Excel 场景仍需用户实机验收。
+
+## 历史 v0.1
+2026-12-26，Linux x86_64 云开发环境，Python 3.12.16。
+
+## 已通过
+- 25 项 unittest，其中 24 项 PASS、1 项因没有图形桌面明确 SKIP、0 项失败；详细结果见 test-output.txt。
+- PDF 实测：三列 24 行，单独提取金额，与合成值逐行一致；不同缩放和模拟滚动坐标一致；反选、页旋转 90°（文字在最终视觉页面横向）、CropBox、无文字页、同一行内空格合并均通过。
+- 纯状态机：精确输入顺序、自动/手动、空白行和起始行、暂停/恢复、停止倒计时和延迟、模拟前台窗口改变、拒绝重复启动及故障暂停/部分输入停止。
+- Win32 **编码逻辑**：普通 Down 的 extended scan code、NumPad 区分及 Num Lock 检查、Tab/Enter、UTF-16 补充字符代理对。以上是单元测试，不代表 Windows 真实输入已验证。
+- 静态便携包：Windows x64 原生 PE 启动器及 ZIP bootstrap，Python 3.12.16 x64、Tcl/Tk、Pillow、PDFium、TkDND Windows DLL 均已检查；关键 PE 导入表检查，要求的非系统 DLL 已包含。源文件与 dist/app 逐字节相同。Python 上游 release SHA-256 和全部4个依赖 wheel 的官方 PyPI SHA-256 均匹配。
+- EXE 路径：dist/PDF_Auto_Input.exe（文件夹便携，不是独立单文件；必须保留 dist/python 和 dist/app）。
+
+## 尚未验证
+- 云机没有可用 Windows 10/11 桌面，也无法启动本地隔离 Xorg 显示，GUI smoke test 明确跳过。原生 Windows 文件拖放、GUI 缩放与滚动、DPI、真实 SendInput、Num Lock 状态、全局 F8/F9/F10、Excel/Sage 兼容、无 Python 的 Windows EXE 实际启动：全部待 Windows 实机验证。
+- PyInstaller 单文件打包只能在 Windows 原生环境完成；build.bat 已提供，未声称单文件已构建或 smoke test 通过。
+- 使用 docs/WINDOWS_TEST.md 验收；先使用合成 PDF 和本地测试窗口。

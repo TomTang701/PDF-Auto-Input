@@ -1,4 +1,4 @@
-# PDF Auto Input · Demo 0.2.2
+# PDF Auto Input · Demo 0.2.3
 
 Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户、无网络请求，不记录 PDF 或财务文本。
 
@@ -17,7 +17,9 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 | 设置 | 行为 |
 |--|--|
-| Enter | 普通回车 |
+| Enter | 普通回车（默认 Single Enter） |
+| Auto Double Enter for date rows | 默认勾选；取消勾选后普通回车为默认，第二级复选框变灰，不弹窗。 |
+| Confirm before switching (date popup) | 默认勾选；只有第一级开启才可操作。所有非空行都是有效日期时提供 Double Enter / Single Enter 选择，关闭弹窗保留 Single Enter。仅取消第二级则直接自动切换，不弹窗。仍可手动选择其他动作。 |
 | Double Enter | 两次普通回车，间隔可设（默认 200ms），适用于先创建记录再进入下一行编辑的流程 |
 | Down | 独立方向键（extended scan code） |
 | NumPad Down | 小键盘 2 的方向功能，需 Num Lock OFF |
@@ -31,6 +33,8 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 | Apply row action after final row | 默认勾选；取消则最后一行只输入文字 |
 
 默认保留所有行和空格；可选择忽略空行或去除首尾空格。Unicode 用 SendInput 的 Unicode keyboard events 注入，不通过剪贴板粘贴；Copy 按钮只用于用户主动复制。Num Lock 状态不符时会终止，调整后核对起始行再按 F8。保持目标窗口和输入焦点不变；同一个窗口内切换活动单元格/控件并不一定会被检测。按 Stop 后检查目标中是否已输入半行。下次 F8 按当前 Start row 重新输入，不会自动续接半行。先检查目标，按需要设置起始行。0ms 表示不添加人为延时，依然有短事件循环开销。
+
+识别日期只用于建议换行键，支持常见年月日、月/日/年、月/日、英文月份与中文日期；严格检查日历有效性。数据原样保留。新框选替换或清空后可再次提示；编辑同一批数据、连续 F8 不重复弹窗。
 
 ## v0.2 新功能
 - Append selections：勾选后每次框选将结果追加到待输入文本，默认仍为替换；不会混入显示行号。

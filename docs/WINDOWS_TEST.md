@@ -36,6 +36,7 @@
 - [ ] 在无 Python 的 Windows x64 环境双击启动，并重复 A/B。
 
 ## D. v0.2 additions
+- [ ] Date-only selection offers Single Enter or Double Enter once; mixed/invalid rows do not trigger it. Uncheck Auto Double Enter for date rows to disable automatic switching and grey out confirmation; uncheck confirmation alone to switch automatically without a popup. Closing the dialog keeps Single Enter; verify F8 repeats without extra prompts.
 - [ ] Double Enter produces two Enter events separated by 200 ms; a Stop between events prevents further injection; final row setting suppresses both events.
 - [ ] Append selections across pages maintains earlier text; batch applies the selected rectangle to explicit page ranges and reports skipped pages.
 - [ ] Line numbers track scroll and active row but do not appear in Copy or typed text.
