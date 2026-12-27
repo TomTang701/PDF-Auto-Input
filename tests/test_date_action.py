@@ -14,7 +14,7 @@ class DateActionTests(unittest.TestCase):
         self.app=SimpleNamespace(
             text_value=lambda:self.text, key_var=tk.StringVar(self.root,value="Enter"),
             line_var=tk.StringVar(self.root), _schedule_gutter=lambda:None,
-            engine=SimpleNamespace(active=False), modal_busy=False,
+            engine=SimpleNamespace(active=False), modal_busy=False, closing=False,
             row_action_manual=False, date_prompted=False, date_accepted=False, date_prompt_after=None,
             preset_var=tk.StringVar(self.root,value="Choose preset…"),
             root=self.root, raw_total=0, auto_date_var=tk.BooleanVar(self.root,value=True), date_confirm_var=tk.BooleanVar(self.root,value=True))
@@ -117,5 +117,17 @@ class DateActionTests(unittest.TestCase):
         self.update("2026-12-27")
         self.assertEqual(self.asked,[])
         self.assertEqual(self.app.key_var.get(),"Down")
+
+class GutterLifecycleTests(unittest.TestCase):
+    def test_scheduled_gutter_redraw_is_cancelled_on_close(self):
+        root=tk.Tcl()
+        called=[]
+        stub=SimpleNamespace(root=root,gutter_pending=None,closing=False,_redraw_gutter=lambda:called.append(True))
+        Application._schedule_gutter(stub)
+        self.assertIn(stub.gutter_pending,root.tk.call("after","info"),"retain the actual scheduled callback ID")
+        Application._cancel_gutter(stub)
+        root.update()
+        self.assertEqual(called,[])
+        self.assertIsNone(stub.gutter_pending)
 
 if __name__=="__main__": unittest.main()

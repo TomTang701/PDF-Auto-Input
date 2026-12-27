@@ -57,7 +57,7 @@ py -3.12-64 -m venv .venv-win
 
 ## Verification and limits
 
-For v0.2.3, the Linux suite ran 71 tests (65 passed, six Windows GUI/native checks skipped). See the release notes for Windows CI, native repeated F8 and packaged executable startup results. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
+For v0.2.3, the Linux suite ran 72 tests (66 passed, six Windows GUI/native checks skipped). See the release notes for Windows CI, native repeated F8 and packaged executable startup results. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
 
 The tool deliberately avoids automatic tax/accounting decisions. Review extracted amounts, duplicated values, page layouts and destination focus. It stops if the original target window changes, but cannot guarantee that the intended cell within the same window remains focused. No attempt is made to bypass Windows privilege restrictions.
 

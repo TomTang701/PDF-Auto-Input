@@ -1,7 +1,7 @@
 # PDF Auto Input — 测试报告
 
 ## v0.2.3（2026-12-26）
-- 本地 Linux 测试：71 项，65 通过、6 跳过（3 GUI、3 Windows 原生键盘输入）。
+- 本地 Linux 测试：72 项，66 通过、6 跳过（3 GUI、3 Windows 原生键盘输入）。
 - 日期测试覆盖合法日期、无效日历日期、金额/混合行、空行、选择 Single/Double Enter、手动调整、双层复选框与无弹窗自动切换、清空新批次和重复提示防护。
 - Windows GUI 实际弹窗按钮、复选框、真实 SendInput、全局热键和单文件 EXE 启动由 Windows CI 验证；请查看对应发行版和 Actions 结果。真实 Sage 50/Excel 场景仍需用户实机验收。
 

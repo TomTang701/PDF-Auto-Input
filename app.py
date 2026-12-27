@@ -69,7 +69,8 @@ class Application:
         self.date_prompted=False
         self.date_accepted=False
         self.date_prompt_after=None
-        self.gutter_pending=False
+        self.gutter_pending=None
+        self.closing=False
         self.last_gutter_row=None
         self.after_id=None
         self.last_state=None
@@ -278,11 +279,17 @@ class Application:
         if sys.platform!="win32":msg="Preview only on this OS — Windows is required for keyboard input and hotkeys."
         self.help_var.set(msg)
     def _schedule_gutter(self):
-        if not self.gutter_pending:
-            self.gutter_pending=True
-            self.root.after_idle(self._redraw_gutter)
+        if not self.closing and self.gutter_pending is None:
+            def redraw():
+                self.gutter_pending=None
+                if not self.closing:self._redraw_gutter()
+            self.gutter_pending=self.root.after_idle(redraw)
+    def _cancel_gutter(self):
+        if self.gutter_pending is not None:
+            try:self.root.after_cancel(self.gutter_pending)
+            except tk.TclError:pass
+            self.gutter_pending=None
     def _redraw_gutter(self):
-        self.gutter_pending=False
         if not self.editor.winfo_exists():return
         self.gutter.delete("all")
         width=max(48, 13+len(str(max(1,self.raw_total)))*9)
@@ -694,6 +701,7 @@ class Application:
         self.line_var.set(f"{row_count} rows • Data remains unchanged unless you enable a cleanup option")
         self._schedule_gutter()
         self._cancel_date_prompt()
+        if self.closing:return
         if not value:
             self._reset_row_action()
         elif self.auto_date_var.get() and not self.row_action_manual and not self.engine.active:
@@ -792,6 +800,8 @@ class Application:
             self.start_btn.configure(state="disabled" if active or not self._can_inject() else "normal")
             self.stop_btn.configure(state="normal" if active else "disabled")
     def close(self):
+        self.closing=True
+        self._cancel_gutter()
         self._cancel_date_prompt()
         self.engine.stop()
         if self.after_id:

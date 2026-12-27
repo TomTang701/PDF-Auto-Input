@@ -5,6 +5,7 @@
 - Default to Single Enter; suggest Double Enter only when all non-empty input rows match valid date formats.
 - Concise dialog with Single Enter and Double Enter buttons; closing it keeps Single Enter. Two dependent checkboxes, both enabled by default: disable automatic detection for Single Enter by default, or disable confirmation for silent date-based switching.
 - Preserve raw text, manual row actions and repeat F8 behavior; no repeated dialog for the same batch.
+- Cancel scheduled line-number redraws on window close to prevent stale Tk callbacks.
 
 ## v0.2.2 — 2026-12-26
 
