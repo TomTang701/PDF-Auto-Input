@@ -119,8 +119,20 @@ class NativeWindows(unittest.TestCase):
         self.assertEqual(c.state,"Completed")
         self.assertEqual(c.records,[(2,"B")])
         self._wait(lambda m:m.get("char")=="B",5)
-        keys=[self._wait(lambda m:"key" in m,5)["key"] for _ in seq]
+        # Tk on Windows may report an additional VK_PACKET ("??") KeyPress
+        # for Unicode input. It is not one of the physical row-action keys.
+        keys=[]
+        deadline=time.monotonic()+5
+        while len(keys)<len(seq) and time.monotonic()<deadline:
+            event=self._wait(lambda m:"key" in m,max(.01,deadline-time.monotonic()))
+            if event["key"]=="??":
+                self.assertIn(event.get("char"),("","B"))
+                continue
+            keys.append(event["key"])
         self.assertEqual(keys,["Return","Tab","Return","Tab","Down","Return"])
+        # Verify real target content, not only the controller's internal records.
+        snapshot=self._wait(lambda m:"text" in m,5)["text"]
+        self.assertEqual("".join(ch for ch in snapshot if ch.isalnum()),"B")
 
     def test_native_registered_hotkeys(self):
         from win_input import Hotkeys
