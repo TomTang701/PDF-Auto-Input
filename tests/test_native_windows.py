@@ -106,6 +106,22 @@ class NativeWindows(unittest.TestCase):
             time.sleep(.005)
         self.assertEqual(controller.state,"Completed")
         self._wait(lambda m:m.get("text")=="A12\n\nB34\n\n",5)
+    def test_native_custom_sequence_and_bounded_row(self):
+        from input_engine import Controller,Config
+        self._safe()
+        c=Controller(self.keyboard)
+        seq=("Enter","Tab","Enter","Tab","Down","Enter")
+        cfg=Config(key="Custom",row_sequence=seq,start_line=2,end_line=2,char_ms=12,line_ms=20,action_ms=30,countdown=0)
+        c.start("A\nB\nC",cfg,time.monotonic(),self.hwnd)
+        deadline=time.monotonic()+8
+        while c.active and time.monotonic()<deadline:
+            self._safe();c.tick(time.monotonic());time.sleep(.005)
+        self.assertEqual(c.state,"Completed")
+        self.assertEqual(c.records,[(2,"B")])
+        self._wait(lambda m:m.get("char")=="B",5)
+        keys=[self._wait(lambda m:"key" in m,5)["key"] for _ in seq]
+        self.assertEqual(keys,["Return","Tab","Return","Tab","Down","Return"])
+
     def test_native_registered_hotkeys(self):
         from win_input import Hotkeys
         q=Queue()

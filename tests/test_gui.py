@@ -119,9 +119,20 @@ class GuiTest(unittest.TestCase):
                 for child in w.winfo_children():
                     yield child
                     yield from descendants(child)
+            centers=[]
+            def check_center():
+                panel=app.date_prompt_panel
+                if panel is None:return
+                root.update_idletasks();panel.update_idletasks()
+                centers.append((abs(panel.winfo_rootx()+panel.winfo_width()/2-root.winfo_rootx()-root.winfo_width()/2),abs(panel.winfo_rooty()+panel.winfo_height()/2-root.winfo_rooty()-root.winfo_height()/2)))
             def choose(label,tries=50):
                 buttons=[child for child in descendants(root) if isinstance(child,ttk.Button) and child.cget("text")==label]
                 if buttons:
+                    check_center()
+                    if label=="Double Enter":
+                        root.geometry("1040x760+90+60")
+                        root.update_idletasks()
+                        check_center()
                     buttons[0].invoke()
                 elif tries:
                     root.after(25,lambda:choose(label,tries-1))
@@ -141,6 +152,7 @@ class GuiTest(unittest.TestCase):
             self.assertEqual(len(app.text_value().splitlines()),24)
             # Bound the modal wait if the expected button is missing.
             def bailout():
+                if app.date_prompt_panel is not None:app.date_prompt_panel.destroy()
                 for child in root.winfo_children():
                     if isinstance(child,tk.Toplevel):child.destroy()
             deadline=root.after(2500,bailout)
@@ -152,6 +164,9 @@ class GuiTest(unittest.TestCase):
                 except tk.TclError:pass
             self.assertEqual(app._config().actions(),("Enter","Enter"))
             self.assertFalse(app.modal_busy)
+            self.assertIsNone(app.date_prompt_panel)
+            self.assertEqual(len(centers),2)
+            self.assertTrue(all(dx<=2 and dy<=2 for dx,dy in centers),centers)
             root.focus_force();app.editor.focus_force();root.update()
             app.replace_text("2026-01-01\n2026-01-02")
             deadline=root.after(2500,bailout)
@@ -171,6 +186,7 @@ class GuiTest(unittest.TestCase):
             pump()
             self.assertFalse(app.date_prompted)
             self.assertEqual(app._config().actions(),("Enter",))
+            self.assertIsNone(app.date_prompt_panel)
             self.assertFalse(any(isinstance(child,tk.Toplevel) for child in root.winfo_children()))
             # Manual dropdown selection remains honored while editing.
             app.row_action_box.set("Tab")
@@ -187,10 +203,106 @@ class GuiTest(unittest.TestCase):
             self.assertEqual(app._config().actions(),("Enter","Enter"))
             pump()
             self.assertFalse(app.date_prompted)
+            self.assertIsNone(app.date_prompt_panel)
             self.assertFalse(any(isinstance(child,tk.Toplevel) for child in root.winfo_children()))
             app.replace_text("2026-01-06\n123.45")
             self.assertEqual(app._config().actions(),("Enter",))
         finally:
             if app:app.close()
             else:root.destroy()
+    def test_v030_sequence_editor_language_range_and_template(self):
+        from tkinter import ttk
+        from unittest.mock import patch
+        from tempfile import TemporaryDirectory
+        from workbench import Preferences
+        try:root=create_root()
+        except tk.TclError as exc:self.skipTest(f"No usable desktop/display: {exc}")
+        app=None
+        with TemporaryDirectory() as tmp:
+            prefs=Preferences(Path(tmp)/"prefs.json")
+            try:
+                with patch("app.Preferences",return_value=prefs):
+                    app=Application(root)
+                root.update();root.focus_force();root.update()
+                self.assertEqual(app.language,"en")
+                self.assertEqual(app.end_var.get(),"0")
+                def walk(w):
+                    for child in w.winfo_children():
+                        yield child;yield from walk(child)
+                failures=[]
+                def dialog_action(action):
+                    windows=[w for w in root.winfo_children() if isinstance(w,tk.Toplevel)]
+                    if not windows:
+                        failures.append("Dialog missing");return
+                    try:action(windows[-1])
+                    except Exception as exc:
+                        failures.append(str(exc));windows[-1].destroy()
+                def run_modal(open_dialog,action):
+                    def bailout():
+                        for w in root.winfo_children():
+                            if isinstance(w,tk.Toplevel):
+                                failures.append("Timed out");w.destroy()
+                    limit=root.after(4000,bailout)
+                    timer=root.after(60,lambda:dialog_action(action))
+                    try:open_dialog()
+                    finally:
+                        root.after_cancel(limit)
+                        try:root.after_cancel(timer)
+                        except tk.TclError:pass
+                    self.assertEqual(failures,[])
+                def button(w,label):
+                    return next(x for x in walk(w) if isinstance(x,ttk.Button) and x.cget("text")==label)
+                def edit(w):
+                    box=next(x for x in walk(w) if isinstance(x,ttk.Combobox))
+                    box.set("Tab");box.event_generate("<<ComboboxSelected>>");root.update_idletasks()
+                    button(w,"Add").invoke()
+                    box.set("Down");box.event_generate("<<ComboboxSelected>>");root.update_idletasks()
+                    button(w,"Add").invoke()
+                    button(w,"Move up").invoke()
+                    button(w,"Remove").invoke()
+                    button(w,"Save sequence").invoke()
+                app.row_action_box.set("Custom");app.row_action_box.event_generate("<<ComboboxSelected>>")
+                self.assertEqual(app.key_var.get(),"Custom")
+                run_modal(app.edit_sequence,edit)
+                self.assertEqual(app._config().actions(),("Enter","Enter","Tab"))
+                self.assertEqual(Preferences(prefs.path).custom_sequence,("Enter","Enter","Tab"))
+                app.open_pdf(Path(__file__).resolve().parents[1]/"samples/synthetic_statement.pdf")
+                app.selection=(420/612,50/792,560/612,650/792)
+                app._draw_selection()
+                def save_template(w):
+                    button(w,"Save selection…").invoke()
+                    tree=next(x for x in walk(w) if isinstance(x,ttk.Treeview))
+                    self.assertEqual(len(tree.get_children()),1)
+                    tree.selection_set(tree.get_children()[0])
+                    button(w,"Apply template").invoke()
+                with patch("app.simpledialog.askstring",return_value="Synthetic amounts"):
+                    run_modal(app.edit_templates,save_template)
+                self.assertEqual(app.text_value().splitlines(),AMOUNTS)
+                self.assertEqual(app._config().actions(),("Enter","Enter","Tab"))
+                self.assertEqual(app.start_var.get(),"1");self.assertEqual(app.end_var.get(),"0")
+                prior=app.text_value()
+                app.goto(1)
+                with self.assertRaises(ValueError):app.apply_template("Synthetic amounts")
+                self.assertEqual(app.text_value(),prior)
+                app.goto(0)
+                app.start_var.set("2");app.end_var.set("3")
+                self.assertEqual(app._config().end_line,3)
+                self.assertEqual(app._config().start_line,2)
+                original=app.text_value()
+                app.language_var.set("简体中文");app._change_language()
+                self.assertEqual(app.language,"zh")
+                self.assertEqual(app.open_btn.cget("text"),"打开 PDF…")
+                self.assertEqual(app.row_action_box.get(),"自定义")
+                self.assertEqual(app._config().key,"Custom")
+                self.assertEqual(app.text_value(),original)
+                self.assertEqual(Preferences(prefs.path).language,"zh")
+                app.language_var.set("English");app._change_language()
+                self.assertEqual(app.open_btn.cget("text"),"Open PDF…")
+                self.assertEqual(app.row_action_box.get(),"Custom")
+                self.assertEqual(app.text_value(),original)
+                app.replace_text("NEW")
+                self.assertEqual(app.start_var.get(),"1");self.assertEqual(app.end_var.get(),"0")
+            finally:
+                if app:app.close()
+                else:root.destroy()
 if __name__=="__main__": unittest.main()

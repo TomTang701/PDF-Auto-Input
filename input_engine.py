@@ -4,6 +4,12 @@ from dataclasses import dataclass
 PRIMITIVE_KEYS=("Enter","Down","NumPad Down","NumPad 2","Tab")
 KEYS=("Enter","Double Enter","Down","NumPad Down","NumPad 2","Tab","Enter → Tab","Down → Enter","Custom","None")
 ACTIVE=("Countdown","Running","Waiting")
+MAX_SEQUENCE=20
+
+def validate_sequence(keys):
+    if not isinstance(keys,(tuple,list)) or not 1<=len(keys)<=MAX_SEQUENCE or any(k not in PRIMITIVE_KEYS for k in keys):
+        raise ValueError(f"Custom sequence needs 1–{MAX_SEQUENCE} supported keys")
+    return tuple(keys)
 
 def prepare_lines(text,ignore_blank=False,trim=False):
     lines=text.replace("\r\n","\n").replace("\r","\n").split("\n")
@@ -25,6 +31,7 @@ class Config:
     action_ms: int=200
     pre_ms: int=0
     row_sequence: tuple[str,...]=()
+    end_line: int=0 # 0 means through the last original source row
     def actions(self):
         if self.key=="None":return ()
         if self.key=="Double Enter":return ("Enter","Enter")
@@ -36,8 +43,9 @@ class Config:
         if self.key not in KEYS or self.mode not in ("Automatic","Manual"): raise ValueError("Invalid input mode or action")
         for value,low,high,name in ((self.char_ms,0,1000,"Character delay"),(self.line_ms,0,5000,"Line delay"),(self.action_ms,0,5000,"Key gap"),(self.pre_ms,0,5000,"Pre-input delay"),(self.countdown,0,10,"Countdown")):
             if not isinstance(value,int) or not low<=value<=high: raise ValueError(f"{name} must be {low}–{high}")
-        if self.key=="Custom" and (not 1<=len(self.row_sequence)<=5 or any(k not in PRIMITIVE_KEYS for k in self.row_sequence)): raise ValueError("Custom sequence needs 1–5 supported keys")
+        if self.key=="Custom":validate_sequence(self.row_sequence)
         if not isinstance(self.start_line,int) or self.start_line<1: raise ValueError("Start row must be >= 1")
+        if not isinstance(self.end_line,int) or self.end_line<0 or (self.end_line and self.end_line<self.start_line):raise ValueError("End row must be 0 (all) or at least Start row")
 
 class Controller:
     def __init__(self, keyboard):
@@ -67,7 +75,9 @@ class Controller:
         if not text: raise ValueError("Enter or extract some text first")
         raw=prepare_lines(text,False,config.trim)
         if config.start_line>len(raw): raise ValueError("Start row exceeds total rows")
-        records=[(i,line) for i,line in enumerate(raw,1) if i>=config.start_line and (not config.ignore_blank or line.strip())]
+        end=config.end_line or len(raw)
+        if end>len(raw): raise ValueError("End row exceeds total rows")
+        records=[(i,line) for i,line in enumerate(raw,1) if config.start_line<=i<=end and (not config.ignore_blank or line.strip())]
         if not records: raise ValueError("No rows match current settings")
         if target is not None and not self.keyboard.is_target(target): raise ValueError("Focus the external target window")
         self.records=records

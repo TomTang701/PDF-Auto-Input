@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.0 — 2026-12-26
+
+- Custom sequence editor: add, reorder, remove and persist up to 20 supported keys and the key gap.
+- Live English / Simplified Chinese UI switch, remembered locally; raw input and canonical actions remain unchanged.
+- Inclusive Start / End row bounds; 0 for End row means through the last source row. Reset bounds on fresh replacement/clear.
+- Reusable PDF selection templates store normalized geometry and nonsensitive input settings; validate page size and require user review before starting.
+- Aggregate v0.2.3.1: center the date confirmation inside the main application window, retaining both choices and the existing checkbox behavior.
+- Keep the simple single-column workflow. Multi-column alignment is deferred until separately validated.
+
 ## v0.2.3 — 2026-12-26
 
 - Default to Single Enter; suggest Double Enter only when all non-empty input rows match valid date formats.

@@ -5,9 +5,10 @@ from datetime import date
 from pathlib import Path
 from collections import Counter
 import json
+import math
 import os
 import re
-from input_engine import Config, KEYS
+from input_engine import Config, KEYS, validate_sequence
 from pdf_extract import PDFDocument
 
 # Validate dates without normalizing or altering the original input.
@@ -171,31 +172,87 @@ def validate_hotkeys(keys):
         raise ValueError("Choose two different function keys from F1–F11")
     return tuple(keys)
 
+def _profile_settings(profile):
+    # Only whitelist non-sensitive input settings, independent of locale.
+    cfg=Config(key=profile["key"],char_ms=profile["char_ms"],line_ms=profile["line_ms"],
+        pre_ms=profile.get("pre_ms",0),action_ms=profile.get("action_ms",200),
+        row_sequence=tuple(profile.get("row_sequence",())))
+    cfg.validate()
+    return {"key":cfg.key,"char_ms":cfg.char_ms,"line_ms":cfg.line_ms,"pre_ms":cfg.pre_ms,
+        "action_ms":cfg.action_ms,"row_sequence":list(cfg.row_sequence)}
+
+def _template_settings(settings):
+    profile=_profile_settings(settings)
+    cfg=Config(**profile,countdown=settings.get("countdown",3),mode=settings.get("mode","Automatic"),
+        last_key=settings.get("last_key",True),ignore_blank=settings.get("ignore_blank",False),
+        trim=settings.get("trim",False))
+    cfg.validate()
+    for key in ("last_key","ignore_blank","trim"):
+        if not isinstance(getattr(cfg,key),bool):raise ValueError("Template contains invalid settings")
+    return {**profile,"countdown":cfg.countdown,"mode":cfg.mode,"last_key":cfg.last_key,
+        "ignore_blank":cfg.ignore_blank,"trim":cfg.trim}
+
+def _valid_template_geometry(rect,page_size):
+    if not isinstance(rect,(tuple,list)) or not isinstance(page_size,(tuple,list)) or len(rect)!=4 or len(page_size)!=2:
+        raise ValueError("Invalid template geometry")
+    if any(type(v) not in (int,float) or not math.isfinite(v) for v in (*rect,*page_size)):
+        raise ValueError("Invalid template geometry")
+    l,t,r,b=rect
+    if not (0<=l<r<=1 and 0<=t<b<=1) or any(v<=0 or v>100000 for v in page_size):
+        raise ValueError("Invalid template geometry")
+    return list(rect),list(page_size)
+
 class Preferences:
     def __init__(self,path=None):
         self.path=Path(path) if path is not None else Path(os.getenv("LOCALAPPDATA",str(Path.home())))/"PDF Auto Input"/"preferences.json"
         self.hotkeys=DEFAULT_HOTKEYS
         self.profiles={}
-        if self.path.exists():
-            try:
-                data=json.loads(self.path.read_text(encoding="utf-8"))
-                saved=data.get("hotkeys",DEFAULT_HOTKEYS)
-                # Migrate older Start/Pause/Stop preferences without changing Start or Stop.
-                if isinstance(saved,(list,tuple)) and len(saved)==3:saved=(saved[0],saved[2])
-                self.hotkeys=validate_hotkeys(saved)
-                for name,profile in data.get("profiles",{}).items():
-                    try:self.save_profile(name,profile)
-                    except (ValueError,TypeError,KeyError):pass
-            except (ValueError,TypeError,AttributeError,OSError): pass
+        self.language="en"
+        self.custom_sequence=("Enter","Enter")
+        self.custom_gap_ms=200
+        self.templates={}
+        try:data=json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
+        except (ValueError,OSError):data={}
+        if not isinstance(data,dict):data={}
+        try:
+            saved=data.get("hotkeys",DEFAULT_HOTKEYS)
+            if isinstance(saved,(list,tuple)) and len(saved)==3:saved=(saved[0],saved[2])
+            self.hotkeys=validate_hotkeys(saved)
+        except (ValueError,TypeError):pass
+        if data.get("language") in ("en","zh"):self.language=data["language"]
+        try:self.set_custom_sequence(data.get("custom_sequence",self.custom_sequence),data.get("custom_gap_ms",200))
+        except (ValueError,TypeError):pass
+        for name,profile in (data.get("profiles",{}) if isinstance(data.get("profiles",{}),dict) else {}).items():
+            try:self.save_profile(name,profile)
+            except (ValueError,TypeError,KeyError,AttributeError):pass
+        for name,template in (data.get("templates",{}) if isinstance(data.get("templates",{}),dict) else {}).items():
+            try:self.save_template(name,template["rect"],template["page_size"],template["settings"])
+            except (ValueError,TypeError,KeyError,AttributeError):pass
     def save_profile(self,name,profile):
         name=name.strip()
         if not name or len(name)>60 or name in BUILTINS:raise ValueError("Enter a unique custom profile name (1–60 characters)")
-        setting=Config(key=profile["key"],char_ms=profile["char_ms"],line_ms=profile["line_ms"],pre_ms=profile.get("pre_ms",0),action_ms=profile.get("action_ms",200),row_sequence=tuple(profile.get("row_sequence",())))
-        setting.validate()
-        self.profiles[name]={"key":setting.key,"char_ms":setting.char_ms,"line_ms":setting.line_ms,"pre_ms":setting.pre_ms,"action_ms":setting.action_ms,"row_sequence":list(setting.row_sequence)}
+        self.profiles[name]=_profile_settings(profile)
     def choices(self):return {**BUILTINS,**self.profiles}
+    def set_custom_sequence(self,keys,gap):
+        seq=validate_sequence(keys)
+        if type(gap) is not int or not 0<=gap<=5000:raise ValueError("Key gap must be 0–5000")
+        self.custom_sequence=seq
+        self.custom_gap_ms=gap
+    def save_template(self,name,rect,page_size,settings):
+        name=name.strip()
+        if not name or len(name)>60:raise ValueError("Enter a template name (1–60 characters)")
+        rect,page_size=_valid_template_geometry(rect,page_size)
+        self.templates[name]={"rect":rect,"page_size":page_size,"settings":_template_settings(settings)}
+    def template_rect(self,name,page_size):
+        template=self.templates[name]
+        _,size=_valid_template_geometry(template["rect"],page_size)
+        if any(abs(a-b)>2 for a,b in zip(template["page_size"],size)):
+            raise ValueError("Template page size differs from this page; draw a new selection")
+        return tuple(template["rect"])
     def save(self):
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp=self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"hotkeys":list(self.hotkeys),"profiles":self.profiles},indent=2),encoding="utf-8")
+        tmp.write_text(json.dumps({"hotkeys":list(self.hotkeys),"profiles":self.profiles,
+            "language":self.language,"custom_sequence":list(self.custom_sequence),
+            "custom_gap_ms":self.custom_gap_ms,"templates":self.templates},indent=2,ensure_ascii=False),encoding="utf-8")
         tmp.replace(self.path)

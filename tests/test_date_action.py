@@ -118,6 +118,28 @@ class DateActionTests(unittest.TestCase):
         self.assertEqual(self.asked,[])
         self.assertEqual(self.app.key_var.get(),"Down")
 
+class CenteredDatePromptTests(unittest.TestCase):
+    def test_prompt_is_centered_inside_parent_not_separate_window(self):
+        from unittest.mock import MagicMock, patch
+        root=MagicMock()
+        root.winfo_rootx.return_value=-900
+        root.winfo_rooty.return_value=50
+        root.winfo_width.return_value=1280
+        root.winfo_height.return_value=900
+        stub=SimpleNamespace(root=root,closing=False,date_prompt_panel=None)
+        with patch("app.tk.Toplevel") as toplevel, patch("app.ttk.Frame") as frame, patch("app.ttk.Label"), patch("app.ttk.Button"):
+            # Separate child frames from the panel so only the panel can be placed.
+            panel=MagicMock();frame.side_effect=[panel,MagicMock(),MagicMock()]
+            toplevel.return_value.winfo_reqwidth.return_value=300
+            toplevel.return_value.winfo_reqheight.return_value=120
+            Application._ask_date_action(stub)
+            toplevel.assert_not_called()
+            panel.place.assert_called_once_with(relx=.5,rely=.5,anchor="center")
+            panel.lift.assert_called_once()
+            panel.grab_set.assert_called_once()
+            root.wait_window.assert_called_once_with(panel)
+            self.assertIsNone(stub.date_prompt_panel)
+
 class GutterLifecycleTests(unittest.TestCase):
     def test_scheduled_gutter_redraw_is_cancelled_on_close(self):
         root=tk.Tcl()

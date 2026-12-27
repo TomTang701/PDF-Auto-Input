@@ -48,7 +48,7 @@ class GuardAndSequenceTests(unittest.TestCase):
         self.assertEqual(total,Decimal("1000000000000000000000000000000.03"))
         self.assertEqual(count,2)
     def test_sequence_validation(self):
-        for seq in [(),("Alt+F4",),("None",),("Enter",)*6]:
+        for seq in [(),("Alt+F4",),("None",),("Enter",)*21]:
             with self.assertRaises(ValueError):Config(key="Custom",row_sequence=seq).validate()
         for key in ["Enter → Tab","Down → Enter"]:Config(key=key).validate()
 
