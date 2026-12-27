@@ -63,7 +63,7 @@ class PreferencesV030Tests(unittest.TestCase):
             self.assertEqual(p.language,"en");self.assertEqual(p.custom_sequence,("Enter","Enter"))
             self.assertEqual(p.templates,{})
             with self.assertRaises(ValueError):p.save_template("Invalid",(0,0,2,1),(612,792),{"key":"Enter","char_ms":30,"line_ms":200})
-            with self.assertRaises(ValueError):p.set_custom_sequence(("Enter","F9"),200)
+            with self.assertRaises(ValueError):p.set_custom_sequence(("Enter","Alt+F4"),200)
 
 class TranslationTests(unittest.TestCase):
     def test_language_canonical_mapping(self):

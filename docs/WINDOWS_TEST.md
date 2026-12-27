@@ -17,8 +17,8 @@
 3. 分别设置以下操作，每次清空测试窗口、从第一格重新开始：
    - [ ] Enter：每一行后普通 Return
    - [ ] Down：独立向下方向键
-   - [ ] NumPad Down：先切 Num Lock OFF（应为小键盘 Down），若错误状态要暂停
-   - [ ] NumPad 2：先切 Num Lock ON（应输入小键盘数字 2）；错误状态要暂停
+   - [ ] 自定义捕获 NumPad Down：先切 Num Lock OFF（应为小键盘 Down），错误状态应终止
+   - [ ] 自定义捕获 NumPad 2：先切 Num Lock ON（应输入小键盘数字 2）；错误状态应终止
    - [ ] Tab：下一个控件
    - [ ] None：相邻文本连续输入
 4. [ ] 测试应用不是前台时 F8 能开始，F10 能及时停止；完成后直接再按 F8，无弹窗。将行间延迟设 5000ms，间隔中 Stop 仍应生效。
@@ -36,7 +36,9 @@
 - [ ] 在无 Python 的 Windows x64 环境双击启动，并重复 A/B。
 
 ## D. v0.2 additions
-- [ ] Custom sequence editor allows Add, Move up, Move down, Remove and Save; settings reload on next launch; check F10 stops in a sequence.
+- [ ] Custom sequence editor Add waits for exactly one key and appends it; a second key without Add does not append; F8/F10 cannot be captured when registered. Move up, Move down, Remove and Save; settings reload on next launch; check F10 stops in a sequence.
+- [ ] At 900×600 the settings area scrolls independently; verify the first and last options and fixed Start/Stop controls. Default countdown shows 1 second; exactly six actions are presented.
+- [ ] Contextual review differentiates text, date and amount, and retains original data.
 - [ ] Switch English / 简体中文 and back; all core setting labels change and original input, canonical key and range remain unchanged.
 - [ ] Capture original rows 2–3 only; validate End row 0, invalid end, skipped blanks and final key.
 - [ ] Save PDF template and apply to synthetic PDF; geometry mismatch retains prior data and does not start input.
@@ -48,7 +50,7 @@
 - [ ] Review displays recognized-value subtotal, repeated values, blank/non-amount rows without editing the text.
 - [ ] Stop while typing, inspect original field, choose the correct Start row, then focus target and press F8 for a new run.
 - [ ] Choose two different function keys, test Start/Next and emergency Stop. Conflicting registration must not silently enable input.
-- [ ] Save a custom preset; restart and apply it. No PDF content or entered text is saved.
+- [ ] Save a custom sequence/template; restart and apply it. No PDF content or entered text is saved. Legacy presets are retained in preference storage but not shown.
 
 ## E. v0.2.1 additions
 - [ ] Stop after partial row, confirm no more text is entered automatically. Press F8 explicitly to start a fresh run at the configured row.

@@ -4,16 +4,14 @@ import ctypes as C
 from ctypes import wintypes as W
 import threading
 from queue import Queue
+from key_actions import physical_key_plan
 
 def unicode_plan(ch):
     encoded=ch.encode("utf-16-le")
     return [int.from_bytes(encoded[i:i+2],"little") for i in range(0,len(encoded),2)]
 
 def key_plan(key,numlock):
-    if key=="None": return None
-    if key=="NumPad Down" and numlock: raise ValueError("NumPad Down requires Num Lock OFF; change it and check the Start row before starting again")
-    if key=="NumPad 2" and not numlock: raise ValueError("NumPad 2 requires Num Lock ON; change it and check the Start row before starting again")
-    return {"Enter":(0x1c,False),"Down":(0x50,True),"NumPad Down":(0x50,False),"NumPad 2":(0x50,False),"Tab":(0x0f,False)}[key]
+    return physical_key_plan(key,numlock)
 
 if sys.platform=="win32":
     U=C.WinDLL("user32",use_last_error=True)

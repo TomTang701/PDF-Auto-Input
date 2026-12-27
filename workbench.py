@@ -9,6 +9,7 @@ import math
 import os
 import re
 from input_engine import Config, KEYS, validate_sequence
+from key_actions import validate_control_sequence
 from pdf_extract import PDFDocument
 
 # Validate dates without normalizing or altering the original input.
@@ -160,6 +161,29 @@ def review_rows(text):
         total=sum(numbers,Decimal(0))
     return rows,total,len(numbers)
 
+def review_context(text):
+    raw=text.split("\n") if text else []
+    nonempty=[line for line in raw if line.strip()]
+    dates=sum(date_only_rows(line) for line in nonempty)
+    amounts=sum(parse_amount(line) is not None for line in nonempty)
+    if nonempty and dates*4>=len(nonempty)*3:
+        kind="Dates"
+    elif nonempty and amounts*4>=len(nonempty)*3:
+        kind="Amounts"
+    else:
+        kind="Text"
+    rows,total,count=review_rows(text)
+    if kind=="Amounts":return kind,rows,total,count
+    seen=Counter(line for line in raw if line.strip())
+    contextual=[]
+    for index,line in enumerate(raw,1):
+        notes=[]
+        if not line.strip():notes.append("Blank")
+        elif kind=="Dates" and not date_only_rows(line):notes.append("Invalid date (check)")
+        if seen[line]>1:notes.append("Repeat (check)")
+        contextual.append(ReviewRow(index,line,None,", ".join(notes)))
+    return kind,contextual,Decimal(0),0
+
 HOTKEY_CHOICES=tuple(f"F{i}" for i in range(1,12))
 DEFAULT_HOTKEYS=("F8","F10")
 BUILTINS={
@@ -183,7 +207,7 @@ def _profile_settings(profile):
 
 def _template_settings(settings):
     profile=_profile_settings(settings)
-    cfg=Config(**profile,countdown=settings.get("countdown",3),mode=settings.get("mode","Automatic"),
+    cfg=Config(**profile,countdown=settings.get("countdown",1),mode=settings.get("mode","Automatic"),
         last_key=settings.get("last_key",True),ignore_blank=settings.get("ignore_blank",False),
         trim=settings.get("trim",False))
     cfg.validate()
@@ -235,6 +259,7 @@ class Preferences:
     def choices(self):return {**BUILTINS,**self.profiles}
     def set_custom_sequence(self,keys,gap):
         seq=validate_sequence(keys)
+        validate_control_sequence(seq,self.hotkeys)
         if type(gap) is not int or not 0<=gap<=5000:raise ValueError("Key gap must be 0–5000")
         self.custom_sequence=seq
         self.custom_gap_ms=gap

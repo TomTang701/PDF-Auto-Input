@@ -4,6 +4,10 @@
 
 Designed for repetitive financial and spreadsheet data entry, without sending documents to the cloud or relying on clipboard injection. It extracts the existing PDF text layer; it does not use OCR.
 
+![PDF Auto Input v0.3.1 main window with synthetic PDF and extracted amounts](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.3.1/PDF_Auto_Input_preview.png)
+
+*Actual Windows GUI; synthetic example data only.*
+
 [中文使用说明](README.zh-CN.md) · [Windows acceptance checklist](docs/WINDOWS_TEST.md) · [Release notes](CHANGELOG.md) · [Download releases](https://github.com/TomTang701/PDF-Auto-Input/releases)
 
 ## Features
@@ -11,11 +15,11 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 | Capture & review | Keyboard input |
 | --- | --- |
 | Rectangle selection using PDF character coordinates | Automatic or manual row-by-row input |
-| Scroll, zoom, page navigation and rotation-aware extraction | Enter, Double Enter, Down, NumPad Down, NumPad 2, Tab, custom sequences, None |
+| Scroll, zoom, page navigation and rotation-aware extraction | Single Enter, Double Enter, Tab, Down, Custom, None |
 | Append selections across pages or apply an existing rectangle to a page range with cancellable preview | Adjustable character, row, inter-key and pre-input delays, countdown, start row |
 | Non-copyable line-number gutter and active-row highlight | Global configurable F1–F11 shortcuts |
 | Read-only row review, amount subtotal, duplicate and non-amount alerts | Foreground target guard and immediate stop |
-| No automatic modification of raw data | Local, nonsensitive presets for Sage 50, Excel and Notepad |
+| No automatic modification of raw data | Saved custom sequence and nonsensitive PDF templates |
 
 ## Quick start (Windows x64)
 
@@ -27,7 +31,14 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 
 By default the row action is Enter. When every non-empty input row is a valid calendar date, the two default-checked options **Auto Double Enter for date rows** and **Confirm before switching (date popup)** offer a concise, one-time choice of **Double Enter** or **Single Enter**. Closing the dialog keeps Single Enter. Uncheck only confirmation to select Double Enter automatically without a popup. Uncheck automatic detection to disable confirmation (grayed out) and use Enter as the default; manually selected row actions remain available. A fresh replacement selection or Clear starts a new batch; edits and repeated F8 runs do not re-open a decided prompt. Blank rows are not removed.
 
-Double Enter sends two distinct Enter events with a configurable key gap (default 200 ms); the configured row delay runs afterward. Set **Before row** if the destination needs more time to prepare a field. **Custom** supports 1–20 keys through an Add / Move up / Move down / Remove sequence editor; save the sequence and inter-key delay for reuse. Supported keys: Enter, Down, NumPad Down, NumPad 2, Tab. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
+Double Enter sends two distinct Enter events with a configurable key gap (default 200 ms); the configured row delay runs afterward. Set **Before row** if the destination needs more time to prepare a field. **Custom** supports 1–20 standard keyboard keys. Click Add, press one key, and it is appended immediately. Repeat only when you want to add another key; use Move up / Move down / Remove, then Save sequence. The focused editor does not monitor keys in the background. Modifier chords, system keys and the active Start/Stop hotkeys are rejected. NumPad digit/arrow keys check Num Lock. Save the sequence and inter-key delay for reuse. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
+
+## v0.3.1 usability improvements
+
+- Six basic row actions; keyboard-driven single-key capture for custom sequences. Default countdown is 1 second and adjustable.
+- The settings panel has its own scrollbars, independently of the PDF preview; Start / Stop / progress stay visible at the bottom of a smaller window.
+- Review detects amount, date or general-text context and shows relevant informational hints without changing the original text.
+- Removed the redundant preset UI; saved legacy preference data remains intact and templates can still be reused.
 
 ## v0.3 improvements
 
@@ -66,7 +77,7 @@ py -3.12-64 -m venv .venv-win
 
 ## Verification and limits
 
-For v0.3.0, see the release's verified local and Windows test results. See the release notes for Windows CI, native repeated F8 and packaged executable startup results. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
+For v0.3.1, see the release's verified local and Windows test results. See the release notes for Windows CI, native repeated F8 and packaged executable startup results. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
 
 The tool deliberately avoids automatic tax/accounting decisions. Review extracted amounts, duplicated values, page layouts and destination focus. It stops if the original target window changes, but cannot guarantee that the intended cell within the same window remains focused. No attempt is made to bypass Windows privilege restrictions.
 

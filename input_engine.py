@@ -1,10 +1,8 @@
 """Nonblocking, single-owner input state machine. No Windows imports or background input."""
 from dataclasses import dataclass
-
-PRIMITIVE_KEYS=("Enter","Down","NumPad Down","NumPad 2","Tab")
+from key_actions import PRIMITIVE_KEYS, MAX_SEQUENCE, DISPLAY_KEYS
 KEYS=("Enter","Double Enter","Down","NumPad Down","NumPad 2","Tab","Enter → Tab","Down → Enter","Custom","None")
 ACTIVE=("Countdown","Running","Waiting")
-MAX_SEQUENCE=20
 
 def validate_sequence(keys):
     if not isinstance(keys,(tuple,list)) or not 1<=len(keys)<=MAX_SEQUENCE or any(k not in PRIMITIVE_KEYS for k in keys):
@@ -22,7 +20,7 @@ class Config:
     key: str="Enter"
     char_ms: int=30
     line_ms: int=200
-    countdown: int=3
+    countdown: int=1
     start_line: int=1
     mode: str="Automatic"
     last_key: bool=True

@@ -25,6 +25,8 @@ jobs:
         env:
           PDF_AUTO_NATIVE_CI: "1"
         run: python -m unittest discover -v
+      - name: Capture actual synthetic-data GUI preview
+        run: python scripts/capture_preview.py
       - run: python scripts/collect_licenses.py
       - name: Build standalone EXE
         run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name PDF_Auto_Input --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all tkinterdnd2 --add-data "licenses;licenses" app.py
@@ -39,3 +41,8 @@ jobs:
         with:
           name: PDF-Auto-Input-Windows-x64
           path: dist/PDF_Auto_Input.exe
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: PDF-Auto-Input-Preview
+          path: docs/PDF_Auto_Input_preview.png

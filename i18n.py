@@ -83,7 +83,33 @@ ZH={
 "Partial Windows input; check the target text before restarting":"Windows 仅完成部分输入，请核对目标内容后再开始。",
 "Keyboard injection is Windows-only":"仅 Windows 支持键盘模拟","Global hotkeys are Windows-only":"仅 Windows 支持全局快捷键",
 }
+ZH.update({
+"Custom: click Add, then press one key. Key gap is between keys.":"自定义：点击添加，再按一个键。按键间隔作用于串联操作。",
+"Click Add, then press one key. Each click adds one key at the end.":"点击添加，再按一个键；每次只追加一个按键到末尾。",
+"Ready to add":"待添加","Cancel add":"取消添加","Press one key…":"请按一个键…",
+"Custom sequence is full":"自定义序列已达上限","Press one key without modifiers":"请单独按一个键，不使用组合键",
+"Unsupported single key; choose a standard keyboard key":"不支持此单键，请按标准键盘按键",
+"A custom sequence cannot contain the Start or Stop hotkey":"自定义序列不能包含开始或终止快捷键",
+"Escape":"Esc","Backspace":"退格","Space":"空格","Up":"向上","Left":"向左","Right":"向右","Home":"Home 行首",
+"End":"End 行尾","Page Up":"上一页","Page Down":"下一页","Insert":"插入","Delete":"删除",
+"Minus":"减号 (-)","Equals":"等号 (=)","Comma":"逗号 (,)","Period":"句号 (.)","Slash":"斜杠 (/)",
+"Backslash":"反斜杠","Left bracket":"左方括号","Right bracket":"右方括号","Semicolon":"分号",
+"Apostrophe":"单引号","Grave":"反引号","NumPad Enter":"小键盘回车","NumPad Divide":"小键盘除号",
+"NumPad Multiply":"小键盘乘号","NumPad Minus":"小键盘减号","NumPad Plus":"小键盘加号",
+"NumPad Decimal":"小键盘小数点",
+"Invalid date (check)":"日期无效（请核对）","Invalid dates, blanks and repeats are hints. Original text is unchanged.":"日期无效、空行及重复仅供核对，不修改原始文本。",
+"Blanks and repeats are hints, not errors. Original text is unchanged.":"空行和重复仅供参考，并非错误；不修改原始文本。",
+"Dates":"日期","Amounts":"金额","Text":"文本"
+})
+for n in range(10):ZH[f"NumPad {n}"]=f"小键盘数字 {n}"
+for nav,label in {"Insert":"插入","End":"行尾","Down":"向下","Page Down":"下一页","Left":"向左","Begin":"中间",
+    "Right":"向右","Home":"行首","Up":"向上","Page Up":"上一页","Delete":"删除"}.items():ZH[f"NumPad {nav}"]=f"小键盘{label}"
+
 PATTERNS=[
+(r"Added: (.+)","已添加：{0}"),
+(r"Date review: (\d+) rows • (\d+) valid dates","日期校对：{0} 行 • {1} 行有效日期"),
+(r"Text review: (\d+) rows","文本校对：{0} 行"),
+(r"(NumPad .+) requires Num Lock (ON|OFF); change it and check the Start row before starting again","{0} 需要 Num Lock {1}；调整后检查起始行再开始。"),
 (r"Start  (F\d+)","开始  {0}"),(r"Stop  (F\d+)","终止  {0}"),
 (r"(F\d+) Start / Next   •   (F\d+) Stop","{0} 开始 / 下一行   •   {1} 终止"),
 (r"(\d+) rows • Data remains unchanged unless you enable a cleanup option","{0} 行 • 除非启用清理选项，否则保留原数据"),

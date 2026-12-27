@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3.1 — 2026-12-26
+
+- Simplify default row actions to Single Enter, Double Enter, Tab, Down, Custom and None. Legacy combinations still work in templates via Custom.
+- Custom Add captures exactly one focused standard keyboard key and appends it; edit order or remove keys, then save. No background keyboard capture; active control hotkeys and modifier chords rejected.
+- Scrollable responsive settings region with fixed Start/Stop/progress; default countdown 1 second.
+- Remove redundant preset UI without deleting saved legacy preference data; preserve templates and custom sequence.
+- Context-aware review for dates, amounts and general text; no data changes.
+- README includes real Windows GUI screenshot with synthetic PDF and amounts.
+
 ## v0.3.0 — 2026-12-26
 
 - Custom sequence editor: add, reorder, remove and persist up to 20 supported keys and the key gap.

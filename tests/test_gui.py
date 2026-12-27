@@ -226,6 +226,22 @@ class GuiTest(unittest.TestCase):
                 root.update();root.focus_force();root.update()
                 self.assertEqual(app.language,"en")
                 self.assertEqual(app.end_var.get(),"0")
+                self.assertEqual(app.count_var.get(),"1")
+                self.assertEqual(tuple(app.row_action_box.cget("values")),("Enter","Double Enter","Tab","Down","Custom","None"))
+                self.assertFalse(hasattr(app,"preset_box"))
+                root.geometry("900x600+30+30");root.update()
+                def within(widget,container):
+                    return widget.winfo_ismapped() and widget.winfo_rooty()>=container.winfo_rooty()-1 and widget.winfo_rooty()+widget.winfo_height()<=container.winfo_rooty()+container.winfo_height()+1
+                self.assertTrue(within(app.start_btn,root))
+                self.assertTrue(within(app.stop_btn,root))
+                self.assertTrue(within(app.progress,root))
+                self.assertLess(app.settings_canvas.yview()[1],1)
+                app.settings_canvas.yview_moveto(1);root.update()
+                self.assertTrue(within(app.date_confirm_check,app.settings_canvas))
+                self.assertTrue(within(app.start_btn,root))
+                app.settings_canvas.yview_moveto(0);root.update()
+                self.assertTrue(within(app.row_action_box,app.settings_canvas))
+                root.geometry("1280x900+30+30");root.update()
                 def walk(w):
                     for child in w.winfo_children():
                         yield child;yield from walk(child)
@@ -253,11 +269,20 @@ class GuiTest(unittest.TestCase):
                 def button(w,label):
                     return next(x for x in walk(w) if isinstance(x,ttk.Button) and x.cget("text")==label)
                 def edit(w):
-                    box=next(x for x in walk(w) if isinstance(x,ttk.Combobox))
-                    box.set("Tab");box.event_generate("<<ComboboxSelected>>");root.update_idletasks()
-                    button(w,"Add").invoke()
-                    box.set("Down");box.event_generate("<<ComboboxSelected>>");root.update_idletasks()
-                    button(w,"Add").invoke()
+                    target=next(x for x in walk(w) if x.winfo_name()=="key_capture")
+                    listing=next(x for x in walk(w) if isinstance(x,tk.Listbox))
+                    self.assertEqual(listing.size(),2)
+                    button(w,"Add").invoke();target.focus_force();root.update_idletasks()
+                    target.event_generate("<KeyPress>",keysym="Tab",state=0)
+                    self.assertEqual(listing.size(),3)
+                    # A second press without a fresh Add must not append a key.
+                    target.event_generate("<KeyPress>",keysym="Down",state=0)
+                    self.assertEqual(listing.size(),3)
+                    button(w,"Add").invoke();target.focus_force();root.update_idletasks()
+                    target.event_generate("<KeyPress>",keysym="F10",state=0)
+                    self.assertEqual(listing.size(),3)
+                    target.event_generate("<KeyPress>",keysym="Down",state=0)
+                    self.assertEqual(listing.size(),4)
                     button(w,"Move up").invoke()
                     button(w,"Remove").invoke()
                     button(w,"Save sequence").invoke()

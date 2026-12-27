@@ -9,12 +9,13 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from PIL import ImageTk
 from pdf_extract import PDFDocument, normalize_selection
-from input_engine import Controller, Config, KEYS, ACTIVE, PRIMITIVE_KEYS, MAX_SEQUENCE, validate_sequence
+from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequence
+from key_actions import DISPLAY_KEYS, SingleKeyCapture, validate_control_sequence
 from win_input import WindowsKeyboard, Hotkeys
 from i18n import translate, choice_labels
-from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_rows, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows
+from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows
 
-APP_TITLE="PDF Auto Input v0.3.0"
+APP_TITLE="PDF Auto Input v0.3.1"
 MARGIN=16
 ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -137,13 +138,13 @@ class Application:
         root=self.root
         heading=ttk.Frame(root,padding=(14,10))
         heading.pack(fill="x")
-        ttk.Label(heading,text=APP_TITLE,style="Title.TLabel").pack(side="left")
-        ttk.Label(heading,text="  •  Select PDF text, review, then type into another app",style="Subtitle.TLabel").pack(side="left",padx=(6,0))
         self.language_var=tk.StringVar(value="English" if self.language=="en" else "简体中文")
         self.language_box=ttk.Combobox(heading,textvariable=self.language_var,values=("English","简体中文"),state="readonly",width=9)
         self.language_box.pack(side="right",padx=(6,0));self.language_box.bind("<<ComboboxSelected>>",self._change_language)
         self.hotkey_btn=ttk.Button(heading,text="Hotkeys…",command=self.edit_hotkeys)
         self.hotkey_btn.pack(side="right")
+        ttk.Label(heading,text=APP_TITLE,style="Title.TLabel").pack(side="left")
+        ttk.Label(heading,text="  •  Select PDF text, review, then type into another app",style="Subtitle.TLabel").pack(side="left",padx=(6,0),fill="x",expand=True)
         self.localized_choices=[]
         pane=ttk.Panedwindow(root,orient="horizontal")
         pane.pack(fill="both",expand=True,padx=12,pady=(0,8))
@@ -173,11 +174,12 @@ class Application:
         capturebar=ttk.Frame(left); capturebar.pack(fill="x",pady=(0,6))
         self.append_var=tk.BooleanVar(value=False)
         self.append_btn=ttk.Checkbutton(capturebar,text="Append selections",variable=self.append_var)
-        self.append_btn.pack(side="left")
+        capturebar.columnconfigure(0,weight=1)
+        self.append_btn.grid(row=0,column=0,sticky="w")
         self.batch_btn=ttk.Button(capturebar,text="Apply selection to pages…",command=self.batch_apply)
-        self.batch_btn.pack(side="right")
+        self.batch_btn.grid(row=1,column=0,columnspan=2,sticky="ew",pady=(3,0))
         self.template_btn=ttk.Button(capturebar,text="Templates…",command=self.edit_templates)
-        self.template_btn.pack(side="left",padx=(5,0))
+        self.template_btn.grid(row=0,column=1,sticky="e",padx=(5,0))
         prev_frame=ttk.Frame(left); prev_frame.pack(fill="both",expand=True)
         prev_frame.rowconfigure(0,weight=1); prev_frame.columnconfigure(0,weight=1)
         self.canvas=tk.Canvas(prev_frame,bg="#dfe4ea",highlightthickness=0,cursor="crosshair")
@@ -200,19 +202,23 @@ class Application:
         self.copy_selection_btn=ttk.Button(leftfooter,text="Copy selection",command=self.copy_selection)
         self.copy_selection_btn.pack(side="right")
 
-        textbar=ttk.Frame(right); textbar.pack(fill="x",pady=(0,6))
-        ttk.Label(textbar,text="Input text",style="Section.TLabel").pack(side="left")
-        self.clear_btn=ttk.Button(textbar,text="Clear",width=6,command=lambda:self.replace_text(""))
+        right.columnconfigure(0,weight=1)
+        right.rowconfigure(1,weight=3,minsize=74)
+        right.rowconfigure(3,weight=2,minsize=100)
+        textbar=ttk.Frame(right); textbar.grid(row=0,column=0,sticky="ew",pady=(0,5))
+        ttk.Label(textbar,text="Input text",style="Section.TLabel").pack(anchor="w")
+        texttools=ttk.Frame(textbar);texttools.pack(fill="x")
+        self.clear_btn=ttk.Button(texttools,text="Clear",width=6,command=lambda:self.replace_text(""))
         self.clear_btn.pack(side="right")
-        ttk.Button(textbar,text="Copy",width=6,command=self.copy_all).pack(side="right",padx=(0,4))
-        ttk.Button(textbar,text="Select all",width=9,command=self.select_all).pack(side="right",padx=(0,4))
-        self.review_btn=ttk.Button(textbar,text="Review",command=self.open_review)
+        ttk.Button(texttools,text="Copy",width=6,command=self.copy_all).pack(side="right",padx=(0,4))
+        ttk.Button(texttools,text="Select all",width=9,command=self.select_all).pack(side="right",padx=(0,4))
+        self.review_btn=ttk.Button(texttools,text="Review",command=self.open_review)
         self.review_btn.pack(side="right",padx=(0,4))
-        self.undo_btn=ttk.Button(textbar,text="Undo",width=6,command=self.undo_input)
+        self.undo_btn=ttk.Button(texttools,text="Undo",width=6,command=self.undo_input)
         self.undo_btn.pack(side="right",padx=(0,4))
-        text_frame=ttk.Frame(right); text_frame.pack(fill="both",expand=True)
+        text_frame=ttk.Frame(right); text_frame.grid(row=1,column=0,sticky="nsew")
         text_frame.rowconfigure(0,weight=1); text_frame.columnconfigure(1,weight=1)
-        self.editor=tk.Text(text_frame,wrap="none",font=("Consolas",11),undo=True,bg="#ffffff",fg="#1f2937",insertbackground="#111827",padx=8,pady=8)
+        self.editor=tk.Text(text_frame,width=24,height=8,wrap="none",font=("Consolas",11),undo=True,bg="#ffffff",fg="#1f2937",insertbackground="#111827",padx=8,pady=8)
         self.gutter=tk.Canvas(text_frame,width=48,bg="#f1f5f9",highlightthickness=0)
         self.gutter.grid(row=0,column=0,sticky="ns")
         self.editor.grid(row=0,column=1,sticky="nsew")
@@ -235,19 +241,28 @@ class Application:
             self.menu.add_command(label=label,command=lambda ev=event:self.editor.event_generate(ev))
         self.menu.add_separator(); self.menu.add_command(label="Select all",command=self.select_all)
         self.line_var=tk.StringVar(value="0 rows")
-        ttk.Label(right,textvariable=self.line_var,style="Subtitle.TLabel").pack(fill="x",pady=(4,8))
-        presetbar=ttk.Frame(right);presetbar.pack(fill="x",pady=(0,5))
-        ttk.Label(presetbar,text="Preset",style="Subtitle.TLabel").pack(side="left")
-        self.preset_var=tk.StringVar(value="Choose preset…")
-        self.preset_box=ttk.Combobox(presetbar,state="readonly",textvariable=self.preset_var,values=list(self.preferences.choices()),width=24)
-        self.preset_box.pack(side="left",fill="x",expand=True,padx=5)
-        self.preset_choice=LocalChoice(self,self.preset_box,self.preset_var,list(self.preferences.choices()))
-        self.localized_choices.append(self.preset_choice)
-        self.preset_box.bind("<<ComboboxSelected>>",self.apply_profile,add="+")
-        self.save_profile_btn=ttk.Button(presetbar,text="Save preset…",command=self.save_profile)
-        self.save_profile_btn.pack(side="right")
-        options=ttk.Labelframe(right,text="Input settings",padding=9)
-        options.pack(fill="x")
+        ttk.Label(right,textvariable=self.line_var,style="Subtitle.TLabel").grid(row=2,column=0,sticky="ew",pady=(4,5))
+        settings=ttk.Frame(right);settings.grid(row=3,column=0,sticky="nsew")
+        settings.columnconfigure(0,weight=1);settings.rowconfigure(0,weight=1)
+        background=ttk.Style(root).lookup("TFrame","background") or "#f0f0f0"
+        self.settings_canvas=tk.Canvas(settings,height=215,width=1,highlightthickness=0,bg=background)
+        self.settings_canvas.grid(row=0,column=0,sticky="nsew")
+        settings_y=ttk.Scrollbar(settings,orient="vertical",command=self.settings_canvas.yview)
+        settings_x=ttk.Scrollbar(settings,orient="horizontal",command=self.settings_canvas.xview)
+        settings_y.grid(row=0,column=1,sticky="ns")
+        settings_x.grid(row=1,column=0,sticky="ew")
+        self.settings_canvas.configure(yscrollcommand=settings_y.set,xscrollcommand=settings_x.set)
+        options=ttk.Labelframe(self.settings_canvas,text="Input settings",padding=9)
+        self.settings_options=options
+        self.settings_window=self.settings_canvas.create_window(0,0,anchor="nw",window=options)
+        def resize_settings(_=None):
+            width=max(self.settings_canvas.winfo_width(),options.winfo_reqwidth())
+            if abs(float(self.settings_canvas.itemcget(self.settings_window,"width") or 0)-width)>0.5:
+                self.settings_canvas.itemconfigure(self.settings_window,width=width)
+            bbox=self.settings_canvas.bbox(self.settings_window)
+            if bbox:self.settings_canvas.configure(scrollregion=bbox)
+        self.settings_canvas.bind("<Configure>",resize_settings)
+        options.bind("<Configure>",resize_settings)
         self.key_var=tk.StringVar(value="Enter")
         self.mode_var=tk.StringVar(value="Automatic")
         self.char_var=tk.StringVar(value="30")
@@ -258,14 +273,14 @@ class Application:
         self.sequence_display=tk.StringVar(value=self.sequence_var.get())
         self.sequence_var.trace_add("write",lambda *_:self._update_sequence_display())
         self.end_var=tk.StringVar(value="0")
-        self.count_var=tk.StringVar(value="3")
+        self.count_var=tk.StringVar(value="1")
         self.start_var=tk.StringVar(value="1")
         self.last_var=tk.BooleanVar(value=True)
         self.blank_var=tk.BooleanVar(value=False)
         self.trim_var=tk.BooleanVar(value=False)
         self.auto_date_var=tk.BooleanVar(value=True)
         self.date_confirm_var=tk.BooleanVar(value=True)
-        self.setting_widgets=[(self.preset_box,"readonly"),(self.save_profile_btn,"normal"),(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly")]
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly")]
         def combo(row,col,label,var,vals,width=13):
             ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
             widget=ttk.Combobox(options,state="readonly",textvariable=var,values=vals,width=width)
@@ -278,7 +293,7 @@ class Application:
             w=ttk.Spinbox(options,textvariable=var,from_=lo,to=hi,width=8)
             w.grid(row=row,column=col+1,sticky="ew",pady=4,padx=(0,8))
             self.setting_widgets.append((w,"normal"))
-        self.row_action_box=combo(0,0,"After each row",self.key_var,KEYS)
+        self.row_action_box=combo(0,0,"After each row",self.key_var,DISPLAY_KEYS)
         self.row_action_box.bind("<<ComboboxSelected>>",self._row_action_selected,add="+")
         combo(0,2,"Mode",self.mode_var,("Automatic","Manual"),10)
         spin(1,0,"Char delay (ms)",self.char_var,0,1000)
@@ -307,20 +322,47 @@ class Application:
         self.date_confirm_check.grid(row=10,column=0,columnspan=4,sticky="w",padx=(22,0),pady=2)
         self._sync_date_checkbox()
         options.columnconfigure(1,weight=1); options.columnconfigure(3,weight=1)
-        ttk.Label(right,text="Key gap applies between row keys. Custom: Enter, Down, Tab, NumPad Down, NumPad 2. Num Lock OFF for NumPad Down; ON for NumPad 2.",wraplength=450,style="Subtitle.TLabel").pack(fill="x",pady=(7,4))
-        actions=ttk.Frame(right); actions.pack(fill="x",pady=(4,4))
+        ttk.Label(options,text="Custom: click Add, then press one key. Key gap is between keys.",wraplength=320,style="Subtitle.TLabel").grid(row=11,column=0,columnspan=4,sticky="w",pady=(6,0))
+        def scroll_settings(e):
+            delta=-3 if getattr(e,"num",0)==4 or getattr(e,"delta",0)>0 else 3
+            self.settings_canvas.yview_scroll(delta,"units")
+            return "break"
+        def reveal(e):
+            widget=e.widget;canvas=self.settings_canvas
+            if not widget.winfo_exists():return
+            for axis in ("x","y"):
+                local=(widget.winfo_rootx()-options.winfo_rootx()) if axis=="x" else (widget.winfo_rooty()-options.winfo_rooty())
+                length=widget.winfo_width() if axis=="x" else widget.winfo_height()
+                visible=canvas.canvasx(0) if axis=="x" else canvas.canvasy(0)
+                extent=canvas.winfo_width() if axis=="x" else canvas.winfo_height()
+                total=max(1,options.winfo_width() if axis=="x" else options.winfo_height())
+                target=local if local<visible else local+length-extent if local+length>visible+extent else None
+                if target is not None:
+                    (canvas.xview_moveto if axis=="x" else canvas.yview_moveto)(max(0,target/total))
+        def bind_settings(widget):
+            for event in ("<MouseWheel>","<Button-4>","<Button-5>"):widget.bind(event,scroll_settings,add="+")
+            widget.bind("<FocusIn>",reveal,add="+")
+            for child in widget.winfo_children():bind_settings(child)
+        bind_settings(options)
+        for event in ("<MouseWheel>","<Button-4>","<Button-5>"):self.settings_canvas.bind(event,scroll_settings,add="+")
+        footer=ttk.Frame(right);footer.grid(row=4,column=0,sticky="ew",pady=(4,0))
+        actions=ttk.Frame(footer); actions.pack(fill="x",pady=(4,4))
         self.start_btn=ttk.Button(actions,text="Start  F8",command=self.start_button)
         self.stop_btn=ttk.Button(actions,text="Stop  F10",command=self.stop_button)
         for w in (self.start_btn,self.stop_btn): w.pack(side="left",fill="x",expand=True,padx=(0,5))
-        self.progress=ttk.Progressbar(right,mode="determinate",maximum=1)
+        self.progress=ttk.Progressbar(footer,mode="determinate",maximum=1)
         self.progress.pack(fill="x",pady=(4,0))
-        status=ttk.Frame(root,padding=(12,6)); status.pack(fill="x")
+        status=ttk.Frame(root,padding=(12,6))
         self.status_var=tk.StringVar(value="Ready")
-        ttk.Label(status,textvariable=self.status_var,style="State.TLabel").pack(side="left")
         self.progress_var=tk.StringVar(value="Row 0 / 0")
         ttk.Label(status,textvariable=self.progress_var).pack(side="right")
+        ttk.Label(status,textvariable=self.status_var,style="State.TLabel",wraplength=430).pack(side="left",fill="x",expand=True)
         self.help_var=tk.StringVar(value="F8 Start / Next   •   F10 Stop   •   Review synthetic data first")
-        ttk.Label(root,textvariable=self.help_var,padding=(12,0,12,8),style="Subtitle.TLabel",wraplength=1100).pack(fill="x")
+        # Allocate fixed header and status before the expandable pane at small sizes.
+        pane.pack_forget()
+        ttk.Label(root,textvariable=self.help_var,padding=(12,0,12,8),style="Subtitle.TLabel",wraplength=800).pack(side="bottom",fill="x")
+        status.pack(side="bottom",fill="x")
+        pane.pack(fill="both",expand=True,padx=12,pady=(0,8))
         self._update_hotkey_labels()
         self._schedule_gutter()
     def _set_pdf_status(self,text):
@@ -485,7 +527,7 @@ class Application:
             self.modal_busy=False
     def open_review(self):
         if self.engine.active:return
-        rows,total,count=review_rows(self.text_value())
+        kind,rows,total,count=review_context(self.text_value())
         if not rows:
             self._set_pdf_status("No input rows to review")
             return
@@ -493,18 +535,30 @@ class Application:
         w=tk.Toplevel(self.root);w.title(tr(self,"Review input rows — read only"));w.geometry("840x550")
         w.transient(self.root);w.grab_set()
         try:
-            ttk.Label(w,text=f"{len(rows)} rows • {count} recognized amount rows • amount subtotal: {total:,f}",padding=10,style="Section.TLabel").pack(fill="x")
-            ttk.Label(w,text="Repeated values and non-amount text are informational. No original text is changed. Subtotal includes recognized amount rows only.",padding=(10,0,10,8),wraplength=810).pack(fill="x")
+            if kind=="Amounts":
+                summary=f"{len(rows)} rows • {count} recognized amount rows • amount subtotal: {total:,f}"
+                hint="Repeated values and non-amount text are informational. No original text is changed. Subtotal includes recognized amount rows only."
+            elif kind=="Dates":
+                summary=f"Date review: {len(rows)} rows • {sum(date_only_rows(row.raw) for row in rows)} valid dates"
+                hint="Invalid dates, blanks and repeats are hints. Original text is unchanged."
+            else:
+                summary=f"Text review: {len(rows)} rows"
+                hint="Blanks and repeats are hints, not errors. Original text is unchanged."
+            ttk.Label(w,text=summary,padding=10,style="Section.TLabel").pack(fill="x")
+            ttk.Label(w,text=hint,padding=(10,0,10,8),wraplength=810).pack(fill="x")
             frame=ttk.Frame(w,padding=(10,0,10,8));frame.pack(fill="both",expand=True)
             frame.rowconfigure(0,weight=1);frame.columnconfigure(0,weight=1)
-            tree=ttk.Treeview(frame,columns=("line","text","amount","note"),show="headings")
-            for col,title,width in (("line","Row",65),("text","Raw text",330),("amount","Recognized amount",150),("note","Review note",180)):
+            columns=(("line","Row",65),("text","Raw text",330),("amount","Recognized amount",150),("note","Review note",180)) if kind=="Amounts" else (("line","Row",65),("text","Raw text",470),("note","Review note",230))
+            tree=ttk.Treeview(frame,columns=tuple(c[0] for c in columns),show="headings")
+            for col,title,width in columns:
                 tree.heading(col,text=tr(self,title));tree.column(col,width=width,anchor="w",stretch=col in ("text","note"))
             tree.grid(row=0,column=0,sticky="nsew")
             sy=ttk.Scrollbar(frame,orient="vertical",command=tree.yview);sy.grid(row=0,column=1,sticky="ns")
             sx=ttk.Scrollbar(frame,orient="horizontal",command=tree.xview);sx.grid(row=1,column=0,sticky="ew")
             tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
-            for row in rows:tree.insert("","end",values=(row.line,row.raw,"" if row.amount is None else str(row.amount),tr(self,row.note)))
+            for row in rows:
+                values=(row.line,row.raw,"" if row.amount is None else str(row.amount),tr(self,row.note)) if kind=="Amounts" else (row.line,row.raw,tr(self,row.note))
+                tree.insert("","end",values=values)
             def confirm():
                 self.input_needs_review=False
                 self._set_pdf_status("Existing input confirmed for use")
@@ -529,12 +583,13 @@ class Application:
         seq=[k.strip() for k in self.sequence_var.get().split(",")]
         try:seq=list(validate_sequence(seq))
         except ValueError:seq=list(self.preferences.custom_sequence)
-        ttk.Label(frame,text="Add keys in the order they should be sent.",wraplength=360).pack(anchor="w",pady=(0,6))
+        capture=SingleKeyCapture(seq,self.preferences.hotkeys)
+        seq=capture.sequence
+        ttk.Label(frame,text="Click Add, then press one key. Each click adds one key at the end.",wraplength=360).pack(anchor="w",pady=(0,6))
         bar=ttk.Frame(frame);bar.pack(fill="x")
-        key=tk.StringVar(value="Enter")
-        keybox=ttk.Combobox(bar,textvariable=key,values=PRIMITIVE_KEYS,state="readonly",width=18)
-        keybox.pack(side="left",fill="x",expand=True)
-        key_choice=LocalChoice(self,keybox,key,PRIMITIVE_KEYS)
+        prompt=tk.StringVar(value=tr(self,"Ready to add"))
+        capture_label=ttk.Label(bar,name="key_capture",textvariable=prompt,relief="sunken",padding=(8,6),takefocus=True)
+        capture_label.pack(side="left",fill="x",expand=True)
         list_frame=ttk.Frame(frame);listbox=tk.Listbox(list_frame,height=7,exportselection=False,activestyle="dotbox")
         scroll=ttk.Scrollbar(list_frame,orient="vertical",command=listbox.yview)
         listbox.configure(yscrollcommand=scroll.set)
@@ -544,19 +599,41 @@ class Application:
             for i,k in enumerate(seq,1):listbox.insert("end",f"{i}. {tr(self,k)}")
             if index is not None and seq:
                 index=max(0,min(index,len(seq)-1));listbox.selection_set(index);listbox.see(index)
+        def cancel_capture():
+            capture.cancel()
+            if not add_btn.winfo_exists():return
+            add_btn.configure(text=tr(self,"Add"))
+            prompt.set(tr(self,"Ready to add"))
         def add():
-            if len(seq)>=MAX_SEQUENCE:return
-            seq.append(key.get());redraw(len(seq)-1)
-        ttk.Button(bar,text="Add",command=add).pack(side="left",padx=(6,0))
+            if capture.armed:
+                cancel_capture();return
+            try:capture.begin()
+            except ValueError as exc:prompt.set(tr(self,str(exc)));return
+            add_btn.configure(text=tr(self,"Cancel add"))
+            prompt.set(tr(self,"Press one key…"))
+            capture_label.focus_set()
+        def pressed(event):
+            if not capture.armed:return
+            try:key=capture.accept(event.keysym,event.state)
+            except ValueError as exc:prompt.set(tr(self,str(exc)));return "break"
+            add_btn.configure(text=tr(self,"Add"))
+            prompt.set(tr(self,f"Added: {key}"))
+            redraw(len(seq)-1);listbox.focus_set()
+            return "break"
+        add_btn=ttk.Button(bar,text="Add",command=add);add_btn.pack(side="left",padx=(6,0))
+        capture_label.bind("<KeyPress>",pressed)
+        capture_label.bind("<FocusOut>",lambda e:cancel_capture() if capture.armed else None)
         list_frame.pack(fill="both",expand=True,pady=6)
         controls=ttk.Frame(frame);controls.pack(fill="x")
         def move(offset):
+            if capture.armed:cancel_capture()
             selection=listbox.curselection()
             if not selection:return
             i=selection[0];j=i+offset
             if 0<=j<len(seq):
                 seq[i],seq[j]=seq[j],seq[i];redraw(j)
         def remove():
+            if capture.armed:cancel_capture()
             selected=listbox.curselection()
             if selected:
                 i=selected[0];seq.pop(i);redraw(i)
@@ -579,11 +656,11 @@ class Application:
                 self._manual_row_action()
                 self.sequence_var.set(", ".join(self.preferences.custom_sequence))
                 self.action_var.set(str(self.preferences.custom_gap_ms));self.key_var.set("Custom")
-                self.preset_var.set("Choose preset…");w.destroy()
+                w.destroy()
             except (ValueError,OSError) as exc:messagebox.showerror(APP_TITLE,tr(self,str(exc)),parent=w)
         ttk.Button(footer,text="Cancel",command=w.destroy).pack(side="right")
         ttk.Button(footer,text="Save sequence",command=save).pack(side="right",padx=5)
-        redraw(0);keybox.focus_set()
+        redraw(0);listbox.focus_set()
         w.grab_set()
         try:
             translate_tree(self,w)
@@ -591,10 +668,14 @@ class Application:
         finally:self.modal_busy=False
     def _apply_settings(self,settings):
         self._manual_row_action()
-        self.key_var.set(settings["key"])
+        key=settings["key"]
+        sequence=tuple(settings.get("row_sequence") or self.preferences.custom_sequence)
+        if key not in DISPLAY_KEYS:
+            sequence=Config(key=key).actions();key="Custom"
+        self.key_var.set(key)
         self.char_var.set(str(settings["char_ms"]));self.delay_var.set(str(settings["line_ms"]))
         self.action_var.set(str(settings.get("action_ms",200)));self.pre_var.set(str(settings.get("pre_ms",0)))
-        self.sequence_var.set(", ".join(settings.get("row_sequence") or self.preferences.custom_sequence))
+        self.sequence_var.set(", ".join(sequence))
     def apply_template(self,name):
         if self.engine.active or not self.view:raise ValueError("Open a PDF before applying a template")
         rect=self.preferences.template_rect(name,(self.view.width,self.view.height))
@@ -608,7 +689,6 @@ class Application:
         self.count_var.set(str(settings["countdown"]));self.mode_var.set(settings["mode"])
         self.last_var.set(settings["last_key"]);self.blank_var.set(settings["ignore_blank"]);self.trim_var.set(settings["trim"])
         self.start_var.set("1");self.end_var.set("0")
-        self.preset_var.set("Choose preset…")
         self._set_pdf_status("Template applied. Review extracted text before starting.")
         return True
     def edit_templates(self):
@@ -667,24 +747,6 @@ class Application:
             translate_tree(self,w)
             self.root.wait_window(w)
         finally:self.modal_busy=False
-    def apply_profile(self,_=None):
-        if self.engine.active:return
-        profile=self.preferences.choices().get(self.preset_var.get())
-        if profile:
-            self._apply_settings(profile)
-    def save_profile(self):
-        if self.engine.active:return
-        self.modal_busy=True
-        try:
-            name=simpledialog.askstring(APP_TITLE,tr(self,"Name this input preset (key sequence and delays only):"),parent=self.root)
-            if not name:return
-            if name.strip() in self.preferences.profiles and not messagebox.askyesno(APP_TITLE,tr(self,"Replace the existing preset?"),parent=self.root):return
-            config=self._config();config.validate()
-            self.preferences.save_profile(name,{"key":config.key,"char_ms":config.char_ms,"line_ms":config.line_ms,"action_ms":config.action_ms,"pre_ms":config.pre_ms,"row_sequence":list(config.row_sequence)})
-            self.preferences.save()
-            self.preset_choice.refresh(list(self.preferences.choices()));self.preset_var.set(name.strip())
-        except (ValueError,OSError) as exc:messagebox.showerror(APP_TITLE,tr(self,str(exc)),parent=self.root)
-        finally:self.modal_busy=False
     def edit_hotkeys(self):
         if self.engine.active:return
         self.modal_busy=True
@@ -698,6 +760,8 @@ class Application:
             def save():
                 try:
                     keys=validate_hotkeys([v.get() for v in choices])
+                    validate_control_sequence(self.preferences.custom_sequence,keys)
+                    if self.key_var.get()=="Custom":validate_control_sequence(tuple(v.strip() for v in self.sequence_var.get().split(",")),keys)
                     if sys.platform=="win32" and keys!=self.preferences.hotkeys:
                         original=self.preferences.hotkeys
                         self.hotkeys.close()
@@ -884,7 +948,6 @@ class Application:
         self.date_accepted=False
         if self.key_var.get()!="Enter":
             self.key_var.set("Enter")
-            self.preset_var.set("Choose preset…")
     def _sync_date_checkbox(self):
         self.date_confirm_check.configure(state="normal" if self.auto_date_var.get() and not self.engine.active else "disabled")
     def _toggle_date_suggestion(self):
@@ -1003,7 +1066,9 @@ class Application:
         try:self.menu.tk_popup(e.x_root,e.y_root)
         finally:self.menu.grab_release()
     def _config(self):
-        return Config(key=self.key_var.get(),char_ms=int(self.char_var.get()),line_ms=int(self.delay_var.get()),countdown=int(self.count_var.get()),start_line=int(self.start_var.get()),end_line=int(self.end_var.get()),mode=self.mode_var.get(),last_key=self.last_var.get(),ignore_blank=self.blank_var.get(),trim=self.trim_var.get(),action_ms=int(self.action_var.get()),pre_ms=int(self.pre_var.get()),row_sequence=tuple(v.strip() for v in self.sequence_var.get().split(",")) if self.key_var.get()=="Custom" else ())
+        cfg=Config(key=self.key_var.get(),char_ms=int(self.char_var.get()),line_ms=int(self.delay_var.get()),countdown=int(self.count_var.get()),start_line=int(self.start_var.get()),end_line=int(self.end_var.get()),mode=self.mode_var.get(),last_key=self.last_var.get(),ignore_blank=self.blank_var.get(),trim=self.trim_var.get(),action_ms=int(self.action_var.get()),pre_ms=int(self.pre_var.get()),row_sequence=tuple(v.strip() for v in self.sequence_var.get().split(",")) if self.key_var.get()=="Custom" else ())
+        validate_control_sequence(cfg.actions(),self.preferences.hotkeys)
+        return cfg
     def _can_inject(self):
         return sys.platform=="win32" and self.hotkeys.stop_ready
     def _start(self,target=None):

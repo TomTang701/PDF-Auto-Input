@@ -134,6 +134,26 @@ class NativeWindows(unittest.TestCase):
         snapshot=self._wait(lambda m:"text" in m,5)["text"]
         self.assertEqual("".join(ch for ch in snapshot if ch.isalnum()),"B")
 
+    def test_native_expanded_single_keys(self):
+        from input_engine import Controller,Config
+        self._safe()
+        seq=("Space","B","Backspace","Right","F9","Enter")
+        c=Controller(self.keyboard)
+        c.start("X",Config(key="Custom",row_sequence=seq,countdown=0,char_ms=12,action_ms=40,line_ms=20),time.monotonic(),self.hwnd)
+        deadline=time.monotonic()+8
+        while c.active and time.monotonic()<deadline:
+            self._safe();c.tick(time.monotonic());time.sleep(.005)
+        self.assertEqual(c.state,"Completed")
+        self._wait(lambda m:m.get("char")=="X",5)
+        keys=[]
+        deadline=time.monotonic()+5
+        while len(keys)<len(seq) and time.monotonic()<deadline:
+            event=self._wait(lambda m:"key" in m,max(.01,deadline-time.monotonic()))
+            if event["key"]=="??":continue
+            keys.append(event["key"].lower())
+        self.assertEqual(keys,["space","b","backspace","right","f9","return"])
+        self._wait(lambda m:m.get("text")=="X \n",5)
+
     def test_native_registered_hotkeys(self):
         from win_input import Hotkeys
         q=Queue()
