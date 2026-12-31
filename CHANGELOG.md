@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.0 — 2026-12-30
+
+- Optional background stable GitHub Release check, with bilingual Update now / Later / Skip this version, a manual check, and persisted startup opt-out.
+- Standalone onefile EXE update uses size and SHA-256 verification, a separate temporary helper, backup, GUI-ready acknowledgement and failure rollback; no forced update or elevated privileges.
+- Folder-portable and source builds link to release downloads instead of in-place replacement. PDF processing, settings and input behavior remain local; no user documents or financial text are sent.
+
 ## v0.6.0 — 2026-12-30
 
 - Click an extracted input row number to locate its exact PDF source, including across captured pages. Links are session-only and invalidated conservatively on manual edits, undo or opening another document.

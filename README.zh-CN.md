@@ -1,19 +1,29 @@
-# PDF Auto Input · 0.6.0
+# PDF Auto Input · 0.7.0
 
-Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户、无网络请求，不记录 PDF 或财务文本。
+Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户；PDF 与键盘录入完全本地，只有可关闭的更新检查/主动下载会连接 GitHub，不记录或上传 PDF 与财务文本。
 
-[![Windows 主程序截图（合成 PDF 与提取金额）](docs/images/app-preview-v0.6.0.png)](docs/images/app-preview-v0.6.0.png)
+[![Windows 主程序截图（合成 PDF 与提取金额）](docs/images/app-preview-v0.7.0.png)](docs/images/app-preview-v0.7.0.png)
 
 ## 直接使用（不需要安装 Python）
 
-1. **推荐：[下载独立 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.6.0/PDF_Auto_Input_v0.6.0_Windows_x64.exe)，直接双击运行。** 无需安装 Python 或下载其他文件。
-2. **备用方式：[下载便携 ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.6.0/PDF_Auto_Input_v0.6.0_Windows_x64.zip)**，完整解压后双击 `dist\PDF_Auto_Input.exe`。仅此文件夹版需要保留相邻的 `python/` 和 `app/`。
+1. **推荐：[下载独立 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.7.0/PDF_Auto_Input_v0.7.0_Windows_x64.exe)，直接双击运行。** 无需安装 Python 或下载其他文件。
+2. **备用方式：[下载便携 ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.7.0/PDF_Auto_Input_v0.7.0_Windows_x64.zip)**，完整解压后双击 `dist\PDF_Auto_Input.exe`。仅此文件夹版需要保留相邻的 `python/` 和 `app/`。
 3. 点击 Open PDF 打开自己的 PDF；也可使用 ZIP 中的 `samples\synthetic_statement.pdf` 测试。
 4. 在第 1 页从金额列第一行上方到最后一行下方拖出矩形；右侧应出现 24 行，例如第一行 `$1,234.56`、最后一行 `$12.05`。先核对文本，必要时编辑。第二页空白，用于测试无文字层提示。
 5. 直接打开记事本或执行 `run_test_window.bat`，聚焦一个测试输入框。
 6. 设置 After each row、字符间隔、行间延迟、起始行等。默认先按两次 **F8** 确认启动；自动模式连续输入，手动模式启动后每次按 F8 输入下一行。也可按应用里的 Start，然后在倒计时期间切换目标窗口。
 7. 默认 F8 开始/下一行，F10 终止（Hotkeys 可自定义）。无暂停或续输操作；默认每次新运行需双 F8，取消勾选恢复单 F8。切换目标窗口会终止。
 8. 先用测试数据验证，之后才使用 Excel / Sage 50。输入本身可能改变目标应用中的数据，本工具不会自动保存或撤销其他应用中的输入。
+
+## 自动检查更新（可选）
+
+从 0.7.0 起，启动时后台检查 GitHub 正式 Release，默认开启，不需登录或 API 密钥。发现新版本时，顶部「更新…」显示「有新版本」；仅在主程序空闲、前台且没有打开文档或输入时可能弹窗。随时点击「更新…」可主动检查、查看版本说明、跳过版本或取消启动检查。
+
+[![实际更新窗口（合成版本数据演示）](docs/images/v0.7.0/software-update.png)](docs/images/v0.7.0/software-update.png)
+
+- 独立 EXE 选择「立即更新」，确认后后台下载并校验大小与 SHA-256，完成后退出并由临时进程替换。新界面确认启动后才删除备份；失败尽量恢复旧 EXE。若文件被占用或没有写入权限，不绕过权限；保留旧文件或备份，必要时从发布页面手动下载。
+- 便携文件夹版及源码只提供发布页链接，不强行替换文件。独立 EXE 更新保留现有文件名及非敏感设置，打开的 PDF 和未保存的文本不保留，请先复制/保存。
+- 无网络或检查失败时软件照常使用，关闭开关后不自动联网。校验不是 Windows 代码签名，请只使用本官方 GitHub 仓库发布的文件。
 
 ### 按键与参数
 
@@ -49,19 +59,19 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 3. 框选完成后，拖动 8 个边角手柄调整范围，拖动内部整体移动。松开即更新数据，右上角 × 关闭框但保留文字。滚动、缩放、翻页再返回时保持已确认坐标。
 4. 调整只替换本次提取的内容，不重复追加。若手工修改后无法安全定位原内容，会提示确认且默认取消。可撤销恢复之前的编辑文本。
 
-[主程序截图](docs/images/app-preview-v0.6.0.png)展示选中金额列、PDF 原文行号高亮及右侧提取值。两个行号栏均不可复制；源 PDF 行号包括表头。低倍率时自动省略相互重叠的行号但不重新编号，避免错误推断不规则的列。
+[主程序截图](docs/images/app-preview-v0.7.0.png)展示选中金额列、PDF 原文行号高亮及右侧提取值。两个行号栏均不可复制；源 PDF 行号包括表头。低倍率时自动省略相互重叠的行号但不重新编号，避免错误推断不规则的列。
 
 ### 2. 同一选区跨页批量提取
 
 先框选一页上的目标列，再点击**批量应用选区…**，输入 `1-5,8` 等页码范围。预览逐页显示行数、状态和首末项；自动跳过页面尺寸不一致或无选区文字的页。核对布局后选择需要的有效页面并确认；取消不改变原有数据。勾选追加选区后保留原有值，撤销可恢复提交前文本。
 
-[![批量提取逐页校对（真实 Windows 界面）](docs/images/v0.6.0/batch-preview.png)](docs/images/v0.6.0/batch-preview.png)
+[![批量提取逐页校对（真实 Windows 界面）](docs/images/v0.7.0/batch-preview.png)](docs/images/v0.7.0/batch-preview.png)
 
 ### 3. 定位 PDF 原文及查看录入进度
 
 点击右侧待输入区的行号，即可跳转到已知的 PDF 原始页，并用橙色边框高亮该行实际提取文字。自由框选、智能框选、模板与批量提取均支持。手动编辑、撤销、打开其他 PDF 后清除来源映射，不会猜测文字来自何处；原始内容不变。
 
-[![在实际 Windows 界面定位 PDF 原文](docs/images/v0.6.0/source-location.png)](docs/images/v0.6.0/source-location.png)
+[![在实际 Windows 界面定位 PDF 原文](docs/images/v0.7.0/source-location.png)](docs/images/v0.7.0/source-location.png)
 
 点击**追加下一页**可显式复用当前已完成的矩形，在相同尺寸的下一页提取并追加；空白页或尺寸不符时不改变输入。同尺寸也可能布局不同，务必核对；多页仍可使用批量预览。
 
@@ -71,19 +81,19 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 打开**校对**，可以自动识别或指定日期、金额、文本；已知来源的行显示 PDF 页码。空行、重复值和无效格式仅提示，不修改任何内容，也不猜测漏掉的值。
 
-[![真实 Windows 校对界面及类型选择](docs/images/v0.6.0/explicit-review.png)](docs/images/v0.6.0/explicit-review.png)
+[![真实 Windows 校对界面及类型选择](docs/images/v0.7.0/explicit-review.png)](docs/images/v0.7.0/explicit-review.png)
 
 ### 5. 自动填充数字
 
 点击待输入框上方的**生成数字…**，输入起始值、递增值和行数（1–10000），点击生成并替换。示例 `1001 / 1 / 5` 生成 1001 到 1005，每行一个数字；支持负递增、小数和零步长，精确计算。生成会替换右侧文本，重置行范围及默认单回车，可撤销，不会自动开始输入。
 
-[![数字序列生成参数](docs/images/v0.6.0/number-generator.png)](docs/images/v0.6.0/number-generator.png)
+[![数字序列生成参数](docs/images/v0.7.0/number-generator.png)](docs/images/v0.7.0/number-generator.png)
 
 ### 6. 自定义换行按键序列
 
 在换行操作选**自定义**，打开**编辑序列…**，每点击一次添加后按一个键，最多 20 个标准键；支持上移、下移、删除、保存及按键间隔设置。示例 `Enter → Tab → Down`。不在后台监听键盘，拒绝组合键、系统键及开始/终止热键，小键盘按键检查 Num Lock。
 
-[![自定义按键顺序及间隔](docs/images/v0.6.0/custom-sequence.png)](docs/images/v0.6.0/custom-sequence.png)
+[![自定义按键顺序及间隔](docs/images/v0.7.0/custom-sequence.png)](docs/images/v0.7.0/custom-sequence.png)
 
 ### 7. 双 F8 高效确认并录入
 
@@ -91,7 +101,7 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 2. 不移动鼠标，再按 **F8** 确认开始。鼠标移动、可检测的目标焦点变化、文本或设置变化、F10 均取消首次确认。运行中手动下一行只需一次 F8；**F10** 随时终止。
 3. 日期自动双回车与双 F8 确认独立配置，默认开启；纯日期自动选择双回车，关闭双 F8 选项则一次 F8 开始。不占用 F7。
 
-[![真实双 F8 确认提示，在合成测试窗口内显示](docs/images/v0.6.0/start-confirmation.png)](docs/images/v0.6.0/start-confirmation.png)
+[![真实双 F8 确认提示，在合成测试窗口内显示](docs/images/v0.7.0/start-confirmation.png)](docs/images/v0.7.0/start-confirmation.png)
 
 ## 其他功能与注意事项
 
@@ -103,7 +113,7 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 历史更新见 [CHANGELOG.md](CHANGELOG.md)，完整测试记录见 [测试报告](docs/TEST_REPORT.md)。
 
 ## 构建单文件 EXE（Windows）
-便携文件夹已经带 Python，不要求系统安装 Python。若需要真正的 PyInstaller 单文件，请双击项目根目录 `build.bat`。首次构建需联网下载开发/打包依赖，程序运行仍离线。脚本使用项目内 Python（若无则使用已安装的 Python 3.12 x64），创建独立 .venv-win，不改 PATH 或系统设置。执行单元测试、PyInstaller、启动 smoke test，成功输出 `dist_single\PDF_Auto_Input.exe`。备用文件夹模式：命令行执行 `build.bat --onedir`，输出 `dist_onedir\PDF_Auto_Input\PDF_Auto_Input.exe`。原有 dist 便携版不被覆盖。
+便携文件夹已经带 Python，不要求系统安装 Python。若需要真正的 PyInstaller 单文件，请双击项目根目录 `build.bat`。首次构建需联网下载开发/打包依赖，PDF 处理仍离线。脚本使用项目内 Python（若无则使用已安装的 Python 3.12 x64），创建独立 .venv-win，不改 PATH 或系统设置。执行单元测试、PyInstaller、启动 smoke test，成功输出 `dist_single\PDF_Auto_Input.exe`。备用文件夹模式：命令行执行 `build.bat --onedir`，输出 `dist_onedir\PDF_Auto_Input\PDF_Auto_Input.exe`。原有 dist 便携版不被覆盖。
 
 ## 源码运行与维护
 Python 3.12 x64 + Tk（Windows Python 自带）。从项目根目录：

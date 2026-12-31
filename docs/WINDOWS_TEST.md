@@ -91,3 +91,9 @@
 - 在两页同布局测试 PDF 上点击追加下一页；确认新值追加、已有值不重复，末页/空页/尺寸不符不更改数据。
 - 使用合成测试窗口，录入时核对蓝色下一行、绿色已处理、橙色中断提示。字符或串联按键中途终止后不得自动续输；在倒计时结束前终止不得将行标成已发送。
 - Review 分别选择日期、金额、文本；验证提示和来源页码，原数据不变。
+
+## v0.7.0 update acceptance (use a disposable EXE copy)
+- Launch standalone; Updates shows current version. Check now succeeds or reports network error; disable startup check and restart to confirm it persists.
+- When a newer stable release is available, test Later, Skip, manual check overriding Skip, and explicit Update now. Save/copy any input first; restart should retain language, hotkeys, delays and setting values. No PDF paths/text are persisted.
+- Disconnect networking before checking; PDF extraction and input must continue normally. Try a read-only directory: no permission bypass or destructive replacement.
+- Verify executable path remains unchanged and application title reflects new version. Real Sage 50 workflows still require separate acceptance.

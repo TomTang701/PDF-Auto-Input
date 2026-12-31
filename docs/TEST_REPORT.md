@@ -1,5 +1,10 @@
 # PDF Auto Input — 测试报告
 
+## v0.7.0
+- Local Linux: 138 tests, 117 passed, 21 skipped (desktop or native Windows required), zero failures. Includes verified reusable portable runtime PE/bootstrap and exact bundled source checks. Public stable-release API response verified against actual v0.6.0 asset metadata, including SHA-256.
+- [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52913214089): 138 tests, 136 passed, 2 portable-only skipped (passed locally); regression, actual GUI, native keyboard checks, EXE build and startup passed. Actual packaged onefile updater replaced an isolated target and the replacement GUI acknowledged readiness. Windows rollback test used an invalid executable; original file restored. Eight actual application screenshots; update dialog uses synthetic release metadata.
+- Install was tested in an isolated Windows CI directory, not a production financial environment. Future real release-to-release download and acceptance on the user's Windows device remain to be checked. Folder ZIP was checked statically, not launched natively. The EXE is unsigned; integrity checking is not publisher signing. No auto-update without user approval.
+
 ## v0.6.0
 - 本地 Linux：129 项检查，110 通过、19 个需要 GUI/Windows 环境的检查明确跳过。包含两个便携包静态检查。没有失败。
 - [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52910721797)：129 项，127 通过、2 个便携包专用检查跳过（本地已通过）。实际 Windows GUI 验证跨页定位、手工编辑后清除映射、下一页追加及空白页保护；其余回归测试包含原生热键与键盘输入。PyInstaller 独立 EXE 构建和打包后启动 smoke test 通过。真实 Windows 界面共七张截图，使用合成数据。
