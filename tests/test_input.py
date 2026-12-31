@@ -64,6 +64,29 @@ class InputTests(unittest.TestCase):
         self.run_ticks(100)
         self.assertEqual(self.c.state,"Stopped")
         self.assertEqual(events,self.k.events)
+    def test_confirmed_control_change_stops_before_first_input(self):
+        self.k.control=101
+        self.k.focus_identity=lambda hwnd: (hwnd,self.k.control)
+        self.c.start("X",Config(countdown=1,char_ms=0,line_ms=0),0,21,expected_focus=(21,101))
+        self.c.tick(.25);self.k.control=102
+        self.c.tick(.5);self.run_ticks(2)
+        self.assertEqual(self.c.state,"Stopped")
+        self.assertEqual(self.k.events,[])
+    def test_confirmed_control_guard_survives_pre_row_delay(self):
+        self.k.control=101
+        self.k.focus_identity=lambda hwnd: (hwnd,self.k.control)
+        self.c.start("X",Config(countdown=0,pre_ms=500),0,21,expected_focus=(21,101))
+        self.c.tick(0);self.c.tick(.01)
+        self.k.control=102;self.c.tick(.15)
+        self.assertEqual(self.c.state,"Stopped")
+        self.assertEqual(self.k.events,[])
+    def test_confirmed_control_guard_releases_after_first_event(self):
+        self.k.control=101
+        self.k.focus_identity=lambda hwnd: (hwnd,self.k.control)
+        self.c.start("X\nY",Config(countdown=0,char_ms=0,line_ms=0,key="Tab"),0,21,expected_focus=(21,101))
+        self.c.tick(0);self.c.tick(.01);self.k.control=102;self.run_ticks(.02)
+        self.assertEqual(self.c.state,"Completed")
+        self.assertEqual(self.k.events,[("char","X"),("key","Tab"),("char","Y"),("key","Tab")])
     def test_countdown_and_focus(self):
         self.c.start("X",Config(countdown=3,char_ms=0,line_ms=0),0,None)
         self.k.focus=1

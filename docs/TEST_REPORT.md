@@ -1,5 +1,8 @@
 # PDF Auto Input — 测试报告
 
+## v0.4.0
+- Headless checks verify the two-press confirmation state machine, cursor/setting reset, exact initial focus guard and configuration allowlist/migration. Native Windows CI exercises actual F8 and F10, cursor movement, mode label preview and real text injection; separate GUI restart test verifies saved settings. See matching CI results for actual pass counts.
+
 ## v0.3.2
 - 本地 Linux：97 项测试，87 通过、10 跳过（无桌面 GUI 与 Windows 原生输入），零失败；数字序列测试覆盖整数、小数、负步长、零步长、精确大整数、行数边界及非法参数。Windows CI 负责新增 GUI 测试、真实键盘回归、打包与启动。最终 Windows 结果见对应发行页的 CI。
 

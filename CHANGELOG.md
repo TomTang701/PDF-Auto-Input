@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0 — 2026-12-30
+
+- Optional two-press Start hotkey confirmation, enabled by default: non-activating reminder at the pointer; second press starts if cursor, detectable focus, configured action and data are unchanged. Mouse movement or Stop resets confirmation.
+- Auto Double Enter date detection is independent, enabled by default. No F7 registration.
+- Persist validated nonsensitive settings on close in the existing preferences file; never persist source file paths or input text.
+
 ## v0.3.2 — 2026-12-30
 
 - Add a bilingual, centered number generator to the input editor: initial value, increment, and row count. Exact decimal arithmetic supports zero and negative increments; result is editable, undoable, and never auto-types.

@@ -46,7 +46,7 @@ class PreferencesV030Tests(unittest.TestCase):
             p.save_template("Statement",(0.2,0.1,0.4,0.8),(612,792),{"key":"Custom","char_ms":30,"line_ms":200,"action_ms":330,"row_sequence":["Enter","Tab","Down"]})
             p.save()
             content=json.loads(path.read_text())
-            self.assertEqual(set(content),{"hotkeys","profiles","language","custom_sequence","custom_gap_ms","templates"})
+            self.assertEqual(set(content),{"hotkeys","profiles","language","custom_sequence","custom_gap_ms","templates","settings"})
             q=Preferences(path);self.assertEqual(q.language,"zh")
             self.assertEqual(q.custom_sequence,("Enter","Tab","Down"))
             self.assertEqual(q.custom_gap_ms,330)

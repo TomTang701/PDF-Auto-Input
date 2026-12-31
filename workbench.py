@@ -9,7 +9,7 @@ import math
 import os
 import re
 from input_engine import Config, KEYS, validate_sequence
-from key_actions import validate_control_sequence
+from key_actions import validate_control_sequence, DISPLAY_KEYS
 from pdf_extract import PDFDocument
 
 # Validate dates without normalizing or altering the original input.
@@ -247,6 +247,12 @@ def _valid_template_geometry(rect,page_size):
         raise ValueError("Invalid template geometry")
     return list(rect),list(page_size)
 
+LOCAL_SETTING_DEFAULTS={"double_start":True,"auto_date":True,"mode":"Automatic","row_action":"Enter",
+    "char_ms":30,"line_ms":200,"action_ms":200,"pre_ms":0,"countdown":1,
+    "last_key":True,"ignore_blank":False,"trim":False,"append":False,"zoom":100}
+LOCAL_SETTING_LIMITS={"char_ms":(0,1000),"line_ms":(0,5000),"action_ms":(0,5000),"pre_ms":(0,5000),"countdown":(0,10)}
+LOCAL_ZOOMS=(50,75,100,125,150,175,200,250,300)
+
 class Preferences:
     def __init__(self,path=None):
         self.path=Path(path) if path is not None else Path(os.getenv("LOCALAPPDATA",str(Path.home())))/"PDF Auto Input"/"preferences.json"
@@ -256,6 +262,7 @@ class Preferences:
         self.custom_sequence=("Enter","Enter")
         self.custom_gap_ms=200
         self.templates={}
+        self.settings=dict(LOCAL_SETTING_DEFAULTS)
         try:data=json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
         except (ValueError,OSError):data={}
         if not isinstance(data,dict):data={}
@@ -265,6 +272,7 @@ class Preferences:
             self.hotkeys=validate_hotkeys(saved)
         except (ValueError,TypeError):pass
         if data.get("language") in ("en","zh"):self.language=data["language"]
+        self.set_settings(data.get("settings",{}))
         try:self.set_custom_sequence(data.get("custom_sequence",self.custom_sequence),data.get("custom_gap_ms",200))
         except (ValueError,TypeError):pass
         for name,profile in (data.get("profiles",{}) if isinstance(data.get("profiles",{}),dict) else {}).items():
@@ -273,6 +281,26 @@ class Preferences:
         for name,template in (data.get("templates",{}) if isinstance(data.get("templates",{}),dict) else {}).items():
             try:self.save_template(name,template["rect"],template["page_size"],template["settings"])
             except (ValueError,TypeError,KeyError,AttributeError):pass
+    def set_settings(self,values):
+        """Merge only validated, explicitly non-sensitive settings."""
+        if not isinstance(values,dict):return
+        for name,value in values.items():
+            if name not in LOCAL_SETTING_DEFAULTS:continue
+            default=LOCAL_SETTING_DEFAULTS[name]
+            if type(default) is bool:
+                valid=type(value) is bool
+            elif name in LOCAL_SETTING_LIMITS:
+                low,high=LOCAL_SETTING_LIMITS[name]
+                valid=type(value) is int and low<=value<=high
+            elif name=="zoom":
+                valid=type(value) is int and value in LOCAL_ZOOMS
+            elif name=="mode":
+                valid=value in ("Automatic","Manual")
+            elif name=="row_action":
+                valid=value in DISPLAY_KEYS
+            else:
+                valid=False
+            if valid:self.settings[name]=value
     def save_profile(self,name,profile):
         name=name.strip()
         if not name or len(name)>60 or name in BUILTINS:raise ValueError("Enter a unique custom profile name (1–60 characters)")
@@ -300,5 +328,5 @@ class Preferences:
         tmp=self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps({"hotkeys":list(self.hotkeys),"profiles":self.profiles,
             "language":self.language,"custom_sequence":list(self.custom_sequence),
-            "custom_gap_ms":self.custom_gap_ms,"templates":self.templates},indent=2,ensure_ascii=False),encoding="utf-8")
+            "custom_gap_ms":self.custom_gap_ms,"templates":self.templates,"settings":self.settings},indent=2,ensure_ascii=False),encoding="utf-8")
         tmp.replace(self.path)

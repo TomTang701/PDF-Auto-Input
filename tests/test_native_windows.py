@@ -200,6 +200,70 @@ class NativeWindows(unittest.TestCase):
             self.assertEqual(controller.state,"Completed")
             self._wait(lambda m:m.get("text")==expected,5)
 
+    def test_native_double_start_hint_mouse_reset_and_opt_out(self):
+        """Real F8/F10, mouse movement and an actual external text target."""
+        from app import create_root
+        from tests import fresh_app
+        from win_input import U
+        root=create_root();app=None
+        try:
+            app=fresh_app(root);root.withdraw();root.update()
+            U.SetForegroundWindow(self.hwnd)
+            def pump_until(predicate,seconds=5):
+                until=time.monotonic()+seconds
+                while time.monotonic()<until:
+                    root.update()
+                    if predicate():return
+                    time.sleep(.01)
+                self.fail("Timed out: "+app.engine.state+" "+app.engine.message)
+            pump_until(self._focused)
+            expected=self.keyboard.focus_identity(self.hwnd)
+            self.assertIsNotNone(expected);self.assertTrue(expected[1])
+            self.assertTrue(app._can_inject())
+            self.assertTrue(app.date_confirm_var.get())
+            self.assertTrue(app.auto_date_var.get())
+            app.replace_text("X");app.count_var.set("0")
+            app.char_var.set("0");app.delay_var.set("0")
+            U.GetWindowRect.argtypes=[W.HWND,C.POINTER(W.RECT)];U.GetWindowRect.restype=W.BOOL
+            U.SetCursorPos.argtypes=[C.c_int,C.c_int];U.SetCursorPos.restype=W.BOOL
+            rect=W.RECT();self.assertTrue(U.GetWindowRect(self.hwnd,C.byref(rect)))
+            x=(rect.left+rect.right)//2;y=(rect.top+rect.bottom)//2
+            self.assertTrue(U.SetCursorPos(x,y))
+            def physical(scan):
+                self._safe();self.keyboard._send([(scan,0x0008)])
+            def check_focus():
+                self.assertEqual(self.keyboard.foreground(),self.hwnd)
+                self.assertEqual(self.keyboard.focus_identity(self.hwnd),expected)
+            def armed():
+                return app.start_confirmation.pending is not None and app.date_prompt_panel is not None
+            physical(0x42);pump_until(armed);check_focus()
+            self.assertFalse(app.engine.active)
+            # Moving away and returning cannot revive a prior confirmation.
+            self.assertTrue(U.SetCursorPos(x+8,y));pump_until(lambda:not armed())
+            self.assertTrue(U.SetCursorPos(x,y));physical(0x42);pump_until(armed)
+            self.assertFalse(app.engine.active);check_focus()
+            physical(0x42);pump_until(lambda:app.engine.state=="Completed")
+            check_focus();self.assertFalse(armed())
+            self._wait(lambda m:m.get("text")=="X\n",5)
+            # A fresh batch requires two presses again; F10 cancels first.
+            physical(0x42);pump_until(armed);physical(0x44)
+            pump_until(lambda:not armed());self.assertFalse(app.engine.active);check_focus()
+            # Double Enter label + exact input after two fresh presses.
+            app.key_var.set("Double Enter");app._manual_row_action()
+            physical(0x42);pump_until(armed);check_focus()
+            physical(0x42)
+            pump_until(lambda:app.engine.state=="Completed" and app.engine.config.key=="Double Enter")
+            self._wait(lambda m:m.get("text")=="X\nX\n\n",5)
+            # Turning the independent switch off reverts to one press.
+            app.date_confirm_var.set(False);app.key_var.set("Enter");app._manual_row_action()
+            physical(0x42)
+            pump_until(lambda:app.engine.state=="Completed" and app.engine.config.key=="Enter")
+            check_focus();self.assertFalse(armed())
+            self._wait(lambda m:m.get("text")=="X\nX\n\nX\n",5)
+        finally:
+            if app:app.close()
+            else:root.destroy()
+
 if __name__=="__main__":
     if "--receiver" in sys.argv:receiver()
     else:unittest.main()

@@ -13,6 +13,13 @@ def unicode_plan(ch):
 def key_plan(key,numlock):
     return physical_key_plan(key,numlock)
 
+def popup_position(pointer,size,area):
+    """Place next to pointer, flipping at the work-area edge."""
+    x,y=pointer; width,height=size; left,top,right,bottom=area
+    x=x+8 if x+8+width<=right else x-width
+    y=y+8 if y+8+height<=bottom else y-height
+    return max(left,min(x,right-width)),max(top,min(y,bottom-height))
+
 if sys.platform=="win32":
     U=C.WinDLL("user32",use_last_error=True)
     K=C.WinDLL("kernel32",use_last_error=True)
@@ -40,6 +47,21 @@ if sys.platform=="win32":
     U.GetMessageW.argtypes=[C.POINTER(W.MSG),W.HWND,W.UINT,W.UINT]; U.GetMessageW.restype=C.c_int
     U.PeekMessageW.argtypes=[C.POINTER(W.MSG),W.HWND,W.UINT,W.UINT,W.UINT]; U.PeekMessageW.restype=W.BOOL
     U.PostThreadMessageW.argtypes=[W.DWORD,W.UINT,W.WPARAM,W.LPARAM]; U.PostThreadMessageW.restype=W.BOOL
+    U.SetForegroundWindow.argtypes=[W.HWND]; U.SetForegroundWindow.restype=W.BOOL
+    U.GetAncestor.argtypes=[W.HWND,W.UINT]; U.GetAncestor.restype=W.HWND
+    U.GetWindowLongPtrW.argtypes=[W.HWND,C.c_int]; U.GetWindowLongPtrW.restype=C.c_ssize_t
+    U.SetWindowLongPtrW.argtypes=[W.HWND,C.c_int,C.c_ssize_t]; U.SetWindowLongPtrW.restype=C.c_ssize_t
+    U.SetWindowPos.argtypes=[W.HWND,W.HWND,C.c_int,C.c_int,C.c_int,C.c_int,W.UINT]
+    U.SetWindowPos.restype=W.BOOL
+    U.GetCursorPos.argtypes=[C.POINTER(W.POINT)]; U.GetCursorPos.restype=W.BOOL
+    U.MonitorFromPoint.argtypes=[W.POINT,W.DWORD]; U.MonitorFromPoint.restype=W.HANDLE
+    class MONITORINFO(C.Structure):
+        _fields_=[("cbSize",W.DWORD),("rcMonitor",W.RECT),("rcWork",W.RECT),("dwFlags",W.DWORD)]
+    U.GetMonitorInfoW.argtypes=[W.HANDLE,C.POINTER(MONITORINFO)]; U.GetMonitorInfoW.restype=W.BOOL
+    class GUITHREADINFO(C.Structure):
+        _fields_=[("cbSize",W.DWORD),("flags",W.DWORD),("hwndActive",W.HWND),("hwndFocus",W.HWND),
+                  ("hwndCapture",W.HWND),("hwndMenuOwner",W.HWND),("hwndMoveSize",W.HWND),("hwndCaret",W.HWND),("rcCaret",W.RECT)]
+    U.GetGUIThreadInfo.argtypes=[W.DWORD,C.POINTER(GUITHREADINFO)]; U.GetGUIThreadInfo.restype=W.BOOL
     K.GetCurrentThreadId.restype=W.DWORD
     K.GetCurrentProcessId.restype=W.DWORD
 
@@ -55,6 +77,43 @@ if sys.platform=="win32":
         def is_target(self, hwnd):
             identity=self.identity(hwnd)
             return bool(identity and identity[1]!=self.pid)
+        def focus_identity(self,hwnd):
+            identity=self.identity(hwnd)
+            if not identity:return None
+            info=GUITHREADINFO(cbSize=C.sizeof(GUITHREADINFO))
+            if not U.GetGUIThreadInfo(identity[2],C.byref(info)):return None
+            return identity,info.hwndFocus
+        def restore_target(self,expected):
+            """Fail closed rather than attempt to restore an unknown app's internal cell."""
+            if not expected:return False
+            identity,focus=expected
+            target=identity[0]
+            return bool(focus and self.foreground()==target and self.focus_identity(target)==expected)
+        def cursor_position(self):
+            point=W.POINT()
+            if not U.GetCursorPos(C.byref(point)):return None
+            return point.x,point.y
+        def show_mouse_popup(self,window):
+            point=W.POINT()
+            if not U.GetCursorPos(C.byref(point)):raise RuntimeError("Cannot locate mouse")
+            monitor=U.MonitorFromPoint(point,2)
+            info=MONITORINFO(cbSize=C.sizeof(MONITORINFO))
+            if not U.GetMonitorInfoW(monitor,C.byref(info)):raise RuntimeError("Cannot locate monitor")
+            area=info.rcWork
+            window.update_idletasks()
+            width,height=window.winfo_reqwidth(),window.winfo_reqheight()
+            x,y=popup_position((point.x,point.y),(width,height),(area.left,area.top,area.right,area.bottom))
+            # Style the actual top-level HWND: mouse clicks must not activate it.
+            handle=U.GetAncestor(window.winfo_id(),2) or window.winfo_id()
+            style=U.GetWindowLongPtrW(handle,-20)
+            U.SetWindowLongPtrW(handle,-20,style|0x08000000|0x80)
+            window.deiconify()
+            window.update_idletasks()
+            handle=U.GetAncestor(window.winfo_id(),2) or window.winfo_id()
+            style=U.GetWindowLongPtrW(handle,-20)
+            U.SetWindowLongPtrW(handle,-20,style|0x08000000|0x80)
+            if not U.SetWindowPos(handle,W.HWND(-1),x,y,width,height,0x0010|0x0040|0x0020):
+                raise RuntimeError("Cannot position start prompt")
         def _send(self,units):
             # A held modifier may change the meaning of an injected key. Do not release user's keys.
             if any(U.GetAsyncKeyState(v)&0x8000 for v in (0x10,0x11,0x12,0x5b,0x5c)):

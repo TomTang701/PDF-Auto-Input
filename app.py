@@ -9,13 +9,13 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from PIL import ImageTk
 from pdf_extract import PDFDocument, normalize_selection
-from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequence
+from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequence, StartConfirmation
 from key_actions import DISPLAY_KEYS, SingleKeyCapture, validate_control_sequence
 from win_input import WindowsKeyboard, Hotkeys
 from i18n import translate, choice_labels
 from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows
 
-APP_TITLE="PDF Auto Input v0.3.2"
+APP_TITLE="PDF Auto Input v0.4.0"
 MARGIN=16
 ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -83,7 +83,7 @@ def create_root():
     return root
 
 class Application:
-    def __init__(self,root):
+    def __init__(self,root,preferences=None):
         self.root=root
         root.title(APP_TITLE)
         root.geometry("1280x900")
@@ -102,16 +102,15 @@ class Application:
         self.queue=Queue()
         self.keyboard=WindowsKeyboard()
         self.engine=Controller(self.keyboard)
-        self.preferences=Preferences()
+        self.preferences=preferences if preferences is not None else Preferences()
+        self.zoom=self.preferences.settings["zoom"]
         self.language=self.preferences.language
         self.hotkeys=Hotkeys(self.queue,self.preferences.hotkeys)
         self.modal_busy=False
         self.input_needs_review=False
         self.row_action_manual=False
-        self.date_prompted=False
-        self.date_accepted=False
-        self.date_prompt_after=None
         self.date_prompt_panel=None
+        self.start_confirmation=StartConfirmation()
         self.gutter_pending=None
         self.closing=False
         self.last_gutter_row=None
@@ -166,13 +165,13 @@ class Application:
         self.next_btn=ttk.Button(toolbar,text="›",width=3,command=lambda:self.goto(self.index+1))
         self.next_btn.pack(side="left")
         ttk.Button(toolbar,text="−",width=3,command=lambda:self.change_zoom(-1)).pack(side="left",padx=(12,2))
-        self.zoom_var=tk.StringVar(value="100%")
+        self.zoom_var=tk.StringVar(value=f"{self.zoom}%")
         self.zoom_box=ttk.Combobox(toolbar,textvariable=self.zoom_var,values=[f"{z}%" for z in ZOOMS],state="readonly",width=6)
         self.zoom_box.pack(side="left")
         self.zoom_box.bind("<<ComboboxSelected>>",lambda _:self.set_zoom(int(self.zoom_var.get().rstrip("%"))))
         ttk.Button(toolbar,text="+",width=3,command=lambda:self.change_zoom(1)).pack(side="left",padx=(2,0))
         capturebar=ttk.Frame(left); capturebar.pack(fill="x",pady=(0,6))
-        self.append_var=tk.BooleanVar(value=False)
+        self.append_var=tk.BooleanVar(value=self.preferences.settings["append"])
         self.append_btn=ttk.Checkbutton(capturebar,text="Append selections",variable=self.append_var)
         capturebar.columnconfigure(0,weight=1)
         self.append_btn.grid(row=0,column=0,sticky="w")
@@ -266,23 +265,23 @@ class Application:
             if bbox:self.settings_canvas.configure(scrollregion=bbox)
         self.settings_canvas.bind("<Configure>",resize_settings)
         options.bind("<Configure>",resize_settings)
-        self.key_var=tk.StringVar(value="Enter")
-        self.mode_var=tk.StringVar(value="Automatic")
-        self.char_var=tk.StringVar(value="30")
-        self.delay_var=tk.StringVar(value="200")
-        self.action_var=tk.StringVar(value="200")
-        self.pre_var=tk.StringVar(value="0")
+        self.key_var=tk.StringVar(value=self.preferences.settings["row_action"])
+        self.mode_var=tk.StringVar(value=str(self.preferences.settings["mode"]))
+        self.char_var=tk.StringVar(value=str(self.preferences.settings["char_ms"]))
+        self.delay_var=tk.StringVar(value=str(self.preferences.settings["line_ms"]))
+        self.action_var=tk.StringVar(value=str(self.preferences.settings["action_ms"]))
+        self.pre_var=tk.StringVar(value=str(self.preferences.settings["pre_ms"]))
         self.sequence_var=tk.StringVar(value=", ".join(self.preferences.custom_sequence))
         self.sequence_display=tk.StringVar(value=self.sequence_var.get())
         self.sequence_var.trace_add("write",lambda *_:self._update_sequence_display())
         self.end_var=tk.StringVar(value="0")
-        self.count_var=tk.StringVar(value="1")
+        self.count_var=tk.StringVar(value=str(self.preferences.settings["countdown"]))
         self.start_var=tk.StringVar(value="1")
-        self.last_var=tk.BooleanVar(value=True)
-        self.blank_var=tk.BooleanVar(value=False)
-        self.trim_var=tk.BooleanVar(value=False)
-        self.auto_date_var=tk.BooleanVar(value=True)
-        self.date_confirm_var=tk.BooleanVar(value=True)
+        self.last_var=tk.BooleanVar(value=self.preferences.settings["last_key"])
+        self.blank_var=tk.BooleanVar(value=self.preferences.settings["ignore_blank"])
+        self.trim_var=tk.BooleanVar(value=self.preferences.settings["trim"])
+        self.auto_date_var=tk.BooleanVar(value=self.preferences.settings["auto_date"])
+        self.date_confirm_var=tk.BooleanVar(value=self.preferences.settings["double_start"])
         self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly")]
         def combo(row,col,label,var,vals,width=13):
             ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
@@ -321,8 +320,8 @@ class Application:
         self.auto_date_check=ttk.Checkbutton(options,text="Auto Double Enter for date rows",variable=self.auto_date_var,command=self._toggle_date_suggestion)
         self.auto_date_check.grid(row=9,column=0,columnspan=4,sticky="w",pady=2)
         self.setting_widgets.append((self.auto_date_check,"normal"))
-        self.date_confirm_check=ttk.Checkbutton(options,text="Confirm before switching (date popup)",variable=self.date_confirm_var,command=self._toggle_date_suggestion)
-        self.date_confirm_check.grid(row=10,column=0,columnspan=4,sticky="w",padx=(22,0),pady=2)
+        self.date_confirm_check=ttk.Checkbutton(options,text="Confirm start with two hotkey presses",variable=self.date_confirm_var,command=self._cancel_date_prompt)
+        self.date_confirm_check.grid(row=10,column=0,columnspan=4,sticky="w",pady=2)
         self._sync_date_checkbox()
         options.columnconfigure(1,weight=1); options.columnconfigure(3,weight=1)
         ttk.Label(options,text="Custom: click Add, then press one key. Key gap is between keys.",wraplength=320,style="Subtitle.TLabel").grid(row=11,column=0,columnspan=4,sticky="w",pady=(6,0))
@@ -1003,121 +1002,76 @@ class Application:
             self.input_needs_review=False
             self.editor.edit_modified(False)
             self._update_lines()
-    def _cancel_date_prompt(self):
-        if self.date_prompt_after is not None:
-            try:self.root.after_cancel(self.date_prompt_after)
-            except tk.TclError:pass
-            self.date_prompt_after=None
     def _reset_row_action(self):
-        self._cancel_date_prompt()
         self.row_action_manual=False
-        self.date_prompted=False
-        self.date_accepted=False
-        if self.key_var.get()!="Enter":
-            self.key_var.set("Enter")
+        default="Enter" if self.auto_date_var.get() else self.preferences.settings["row_action"]
+        if self.key_var.get()!=default:self.key_var.set(default)
     def _sync_date_checkbox(self):
-        self.date_confirm_check.configure(state="normal" if self.auto_date_var.get() and not self.engine.active else "disabled")
+        self.date_confirm_check.configure(state="disabled" if self.engine.active else "normal")
     def _toggle_date_suggestion(self):
         if self.engine.active:return
-        self._sync_date_checkbox()
         self._reset_row_action()
         self._update_lines()
     def _manual_row_action(self,_=None):
-        self._cancel_date_prompt()
         self.row_action_manual=True
+        self.preferences.set_settings({"row_action":self.key_var.get()})
     def _paste_new_batch(self,_=None):
-        # A paste replacing the entire editor is a fresh input batch.
         selected=self.editor.tag_ranges("sel")
         if selected and self.editor.compare(selected[0],"==","1.0") and self.editor.compare(selected[-1],">=","end-1c"):
             self._reset_row_action()
             self.start_var.set("1");self.end_var.set("0")
-    def _ask_date_action(self):
-        # Use an in-window modal, not an independently positioned OS window.
-        # Relative placement keeps it centered when the main window moves,
-        # resizes, is maximized, or travels between monitors.
-        previous=self.root.focus_displayof()
-        if previous is None or self.closing:return False
-        panel=ttk.Frame(self.root,padding=16,borderwidth=2,relief="ridge")
+    def _should_confirm_start(self,target):
+        return target is not None and self.date_confirm_var.get()
+    def _cancel_date_prompt(self):
+        self.start_confirmation.clear()
+        panel=self.date_prompt_panel
+        self.date_prompt_panel=None
+        if panel is not None and panel.winfo_exists():panel.destroy()
+        if hasattr(self,"stop_btn"):
+            self.stop_btn.configure(state="normal" if self.engine.active else "disabled")
+    def _confirmation_snapshot(self,target):
+        if self.closing or self.modal_busy or self.input_needs_review or not self.date_confirm_var.get() or not self._can_inject():
+            return None
+        if self.keyboard.foreground()!=target or not self.keyboard.is_target(target):return None
+        focus=self.keyboard.focus_identity(target)
+        pointer=self.keyboard.cursor_position()
+        if not focus or not focus[1] or pointer is None:return None
+        try:cfg=self._config();cfg.validate()
+        except (ValueError,RuntimeError):return None
+        text=self.text_value()
+        return (target,focus,pointer,cfg,text) if text else None
+    def _show_row_hint(self,target,snapshot):
+        panel=tk.Toplevel(self.root,name="row_action_hint")
+        panel.withdraw();panel.overrideredirect(True)
         self.date_prompt_panel=panel
-        answer=False
-        def choose(double):
-            nonlocal answer
-            answer=double
-            panel.destroy()
-        header=ttk.Frame(panel);header.pack(fill="x",pady=(0,6))
-        ttk.Label(header,text="Date rows detected",style="Section.TLabel").pack(side="left")
-        close=ttk.Button(header,text="×",width=3,command=lambda:choose(False),takefocus=False)
-        close.pack(side="right",padx=(12,0))
-        ttk.Label(panel,text="All non-empty rows are valid dates.\nChoose the row action.",justify="left").pack(anchor="w",pady=(0,12))
-        buttons=ttk.Frame(panel);buttons.pack(fill="x")
-        single=ttk.Button(buttons,text="Single Enter",command=lambda:choose(False))
-        single.pack(side="left",fill="x",expand=True,padx=(0,6))
-        double=ttk.Button(buttons,text="Double Enter",command=lambda:choose(True))
-        double.pack(side="left",fill="x",expand=True)
-        def key_choice(value):
-            choose(value)
-            return "break"
-        def focus_other(widget):
-            widget.focus_set()
-            return "break"
-        # Keep keyboard focus inside the modal. Escape is always Single Enter.
-        for widget in (panel,close,single,double):
-            widget.bind("<Escape>",lambda e:key_choice(False))
-        for widget,other,value in ((single,double,False),(double,single,True),(close,single,False)):
-            widget.bind("<Tab>",lambda e,w=other:focus_other(w))
-            widget.bind("<Shift-Tab>",lambda e,w=other:focus_other(w))
-            widget.bind("<ISO_Left_Tab>",lambda e,w=other:focus_other(w))
-            widget.bind("<Return>",lambda e,v=value:key_choice(v))
+        content=ttk.Frame(panel,padding=(14,8),relief="ridge",borderwidth=2)
+        content.pack(fill="both",expand=True)
+        key=snapshot[3].key
+        label="Single Enter" if key=="Enter" else key
+        if key=="Custom":label=" → ".join(snapshot[3].row_sequence)
+        ttk.Label(content,text=tr(self,label),style="Section.TLabel",wraplength=320).pack(anchor="center")
+        ttk.Label(content,text=tr(self,"Press {key} again to start").format(key=self.preferences.hotkeys[0]),style="Subtitle.TLabel").pack(anchor="center",pady=(3,0))
+        ttk.Label(content,text=tr(self,"Move mouse to cancel confirmation"),style="Subtitle.TLabel").pack(anchor="center")
         try:
-            translate_tree(self,panel)
-            panel.place(relx=.5,rely=.5,anchor="center")
-            panel.lift()
-            panel.update_idletasks()
-            panel.grab_set()
-            single.focus_set()
-            self.root.wait_window(panel)
-        except tk.TclError:
-            if not self.closing:raise
-        finally:
-            self.date_prompt_panel=None
-            if not self.closing:
-                if panel.winfo_exists():
-                    panel.grab_release()
-                    panel.destroy()
-                # Do not force focus to this application if the user switched away.
-                if previous.winfo_exists() and self.root.focus_displayof() is not None:
-                    previous.focus_set()
-        return answer
-    def _suggest_date_action(self):
-        self.date_prompt_after=None
-        if self.engine.active or self.modal_busy or self.row_action_manual or self.date_prompted or not self.auto_date_var.get() or not self.date_confirm_var.get():return
-        if not date_only_rows(self.text_value()):return
-        self.date_prompted=True
-        self.modal_busy=True
-        try:
-            self.date_accepted=self._ask_date_action()
-            if self.closing:return
-            self.key_var.set("Double Enter" if self.date_accepted else "Enter")
-        finally:self.modal_busy=False
+            self.keyboard.show_mouse_popup(panel)
+            if self._confirmation_snapshot(target)!=snapshot:
+                self._cancel_date_prompt();return False
+            self.stop_btn.configure(state="normal")
+            return True
+        except (RuntimeError,tk.TclError):
+            self._cancel_date_prompt()
+            return False
     def _update_lines(self):
         value=self.text_value()
         row_count=len(value.split("\n")) if value else 0
         self.raw_total=row_count
         self.line_var.set(tr(self,f"{row_count} rows • Data remains unchanged unless you enable a cleanup option"))
         self._schedule_gutter()
-        self._cancel_date_prompt()
         if self.closing:return
         if not value:
             self._reset_row_action()
-        elif self.auto_date_var.get() and not self.row_action_manual and not self.engine.active:
-            dates=date_only_rows(value)
-            if not self.date_confirm_var.get():
-                self.key_var.set("Double Enter" if dates else "Enter")
-            elif self.date_prompted:
-                self.key_var.set("Double Enter" if dates and self.date_accepted else "Enter")
-            elif dates:
-                # Debounce typing/pasting so partial edits do not interrupt entry.
-                self.date_prompt_after=self.root.after(400,self._suggest_date_action)
+        elif not self.row_action_manual and not self.engine.active:
+            self.key_var.set(("Double Enter" if date_only_rows(value) else "Enter") if self.auto_date_var.get() else self.preferences.settings["row_action"])
     def copy_selection(self):
         if self.selected_text:
             self.root.clipboard_clear(); self.root.clipboard_append(self.selected_text)
@@ -1139,27 +1093,57 @@ class Application:
     def _can_inject(self):
         return sys.platform=="win32" and self.hotkeys.stop_ready
     def _start(self,target=None):
-        self._cancel_date_prompt()
+        if self.modal_busy:return
         if self.input_needs_review:
+            self._cancel_date_prompt()
             self.engine.message="Previous document input retained; select new text, edit it or explicitly confirm Review first"
-            self._refresh_status()
-            return
+            self._refresh_status();return
         if not self._can_inject():
-            self.engine.message="Windows keyboard input or emergency stop hotkey unavailable"
-            return
-        try: self.engine.start(self.text_value(),self._config(),time.monotonic(),target)
+            self._cancel_date_prompt()
+            self.engine.message="Windows keyboard input or emergency stop hotkey unavailable";return
+        text=self.text_value()
+        if not text:
+            self._cancel_date_prompt()
+            self.engine.message="Enter or extract some text first";self._refresh_status();return
+        try:
+            cfg=self._config();cfg.validate()
         except (ValueError,RuntimeError) as exc:
-            self.engine.message=str(exc)
+            self._cancel_date_prompt();self.engine.message=str(exc);self._refresh_status();return
+        expected_focus=None
+        if self._should_confirm_start(target):
+            snapshot=self._confirmation_snapshot(target)
+            if snapshot is None:
+                self._cancel_date_prompt()
+                self.engine.message="Target focus changed; press F8 again";self._refresh_status();return
+            if not self.start_confirmation.press(snapshot):
+                if self.date_prompt_panel is not None:
+                    self.date_prompt_panel.destroy();self.date_prompt_panel=None
+                if self._show_row_hint(target,snapshot):
+                    self.engine.message="Press start hotkey again to confirm"
+                else:self.engine.message="Target focus changed; press F8 again"
+                self._refresh_status();return
+            self._cancel_date_prompt()
+            if self._confirmation_snapshot(target)!=snapshot:
+                self.engine.message="Target focus changed; press F8 again";self._refresh_status();return
+            expected_focus=snapshot[1]
+        else:
+            self._cancel_date_prompt()
+            if target is not None:
+                focus=self.keyboard.focus_identity(target)
+                if focus and focus[1]:expected_focus=focus
+        try:self.engine.start(text,cfg,time.monotonic(),target,expected_focus=expected_focus)
+        except (ValueError,RuntimeError) as exc:self.engine.message=str(exc)
         self._refresh_status()
     def start_button(self):
         if self.engine.active:
             self.engine.message=f"For the next manual row, focus target and press {self.preferences.hotkeys[0]}"
             return
         self._start()
-    def stop_button(self): self.engine.stop(time.monotonic())
+    def stop_button(self):
+        self._cancel_date_prompt();self.engine.stop(time.monotonic())
     def _handle_hotkey(self,key,foreground):
         now=time.monotonic()
-        if key==10: self.engine.stop(now)
+        if key==10: self.stop_button()
         elif self.modal_busy:return
         elif key==8:
             if self.engine.active:
@@ -1168,13 +1152,18 @@ class Application:
                 if foreground==self.keyboard.foreground(): self._start(foreground)
             else: self.engine.message="Focus the target first, or click Start and switch during countdown"
     def _poll(self):
+        # Reset pending first press as soon as cursor, focus, settings, or text change.
+        pending=self.start_confirmation.pending
+        if pending is not None and not self.start_confirmation.valid(self._confirmation_snapshot(pending[0])):
+            self._cancel_date_prompt()
+            self.engine.message="Confirmation reset; press start hotkey again"
         # Prioritize stops if multiple hotkeys accumulated between UI ticks.
         events=[]
         try:
             while True: events.append(self.queue.get_nowait())
         except Empty: pass
         if any(key==10 for key,_ in events):
-            self.engine.stop(time.monotonic())
+            self.stop_button()
         else:
             for key,window in events: self._handle_hotkey(key,window)
         if self.engine.active and not self._can_inject():
@@ -1205,7 +1194,20 @@ class Application:
             self.clear_btn.configure(state="disabled" if active else "normal")
             self.open_btn.configure(state="disabled" if active else "normal")
             self.start_btn.configure(state="disabled" if active or not self._can_inject() else "normal")
-            self.stop_btn.configure(state="normal" if active else "disabled")
+            self.stop_btn.configure(state="normal" if active or self.start_confirmation.pending is not None else "disabled")
+    def _save_local_settings(self):
+        values={"mode":self.mode_var.get(),"last_key":self.last_var.get(),
+            "ignore_blank":self.blank_var.get(),"trim":self.trim_var.get(),
+            "auto_date":self.auto_date_var.get(),"double_start":self.date_confirm_var.get(),
+            "append":self.append_var.get(),"zoom":self.zoom}
+        # Do not persist input text, source filename, selection or row range.
+        for key,var in (("char_ms",self.char_var),("line_ms",self.delay_var),
+            ("action_ms",self.action_var),("pre_ms",self.pre_var),("countdown",self.count_var)):
+            try:values[key]=int(var.get())
+            except (ValueError,tk.TclError):pass
+        if self.row_action_manual:values["row_action"]=self.key_var.get()
+        self.preferences.set_settings(values)
+        self.preferences.save()
     def close(self):
         self.closing=True
         self._cancel_gutter()
@@ -1215,6 +1217,9 @@ class Application:
             try:self.root.after_cancel(self.after_id)
             except tk.TclError:pass
         self.hotkeys.close()
+        try:self._save_local_settings()
+        except (OSError,ValueError,tk.TclError) as exc:
+            messagebox.showwarning(APP_TITLE,tr(self,"Could not save local settings: ")+str(exc),parent=self.root)
         if self.doc: self.doc.close()
         self.root.destroy()
 

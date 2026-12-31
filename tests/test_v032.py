@@ -5,6 +5,7 @@ import tkinter as tk
 from unittest.mock import patch
 import workbench
 from app import Application, create_root
+from tests import fresh_app
 
 
 class NumberRowsTests(unittest.TestCase):
@@ -43,7 +44,7 @@ class NumberRowsGuiTests(unittest.TestCase):
             self.skipTest(f"No usable desktop/display: {exc}")
         app = None
         try:
-            app = Application(root)
+            app = fresh_app(root)
             app.language = "en"
             app._apply_language()
             root.geometry("900x600")

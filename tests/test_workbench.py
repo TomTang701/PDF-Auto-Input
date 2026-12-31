@@ -49,3 +49,33 @@ class WorkbenchTests(unittest.TestCase):
             self.assertNotIn("text",path.read_text())
             path.write_text("{bad json")
             self.assertEqual(Preferences(path).hotkeys,("F8","F10"))
+
+    def test_v040_settings_persist_and_ignore_sensitive_unrecognized_fields(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"prefs.json"
+            p=Preferences(path)
+            self.assertTrue(p.settings["double_start"])
+            self.assertTrue(p.settings["auto_date"])
+            p.set_settings({"double_start":False,"auto_date":False,"mode":"Manual","char_ms":55,"line_ms":500,"countdown":3,"row_action":"Tab","zoom":125,"ignore_blank":True,"text":"PRIVATE","pdf_path":"PRIVATE"})
+            p.save()
+            self.assertNotIn("PRIVATE",path.read_text())
+            q=Preferences(path)
+            self.assertEqual(q.settings["double_start"],False)
+            self.assertEqual(q.settings["auto_date"],False)
+            self.assertEqual(q.settings["mode"],"Manual")
+            self.assertEqual(q.settings["row_action"],"Tab")
+            self.assertEqual(q.settings["countdown"],3)
+            self.assertEqual(q.settings["zoom"],125)
+            self.assertTrue(q.settings["ignore_blank"])
+            q.set_settings({"char_ms":-1,"double_start":"false","countdown":99,"mode":"bad"})
+            self.assertEqual(q.settings["char_ms"],55)
+            self.assertFalse(q.settings["double_start"])
+            self.assertEqual(q.settings["countdown"],3)
+            self.assertEqual(q.settings["mode"],"Manual")
+            path.write_text(json.dumps({"language":"zh","settings":{"double_start":"bad","char_ms":99999,"auto_date":False}}))
+            r=Preferences(path)
+            self.assertEqual(r.language,"zh")
+            self.assertTrue(r.settings["double_start"])
+            self.assertFalse(r.settings["auto_date"])
+            self.assertEqual(r.settings["char_ms"],30)

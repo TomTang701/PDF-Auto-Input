@@ -1,144 +1,104 @@
-"""Regression coverage for the automatic date-column row action suggestion."""
+"""Headless checks for independently controlled date detection and start confirmation."""
 import unittest
 from types import SimpleNamespace
+from unittest.mock import Mock
 import tkinter as tk
 from app import Application
+from input_engine import StartConfirmation
+from win_input import popup_position
 
 class DateActionTests(unittest.TestCase):
     def setUp(self):
-        # Tcl variables work without a desktop. Exercise the actual app update path.
         self.root=tk.Tcl()
         self.text=""
-        self.asked=[]
-        self.answer=True
         self.app=SimpleNamespace(
             text_value=lambda:self.text, key_var=tk.StringVar(self.root,value="Enter"),
             line_var=tk.StringVar(self.root), _schedule_gutter=lambda:None,
             engine=SimpleNamespace(active=False), modal_busy=False, closing=False,
-            row_action_manual=False, date_prompted=False, date_accepted=False, date_prompt_after=None,
-            preset_var=tk.StringVar(self.root,value="Choose preset…"),
-            root=self.root, raw_total=0, auto_date_var=tk.BooleanVar(self.root,value=True), date_confirm_var=tk.BooleanVar(self.root,value=True))
-        self.app._suggest_date_action=lambda: Application._suggest_date_action(self.app)
-        self.app._cancel_date_prompt=lambda: Application._cancel_date_prompt(self.app)
-        self.app._ask_date_action=lambda: (self.asked.append(self.text) or self.answer)
+            row_action_manual=False, root=self.root, raw_total=0,
+            auto_date_var=tk.BooleanVar(self.root,value=True),
+            date_confirm_var=tk.BooleanVar(self.root,value=True),
+            preferences=SimpleNamespace(settings={"row_action":"Enter"},set_settings=Mock()))
         self.app._reset_row_action=lambda: Application._reset_row_action(self.app)
         self.app._update_lines=lambda: Application._update_lines(self.app)
-        self.app._sync_date_checkbox=lambda: None
+        self.app._sync_date_checkbox=Mock()
     def update(self,text):
         self.text=text
         Application._update_lines(self.app)
-        self.root.eval("after 550")
-        self.root.update()
-    def test_dates_yes_selects_double_enter_and_never_reprompts_on_same_batch(self):
-        self.update("12/26/2026\n2026-12-27\n\n12/28/26")
-        self.assertEqual(self.app.key_var.get(),"Double Enter")
-        self.assertEqual(len(self.asked),1)
-        self.update("12/26/2026\n2026-12-27\n12/28/26")
-        self.assertEqual(len(self.asked),1)
-    def test_no_stays_enter_and_never_reprompts_for_edits(self):
-        self.answer=False
-        self.update("12/26/2026\n12/27/2026")
+    def test_auto_dates_independent_of_confirmation(self):
+        for enabled in (True,False):
+            self.app.date_confirm_var.set(enabled)
+            self.update("12/26/2026\n2026-12-27")
+            self.assertEqual(self.app.key_var.get(),"Double Enter")
+            self.update("$123.45")
+            self.assertEqual(self.app.key_var.get(),"Enter")
+    def test_disabled_auto_keeps_single_even_if_confirmation_enabled(self):
+        self.app.auto_date_var.set(False)
+        Application._toggle_date_suggestion(self.app)
+        self.update("2026-12-26")
         self.assertEqual(self.app.key_var.get(),"Enter")
-        self.update("12/26/2026\n12/28/2026")
+        self.assertTrue(self.app.date_confirm_var.get())
+    def test_manual_actions_preserved(self):
+        self.app.key_var.set("Tab")
+        Application._manual_row_action(self.app)
+        self.update("2026-12-26")
+        self.assertEqual(self.app.key_var.get(),"Tab")
+    def test_clear_resets_action(self):
+        self.update("2026-12-26")
+        self.update("")
         self.assertEqual(self.app.key_var.get(),"Enter")
-        self.assertEqual(len(self.asked),1)
-    def test_mixed_invalid_amounts_and_empty_never_prompt(self):
+    def test_mixed_invalid_amounts_and_empty(self):
         for value in ("","\n ","$1,234.56\n12.34","12/26/2026\n42","2026-02-29","Date\n2026-12-26","2026-13-01","12/31/2026 extra","12/26/2026\nnot a date"):
             with self.subTest(value=value):
                 self.update(value)
                 self.assertEqual(self.app.key_var.get(),"Enter")
-        self.assertEqual(self.asked,[])
-    def test_manual_selection_survives_later_edits(self):
-        self.update("2026-12-26")
-        self.app.key_var.set("Tab")
-        Application._manual_row_action(self.app)
-        self.update("2026-12-27")
-        self.assertEqual(self.app.key_var.get(),"Tab")
-        self.assertEqual(len(self.asked),1)
-    def test_clear_then_new_batch_can_prompt_again(self):
-        self.update("2026-12-26")
-        self.update("")
-        self.assertEqual(self.app.key_var.get(),"Enter")
-        self.answer=False
-        self.update("2026-12-27")
-        self.assertEqual(self.app.key_var.get(),"Enter")
-        self.assertEqual(len(self.asked),2)
     def test_calendar_formats(self):
         from workbench import date_only_rows
         for raw in ("2024-02-29","12/26/2026","12/26/26","26/12/2026","2026/12/26","26.12.2026","Dec 26, 2026","26 December 2026","2026年12月26日","12/26"):
-            with self.subTest(raw=raw):self.assertTrue(date_only_rows(raw))
+            self.assertTrue(date_only_rows(raw),raw)
         for raw in ("2025-02-29","02/30/2026","00/12/2026","1,234.56","2026/12-26","123456","12/35","12/26/2026 10:00","\n"):
-            with self.subTest(raw=raw):self.assertFalse(date_only_rows(raw))
-    def test_unchecked_disables_popup_and_keeps_default_single(self):
-        self.app.auto_date_var.set(False)
-        Application._toggle_date_suggestion(self.app)
-        self.update("2026-12-26\n2026-12-27")
-        self.assertEqual(self.app.key_var.get(),"Enter")
-        self.assertEqual(self.asked,[])
+            self.assertFalse(date_only_rows(raw),raw)
+    def test_popup_position_clamps_to_monitor_including_negative_coords(self):
+        self.assertEqual(popup_position((100,100),(300,150),(0,0,1920,1080)),(108,108))
+        self.assertEqual(popup_position((1910,1070),(300,150),(0,0,1920,1080)),(1610,920))
+        self.assertEqual(popup_position((-10,100),(300,150),(-1920,0,0,1080)),(-310,108))
+    def test_start_prompt_for_all_actions_only_with_hotkey(self):
+        self.app.date_confirm_var.set(True)
+        self.assertTrue(Application._should_confirm_start(self.app,123))
+        self.assertFalse(Application._should_confirm_start(self.app,None))
         self.app.key_var.set("Tab")
-        Application._manual_row_action(self.app)
-        self.update("2026-12-28")
-        self.assertEqual(self.app.key_var.get(),"Tab")
-    def test_automatic_without_confirmation_switches_to_double_and_back(self):
+        self.assertTrue(Application._should_confirm_start(self.app,123))
+        self.app.key_var.set("Double Enter")
         self.app.date_confirm_var.set(False)
-        self.update("2026-12-26\n2026-12-27")
-        self.assertEqual(self.app.key_var.get(),"Double Enter")
-        self.assertEqual(self.asked,[])
-        self.update("12/26/2026\n1.23")
-        self.assertEqual(self.app.key_var.get(),"Enter")
-        self.assertEqual(self.asked,[])
-    def test_first_checkbox_overrides_second(self):
-        self.app.date_confirm_var.set(False)
-        self.app.auto_date_var.set(False)
-        self.update("2026-12-26")
-        self.assertEqual(self.app.key_var.get(),"Enter")
-        self.assertEqual(self.asked,[])
-    def test_disable_cancels_pending_prompt_and_resets_single(self):
-        self.text="2026-12-26"
-        Application._update_lines(self.app)
-        self.app.auto_date_var.set(False)
-        Application._toggle_date_suggestion(self.app)
-        self.root.eval("after 550")
-        self.root.update()
-        self.assertEqual(self.asked,[])
-        self.assertEqual(self.app.key_var.get(),"Enter")
-    def test_accepted_then_mixed_reverts_single_without_another_popup(self):
-        self.update("2026-12-26")
-        self.update("2026-12-26\n123.45")
-        self.assertEqual(self.app.key_var.get(),"Enter")
-        self.assertEqual(len(self.asked),1)
-    def test_no_prompt_if_running_or_manual_choice(self):
-        self.app.engine.active=True
-        self.update("2026-12-26")
-        self.assertEqual(self.asked,[])
-        self.app.engine.active=False
-        self.app.key_var.set("Down")
-        Application._manual_row_action(self.app)
-        self.update("2026-12-27")
-        self.assertEqual(self.asked,[])
-        self.assertEqual(self.app.key_var.get(),"Down")
+        self.assertFalse(Application._should_confirm_start(self.app,123))
 
-class CenteredDatePromptTests(unittest.TestCase):
-    def test_prompt_is_centered_inside_parent_not_separate_window(self):
-        from unittest.mock import MagicMock, patch
-        root=MagicMock()
-        root.winfo_rootx.return_value=-900
-        root.winfo_rooty.return_value=50
-        root.winfo_width.return_value=1280
-        root.winfo_height.return_value=900
-        stub=SimpleNamespace(root=root,closing=False,date_prompt_panel=None)
-        with patch("app.tk.Toplevel") as toplevel, patch("app.ttk.Frame") as frame, patch("app.ttk.Label"), patch("app.ttk.Button"):
-            # Separate child frames from the panel so only the panel can be placed.
-            panel=MagicMock();frame.side_effect=[panel,MagicMock(),MagicMock()]
-            toplevel.return_value.winfo_reqwidth.return_value=300
-            toplevel.return_value.winfo_reqheight.return_value=120
-            Application._ask_date_action(stub)
-            toplevel.assert_not_called()
-            panel.place.assert_called_once_with(relx=.5,rely=.5,anchor="center")
-            panel.lift.assert_called_once()
-            panel.grab_set.assert_called_once()
-            root.wait_window.assert_called_once_with(panel)
-            self.assertIsNone(stub.date_prompt_panel)
+class StartConfirmationTests(unittest.TestCase):
+    def test_two_presses_and_consumption(self):
+        gate=StartConfirmation()
+        snapshot=("window","focus",(100,100),"Enter","data")
+        self.assertFalse(gate.press(snapshot))
+        self.assertTrue(gate.press(snapshot))
+        self.assertIsNone(gate.pending)
+        self.assertFalse(gate.press(snapshot))
+    def test_mouse_move_even_if_returning_resets(self):
+        gate=StartConfirmation()
+        original=("window","focus",(100,100),"Enter","data")
+        moved=("window","focus",(101,100),"Enter","data")
+        gate.press(original)
+        self.assertFalse(gate.valid(moved))
+        self.assertFalse(gate.press(original))
+        self.assertTrue(gate.press(original))
+    def test_data_or_mode_or_focus_change_rearms_instead_of_starting(self):
+        for replacement in (("window","other",(100,100),"Enter","data"),("window","focus",(100,100),"Double Enter","data"),("window","focus",(100,100),"Enter","new")):
+            gate=StartConfirmation()
+            gate.press(("window","focus",(100,100),"Enter","data"))
+            self.assertFalse(gate.press(replacement))
+            self.assertTrue(gate.press(replacement))
+    def test_cancel_clears_confirmation(self):
+        gate=StartConfirmation();gate.press("snapshot");gate.clear()
+        self.assertFalse(gate.press("snapshot"))
+        self.assertFalse(gate.valid(None))
+        self.assertIsNone(gate.pending)
 
 class GutterLifecycleTests(unittest.TestCase):
     def test_scheduled_gutter_redraw_is_cancelled_on_close(self):

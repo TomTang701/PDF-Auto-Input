@@ -84,6 +84,16 @@ ZH={
 "Keyboard injection is Windows-only":"仅 Windows 支持键盘模拟","Global hotkeys are Windows-only":"仅 Windows 支持全局快捷键",
 }
 ZH.update({
+"Confirm start with two hotkey presses":"双 F8 确认启动",
+"Press {key} again to start":"再次按 {key} 开始",
+"Move mouse to cancel confirmation":"移动鼠标取消确认",
+"Press start hotkey again to confirm":"再次按启动快捷键确认",
+"Confirmation reset; press start hotkey again":"确认已重置，请再次按启动快捷键。",
+
+"Choose row action":"请选择换行方式","All non-empty rows are valid dates.":"所有非空行均为有效日期。",
+"Select how each input row ends.":"请选择每行结束后的回车方式。",
+"Target focus changed; press F8 again":"目标焦点已变化，请重新按 F8。",
+"Cannot show start prompt; press F8 again":"无法显示启动提示，请重新按 F8。",
 "Generate numbers…":"生成数字…","Generate numbers":"生成数字",
 "Starting value":"起始数值","Increment":"每次递增数","Number of rows":"行数",
 "Generate and replace":"生成并替换",

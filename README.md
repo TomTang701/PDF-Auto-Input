@@ -4,7 +4,7 @@
 
 Designed for repetitive financial and spreadsheet data entry, without sending documents to the cloud or relying on clipboard injection. It extracts the existing PDF text layer; it does not use OCR.
 
-![PDF Auto Input v0.3.2 main window with synthetic PDF and extracted amounts](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.3.2/PDF_Auto_Input_preview.png)
+![PDF Auto Input v0.4.0 main window with synthetic PDF and extracted amounts](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.4.0/PDF_Auto_Input_preview.png)
 
 *Actual Windows GUI; synthetic example data only.*
 
@@ -26,12 +26,20 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 1. Download the folder-portable ZIP from Releases and **extract the entire archive**.
 2. Double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Keep its bundled `python/` and `app/` folders adjacent.
 3. Open `samples/synthetic_statement.pdf`. Drag a rectangle around a column and review the extracted data.
-4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. Press F8 again after a completed run; no restart dialog.
+4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. With confirmation enabled (default), press F8 twice for each new run. The first press only shows the current action; the second starts the countdown. Manual next-row entry during a run remains one press.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
 
-By default the row action is Enter. When every non-empty input row is a valid calendar date, the two default-checked options **Auto Double Enter for date rows** and **Confirm before switching (date popup)** offer a concise, one-time choice of **Double Enter** or **Single Enter**. Closing the dialog keeps Single Enter. Uncheck only confirmation to select Double Enter automatically without a popup. Uncheck automatic detection to disable confirmation (grayed out) and use Enter as the default; manually selected row actions remain available. A fresh replacement selection or Clear starts a new batch; edits and repeated F8 runs do not re-open a decided prompt. Blank rows are not removed.
+By default, both **Auto Double Enter for date rows** and **Confirm start with two hotkey presses** are enabled independently. Date-only input automatically selects Double Enter; mixed/non-date input defaults to Single Enter when automatic date detection is enabled. The first F8 shows the actual row action next to the pointer without activating or clicking the popup. Press F8 again without moving the mouse to confirm; pointer movement, detectable external focus change, text/settings change or F10 cancels confirmation. Disable the second checkbox for one-press startup. No F7 shortcut is reserved.
+
+Local preferences remember language, hotkeys, custom sequences, input mode, delays, zoom, automatic date detection, two-press confirmation, cleanup options and append setting. The explicitly selected row action is retained with auto-date disabled; date detection reclassifies new input when enabled. Source PDF paths, extracted text, row bounds and pending confirmation are never saved. Settings are validated and saved on close to the existing local preferences file. Windows may not expose an application's individual spreadsheet cell; verify the destination before input.
 
 Double Enter sends two distinct Enter events with a configurable key gap (default 200 ms); the configured row delay runs afterward. Set **Before row** if the destination needs more time to prepare a field. **Custom** supports 1–20 standard keyboard keys. Click Add, press one key, and it is appended immediately. Repeat only when you want to add another key; use Move up / Move down / Remove, then Save sequence. The focused editor does not monitor keys in the background. Modifier chords, system keys and the active Start/Stop hotkeys are rejected. NumPad digit/arrow keys check Num Lock. Save the sequence and inter-key delay for reuse. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
+
+## v0.4.0: confirm without losing focus
+
+- Two-press F8 confirmation (default on) with a non-interactive, mouse-positioned mode reminder.
+- Mouse movement, detectable focus change, text/settings change, or F10 clears the pending first press. No extra mouse click and no F7 binding.
+- Independent automatic date detection (default on), plus expanded local configuration persistence.
 
 ## v0.3.2: number generation
 
@@ -73,7 +81,7 @@ py -3.12-64 -m venv .venv-win
 
 ## Safety and review
 
-- F8 starts a new run after Stop or Completed from the configured Start row. There is no restart popup and no pause/resume hotkey.
+- After Stop or Completed, a new run starts from the configured Start row using the chosen one/two-press confirmation setting. There is no pause/resume hotkey.
 - Stopping or changing the target window ends the run. Check any partially entered row and set Start row before starting again. No automatic replay or continuation occurs.
 - Batch capture previews each page, lets you select valid pages, cancel without changing the editor, and Undo a committed batch. A different layout with the same page size still needs human review.
 - Amount review handles common negative currency formats, flags equal decimal values and repeats; it does not rewrite or remove data. Subtotals include recognized numeric entries only.

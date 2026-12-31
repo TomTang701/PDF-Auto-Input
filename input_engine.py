@@ -45,6 +45,22 @@ class Config:
         if not isinstance(self.start_line,int) or self.start_line<1: raise ValueError("Start row must be >= 1")
         if not isinstance(self.end_line,int) or self.end_line<0 or (self.end_line and self.end_line<self.start_line):raise ValueError("End row must be 0 (all) or at least Start row")
 
+class StartConfirmation:
+    """One pending acknowledgement; a different snapshot is never confirmed."""
+    def __init__(self): self.pending=None
+    def clear(self): self.pending=None
+    def valid(self,snapshot):
+        if snapshot is None or self.pending!=snapshot:
+            self.clear();return False
+        return True
+    def press(self,snapshot):
+        if snapshot is None:
+            self.clear();return False
+        if self.pending==snapshot:
+            self.clear();return True
+        self.pending=snapshot
+        return False
+
 class Controller:
     def __init__(self, keyboard):
         self.keyboard=keyboard
@@ -58,6 +74,7 @@ class Controller:
         self.config=Config()
         self.target=None
         self.target_identity=None
+        self.expected_initial_focus=None
         self.due=0.0
     @property
     def active(self): return self.state in ACTIVE
@@ -67,7 +84,7 @@ class Controller:
         return self.records[min(self.row_index,len(self.records)-1)][0]
     @property
     def progress(self): return self.row_index,len(self.records)
-    def start(self,text,config,now,target=None):
+    def start(self,text,config,now,target=None,expected_focus=None):
         if self.active: raise RuntimeError("An input run is already active")
         config.validate()
         if not text: raise ValueError("Enter or extract some text first")
@@ -84,6 +101,7 @@ class Controller:
         self.row_prepared=False
         self.target=target
         self.target_identity=self._identity(target) if target is not None else None
+        self.expected_initial_focus=expected_focus
         self.state="Countdown"
         self.message="Switch to target window"
         self.due=now+config.countdown
@@ -95,7 +113,12 @@ class Controller:
         self.target_identity=self._identity(hwnd)
     def _focus_ok(self):
         h=self.keyboard.foreground()
-        return self.keyboard.is_target(h) and (self.target is None or (h==self.target and self._identity(h)==self.target_identity))
+        if not (self.keyboard.is_target(h) and (self.target is None or (h==self.target and self._identity(h)==self.target_identity))):
+            return False
+        if self.expected_initial_focus is not None:
+            identify=getattr(self.keyboard,"focus_identity",None)
+            return identify is not None and identify(h)==self.expected_initial_focus
+        return True
     def next_manual(self,now):
         if self.state!="Waiting":return
         if not self._focus_ok():
@@ -139,6 +162,7 @@ class Controller:
             # One character or one line action per tick; never send an entire row in a loop.
             if self.char_index<len(line):
                 self.keyboard.send_char(line[self.char_index])
+                self.expected_initial_focus=None
                 self.char_index+=1
                 self.due=now+self.config.char_ms/1000
                 return
@@ -146,6 +170,7 @@ class Controller:
             actions=self.config.actions() if not final or self.config.last_key else ()
             if self.action_index<len(actions):
                 self.keyboard.send_key(actions[self.action_index])
+                self.expected_initial_focus=None
                 self.action_index+=1
                 if self.action_index<len(actions):
                     self.due=now+self.config.action_ms/1000
