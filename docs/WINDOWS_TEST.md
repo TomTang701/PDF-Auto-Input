@@ -102,3 +102,9 @@
 - Resize to 880×600, 1024×700, 1280×900; test English/Chinese, high-DPI Windows display and drag the divider. Row action, mode, Start, Stop and progress remain visible. Scroll settings independently; open/collapse Advanced without altering values.
 - Enable ignore blank or trim or disable last-row action and check footer indicators while Advanced is collapsed; review before typing. Close/reopen to verify split and disclosure preferences. Ensure source-located row has an amber outline; existing run marks and selection behavior unchanged.
 - Upgrade a disposable v0.7.0 standalone EXE through Updates → Check now. Check title v0.8.0 and retained preferences, then try a synthetic PDF. CI tested previous helper with new candidate; production machine acceptance remains local.
+
+## v0.8.1 theme and update acceptance
+
+- Switch all four visual themes on the same open synthetic PDF. Verify the editor, selection, source row, input settings and scroll positions remain intact. Close/reopen to verify persisted theme.
+- Confirm theme switching in both UI languages, compact window, and dark review/update dialogs. PDF graphics remain original.
+- On a disposable copy of the v0.8.0 standalone EXE, select Updates → Check now → Update now. Verify checksum, existing filename, title v0.8.1, retained settings and successful startup. Do not use production financial data.
