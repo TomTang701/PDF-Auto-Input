@@ -97,3 +97,8 @@
 - When a newer stable release is available, test Later, Skip, manual check overriding Skip, and explicit Update now. Save/copy any input first; restart should retain language, hotkeys, delays and setting values. No PDF paths/text are persisted.
 - Disconnect networking before checking; PDF extraction and input must continue normally. Try a read-only directory: no permission bypass or destructive replacement.
 - Verify executable path remains unchanged and application title reflects new version. Real Sage 50 workflows still require separate acceptance.
+
+## v0.8.0 layout acceptance
+- Resize to 880×600, 1024×700, 1280×900; test English/Chinese, high-DPI Windows display and drag the divider. Row action, mode, Start, Stop and progress remain visible. Scroll settings independently; open/collapse Advanced without altering values.
+- Enable ignore blank or trim or disable last-row action and check footer indicators while Advanced is collapsed; review before typing. Close/reopen to verify split and disclosure preferences. Ensure source-located row has an amber outline; existing run marks and selection behavior unchanged.
+- Upgrade a disposable v0.7.0 standalone EXE through Updates → Check now. Check title v0.8.0 and retained preferences, then try a synthetic PDF. CI tested previous helper with new candidate; production machine acceptance remains local.

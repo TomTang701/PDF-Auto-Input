@@ -1,5 +1,10 @@
 # PDF Auto Input — 测试报告
 
+## v0.8.0
+- Local Linux: 143 tests, 120 passed, 23 native/desktop skipped, zero failures; portable PE/bootstrap and source consistency passed.
+- [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52915697275): 143 tests, 141 passed and 2 portable-only skipped (local passed). GUI checks at 880×600, 1024×700, 1280×900, both languages and simulated larger Tk scaling. Verified fixed controls, independent settings scroll, advanced values surviving collapse, status summaries, split preference, source highlight and unchanged input text. Compact input row visibility regression tested; actual screenshots reviewed after two refinements.
+- Actual published v0.7.0 standalone helper (downloaded and verified against SHA-256) successfully replaced the isolated target with the v0.8.0 candidate; the new GUI acknowledged readiness. Native keyboard tests, full regression, single-EXE packaging and smoke launch passed. Eleven actual Windows screenshots from synthetic input; folder ZIP verified statically. Real Sage 50 acceptance remains user-side.
+
 ## v0.7.0
 - Local Linux: 138 tests, 117 passed, 21 skipped (desktop or native Windows required), zero failures. Includes verified reusable portable runtime PE/bootstrap and exact bundled source checks. Public stable-release API response verified against actual v0.6.0 asset metadata, including SHA-256.
 - [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52913214089): 138 tests, 136 passed, 2 portable-only skipped (passed locally); regression, actual GUI, native keyboard checks, EXE build and startup passed. Actual packaged onefile updater replaced an isolated target and the replacement GUI acknowledged readiness. Windows rollback test used an invalid executable; original file restored. Eight actual application screenshots; update dialog uses synthetic release metadata.

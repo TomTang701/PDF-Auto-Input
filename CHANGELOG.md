@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8.0 — 2026-12-30
+
+- Refine the local Tk workspace with consistent surface colors, type hierarchy, primary/stop buttons, responsive toolbars and persistent adjustable split.
+- Keep row action and mode fixed above independently scrollable timing/range settings; advanced delay and cleanup controls can be collapsed, preserving values.
+- Emphasize current action and source row in the editor gutter; preserve all existing input, extraction, shortcuts and updater behavior.
+
 ## v0.7.0 — 2026-12-30
 
 - Optional background stable GitHub Release check, with bilingual Update now / Later / Skip this version, a manual check, and persisted startup opt-out.
