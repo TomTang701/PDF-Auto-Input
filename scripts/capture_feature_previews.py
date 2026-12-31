@@ -154,15 +154,16 @@ def main():
             with patch("update_ui.standalone",return_value=True):
                 app.updates.open(check=False)
                 screenshot(app.updates.panel,"software-update.png")
-                app.updates.close()
+                app.updates.close();app.updates.release=None;app.updates.refresh()
             # Actual compact layout, advanced disclosure and Chinese translation.
             app.open_pdf(ROOT/'samples'/'synthetic_statement.pdf')
             app.set_zoom(50);app.selection_mode_var.set('Two-point smart')
             app._commit_smart((420/612,50/792,560/612,650/792))
             root.geometry('880x600+18+18');root.update()
             screenshot(root,'compact-window.png')
+            root.geometry(f'{width}x{height}+18+18');root.update()
             app.advanced_btn.invoke();root.update();screenshot(root,'advanced-settings.png')
-            app.advanced_btn.invoke();app.language_var.set('简体中文');app._change_language();root.update()
+            app.advanced_btn.invoke();root.geometry('880x600+18+18');root.update();app.language_var.set('简体中文');app._change_language();root.update()
             screenshot(root,'chinese-window.png')
             app.language_var.set('English');app._change_language()
             capture_prompt(app,root)

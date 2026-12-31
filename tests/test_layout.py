@@ -40,7 +40,7 @@ class LayoutLogicTests(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 p=Preferences(Path(tmp)/"prefs.json");app=Application(root,p);root.update()
-                app.replace_text("12.34\n-5.00")
+                sample="\n".join(["12.34","-5.00"]*6);app.replace_text(sample)
                 for width,height in ((880,600),(1024,700),(1280,900)):
                     for lang in ("English","简体中文"):
                         root.geometry(f"{width}x{height}+20+20");root.update()
@@ -52,7 +52,10 @@ class LayoutLogicTests(unittest.TestCase):
                         self.assertTrue(inside(app.stop_btn,app.footer))
                         self.assertFalse(app.advanced_frame.winfo_ismapped())
                         self.assertLessEqual(app.settings_options.winfo_width(),app.settings_canvas.winfo_width()+2)
-                        self.assertEqual(app.text_value(),"12.34\n-5.00")
+                        self.assertEqual(app.text_value(),sample)
+                        app.editor.yview_moveto(0);root.update()
+                        required=4 if height==600 else 6
+                        self.assertIsNotNone(app.editor.dlineinfo(f"{required}.0"),f"At least {required} input rows should be visible at {width}x{height} {lang}: {app.editor.winfo_geometry()}")
                 app.advanced_btn.invoke();root.update()
                 self.assertTrue(app.advanced_frame.winfo_ismapped())
                 app.action_var.set("450");app.blank_var.set(True);app.advanced_btn.invoke();root.update()
