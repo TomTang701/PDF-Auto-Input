@@ -2,6 +2,16 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from math import sqrt
+import sys
+if sys.platform=="win32":
+    import ctypes
+    _key_state=ctypes.WinDLL("user32").GetAsyncKeyState
+    _key_state.argtypes=[ctypes.c_int];_key_state.restype=ctypes.c_short
+else:_key_state=None
+
+def alt_physically_down(held=False):
+    # Ignore Tk modifier flags (NumLock/other modifiers can have overlapping masks).
+    return bool(_key_state(0x12)&0x8000) if _key_state is not None else bool(held)
 import tkinter as tk
 from tkinter import ttk
 from PIL import Image, ImageTk
@@ -33,22 +43,55 @@ class Loupe:
     """Canvas-only overlay. No independent window, focus, input or geometry changes."""
     def __init__(self,app):
         self.app=app;self.canvas=app.canvas;self.root=app.root
-        self.request=None;self.pending=None;self.photo=None;self.cached=None;self.key=None;self.held=False
+        self.request=None;self.pending=None;self.photo=None;self.cached=None;self.key=None;self.held=False;self.manual_timer=None;self.last_pointer=None
         self.canvas.bind("<Leave>",lambda _:self.hide(),add="+")
         self.root.bind("<KeyPress-Alt_L>",self.press,add="+");self.root.bind("<KeyPress-Alt_R>",self.press,add="+")
         self.root.bind("<KeyRelease-Alt_L>",self.release,add="+");self.root.bind("<KeyRelease-Alt_R>",self.release,add="+")
         self.root.bind("<FocusOut>",self.focus_out,add="+")
     def focus_out(self,_=None):
-        self.held=False;self.hide()
+        # FocusOut can also mean a child widget gained focus. Recheck after dispatch.
+        if not self.app.closing:
+            self.root.after_idle(self._check_focus)
+    def _check_focus(self):
+        if self.app.closing:return
+        focused=self.root.focus_get()
+        if focused is None or focused.winfo_toplevel()!=self.root:self.release()
+    def _manual_down(self):
+        return alt_physically_down(self.held)
+    def _pointer(self):
+        return (self.canvas.winfo_pointerx()-self.canvas.winfo_rootx(),
+                self.canvas.winfo_pointery()-self.canvas.winfo_rooty())
     def press(self,_=None):
         self.held=True
-        x=self.canvas.winfo_pointerx()-self.canvas.winfo_rootx()
-        y=self.canvas.winfo_pointery()-self.canvas.winfo_rooty()
-        self.move(x,y,True)
+        if not self._manual_down():return
+        x,y=self._pointer()
+        if 0<=x<self.canvas.winfo_width() and 0<=y<self.canvas.winfo_height():
+            self.move(x,y,True);self._track_manual()
+            return "break"
     def release(self,_=None):
-        self.held=False;self.hide()
+        was_active=self.held or self.manual_timer is not None
+        self.held=False;self.last_pointer=None
+        if self.manual_timer is not None:
+            try:self.root.after_cancel(self.manual_timer)
+            except tk.TclError:pass
+            self.manual_timer=None
+        self.hide()
+        if was_active:return "break"
+    def _track_manual(self):
+        if self.manual_timer is None:self.manual_timer=self.root.after(30,self._manual_tick)
+    def _manual_tick(self):
+        self.manual_timer=None
+        if self.app.closing or self.app.engine.active or self.app.modal_busy or not self._manual_down():
+            self.release();return
+        # Poll only while physical Alt is down; Tk may not deliver every Alt-motion event.
+        p=self._pointer()
+        if p!=self.last_pointer:
+            self.last_pointer=p;self.move(*p,True)
+        self._track_manual()
     def motion(self,event):
-        self.move(event.x,event.y,self.held or bool(getattr(event,"state",0)&(0x0008|0x20000)))
+        manual=self._manual_down()
+        if manual:self._track_manual()
+        self.move(event.x,event.y,manual)
     def move(self,x,y,manual=False):
         app=self.app;c=self.canvas
         if app.closing or app.engine.active or app.modal_busy or not app.view or app.preview_image is None:
@@ -69,6 +112,9 @@ class Loupe:
         if self.request is None:return
         x,y,point=self.request;app=self.app;c=self.canvas
         if app.closing or app.engine.active or app.modal_busy or not app.view:self.hide();return
+        gesture=app.drag_start is not None or app.smart_first is not None or app.smart_edit is not None
+        if not lens_visible(True,gesture,app.zoom,app.loupe_var.get(),self._manual_down()):
+            self.hide();return
         # 180×126 CSS-like Tk pixels; keep overlay inside preview and away from real pointer.
         size=(180,126)
         position=lens_position(x,y,c.winfo_width(),c.winfo_height(),*size)
@@ -102,7 +148,7 @@ class Loupe:
         self.pending=None;self.request=None;self.photo=None
         if self.canvas.winfo_exists():self.canvas.delete("loupe")
     def reset(self):
-        self.hide();self.cached=None;self.key=None
+        self.release();self.cached=None;self.key=None
 
 @dataclass(frozen=True)
 class Match:

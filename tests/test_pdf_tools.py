@@ -90,8 +90,14 @@ class PDFTools(unittest.TestCase):
                 app.select_end(SimpleNamespace(x=pos.x+25,y=pos.y+25,state=0));root.update()
                 self.assertFalse(app.canvas.find_withtag("loupe"))
                 app.set_zoom(150);app.loupe_var.set(False);app.canvas.xview_moveto(0);app.canvas.yview_moveto(0);root.update()
-                app.loupe.motion(SimpleNamespace(x=MARGIN+100,y=MARGIN+50,state=0x20000));app.loupe.render_now();root.update()
-                self.assertTrue(app.canvas.find_withtag("loupe"))
+                from unittest.mock import patch
+                with patch("pdf_tools.alt_physically_down",return_value=False):
+                    for mask in (0,0x8,0x20000,0x100,0x10):
+                        app.loupe.motion(SimpleNamespace(x=MARGIN+100,y=MARGIN+50,state=mask));app.loupe.render_now();root.update()
+                        self.assertFalse(app.canvas.find_withtag("loupe"))
+                with patch("pdf_tools.alt_physically_down",return_value=True), patch.object(app.loupe,"_pointer",return_value=(MARGIN+100,MARGIN+50)):
+                    app.loupe.motion(SimpleNamespace(x=MARGIN+100,y=MARGIN+50,state=0));app.loupe.render_now();root.update()
+                    self.assertTrue(app.canvas.find_withtag("loupe"))
                 app.loupe.release();root.update()
                 self.assertFalse(app.canvas.find_withtag("loupe"))
                 app.close();app=None

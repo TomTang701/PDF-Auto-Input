@@ -150,7 +150,7 @@ def main():
             with patch('app.simpledialog.askstring',return_value='1-2'):
                 modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready)
             from updater import Release
-            app.updates.release=Release("v0.9.1","<!-- pai:en -->\nExample update preview (synthetic release).\n• Improvements and fixes.\n<!-- pai:end -->\n<!-- pai:zh -->\n示例更新说明（模拟版本）。\n• 功能改进与修复。\n<!-- pai:end -->", "", 123, "0"*64)
+            app.updates.release=Release("v0.9.2","<!-- pai:en -->\nExample update preview (synthetic release).\n• Improvements and fixes.\n<!-- pai:end -->\n<!-- pai:zh -->\n示例更新说明（模拟版本）。\n• 功能改进与修复。\n<!-- pai:end -->", "", 123, "0"*64)
             with patch("update_ui.standalone",return_value=True):
                 app.updates.open(check=False)
                 screenshot(app.updates.panel,"software-update.png")

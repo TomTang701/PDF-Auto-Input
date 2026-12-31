@@ -63,7 +63,7 @@ def main():
                 app.theme_box.current(1);app._change_theme();root.update()
                 capture.screenshot(root,"appearance.png")
                 app.theme_box.current(0);app._change_theme();root.update()
-                app.updates.release=Release("v0.9.1",NOTES,"",123,"0"*64)
+                app.updates.release=Release("v0.9.2",NOTES,"",123,"0"*64)
                 with patch("update_ui.standalone",return_value=True):
                     app.updates.open(check=False)
                     text=app.updates.notes.get("1.0","end")
@@ -98,6 +98,10 @@ def main():
                 app.guide.show_chapter("selection");root.update()
                 capture.OUT=preview;capture.screenshot(app.guide.panel,f"guide-{lang}.png")
                 app.guide.close()
+                assert app.notice.show_once()
+                capture.screenshot(app.notice.panel,f"update-notice-{lang}.png")
+                app.notice.close()
+                assert app.notice.show_once() and app.notice.panel is None
             finally:
                 if app:app.close()
                 else:root.destroy()

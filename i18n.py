@@ -2,6 +2,7 @@
 import re
 
 ZH={
+"What's new":"版本更新内容","Update completed":"更新成功",
 "Find…":"搜索…","Find":"搜索","Auto loupe":"自动放大镜",
 "Open a PDF and enter a search term":"请打开 PDF 并输入关键词","Finish the current action before searching":"请先完成当前操作",
 "Search term must contain 1–256 characters":"搜索词须为 1–256 个字符",

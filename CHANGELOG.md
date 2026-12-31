@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.1 — 2026-12-30
+
+- Show a localized new-features notice once after verified standalone upgrade, never on normal launch or rollback.
+- Auto-loupe opt-out is strict; manual Alt mode follows physical cursor, independent of ambiguous Tk modifier masks.
+- Expanded release-gate tests for real Windows mouse/Alt, both selection modes, search and settings, and actual upgraded/relaunched EXE. Cache pip dependencies, skip docs-only PR builds and cancel superseded candidate runs.
+
 ## v0.9.0 — 2026-12-30
 
 - Non-interactive 3× selection loupe with low-zoom automatic trigger, optional setting and Alt manual preview; original coordinates remain authoritative.

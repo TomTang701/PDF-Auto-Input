@@ -251,7 +251,7 @@ def _valid_template_geometry(rect,page_size):
         raise ValueError("Invalid template geometry")
     return list(rect),list(page_size)
 
-LOCAL_SETTING_DEFAULTS={"auto_loupe":True,"theme":"default","split_percent":55,"advanced_open":False,"check_updates":True,"skip_version":"","double_start":True,"auto_date":True,"mode":"Automatic","row_action":"Enter",
+LOCAL_SETTING_DEFAULTS={"last_notice_version":"","auto_loupe":True,"theme":"default","split_percent":55,"advanced_open":False,"check_updates":True,"skip_version":"","double_start":True,"auto_date":True,"mode":"Automatic","row_action":"Enter",
     "char_ms":30,"line_ms":200,"action_ms":200,"pre_ms":0,"countdown":1,
     "last_key":True,"ignore_blank":False,"trim":False,"append":False,"zoom":100,"selection_mode":"Free rectangle"}
 LOCAL_SETTING_LIMITS={"split_percent":(35,65),"char_ms":(0,1000),"line_ms":(0,5000),"action_ms":(0,5000),"pre_ms":(0,5000),"countdown":(0,10)}
@@ -296,7 +296,7 @@ class Preferences:
             elif name in LOCAL_SETTING_LIMITS:
                 low,high=LOCAL_SETTING_LIMITS[name]
                 valid=type(value) is int and low<=value<=high
-            elif name=="skip_version":
+            elif name in ("skip_version","last_notice_version"):
                 from updater import version_tuple
                 valid=isinstance(value,str) and (value=="" or (value.startswith("v") and version_tuple(value) is not None))
             elif name=="zoom":

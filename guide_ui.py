@@ -51,9 +51,9 @@ CHAPTERS={
  "顶部可切换默认（浅色）、深色、Windows XP、Windows 7 主题。复古主题是模拟配色，并不代表支持旧版 Windows。切换仅改变程序外观，不改变 PDF 原文或提取数据。\n\n可拖动分栏比例，展开高级设置查看更多间隔和清理选项。语言、主题、比例与有效设置会记忆；PDF 路径和输入文字不会保存。"),
 "update":(
  "9. Software updates",
- "Updates… → Check now checks the official GitHub release. A verified newer release shows notes in your selected language when available. Updates are optional, and ordinary extraction works offline.\n\nFor standalone EXE, choose Update now and confirm. The downloaded file is verified; the old EXE is backed up until the replacement starts. Save any unsaved text first, because PDFs and input are cleared when the program restarts. Folder-portable and source builds use the release page.",
+ "Updates… → Check now checks the official GitHub release. A verified newer release shows notes in your selected language when available. Updates are optional, and ordinary extraction works offline.\n\nFor standalone EXE, choose Update now and confirm. The downloaded file is verified; the old EXE is backed up until the replacement starts. Save any unsaved text first, because PDFs and input are cleared when the program restarts. Folder-portable and source builds use the release page. A successful EXE update shows the new-features summary once at restart.",
  "9. 软件更新",
- "「更新… → 立即检查」查询官方 GitHub 发布版本。若有经过验证的新版本，优先使用当前语言显示更新说明。更新是可选项，正常提取功能可离线使用。\n\n单文件 EXE 选择「立即更新」并确认；下载后校验文件，原文件备份至新程序成功启动。请先保存待输入内容，重启后 PDF 与暂存录入内容会清除。文件夹便携版和源码版通过发布页手动更新。"),
+ "「更新… → 立即检查」查询官方 GitHub 发布版本。若有经过验证的新版本，优先使用当前语言显示更新说明。更新是可选项，正常提取功能可离线使用。\n\n单文件 EXE 选择「立即更新」并确认；下载后校验文件，原文件备份至新程序成功启动。请先保存待输入内容，重启后 PDF 与暂存录入内容会清除。文件夹便携版和源码版通过发布页手动更新。独立 EXE 成功更新并重启后首次显示新功能说明。"),
  "loupe":(
  "10. Selection magnifier",
  "Auto loupe shows a magnified view beside the pointer only during selection or handle adjustment at zoom 100% or less. Hold Alt to preview before the first click or at higher zoom. The red crosshair marks the real pointer position.\n\nRelease Alt, finish the selection, press Esc, or move outside the PDF to hide it. The original PDF coordinates and extracted data never change. Turn off Auto loupe to disable automatic display.",

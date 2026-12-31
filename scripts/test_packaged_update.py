@@ -25,6 +25,24 @@ def close_window(pid):
         return True
     user.EnumWindows(visit,0)
 
+def visible_windows(pid=None):
+    user=C.WinDLL("user32",use_last_error=True)
+    callback=C.WINFUNCTYPE(W.BOOL,W.HWND,W.LPARAM)
+    user.EnumWindows.argtypes=[callback,W.LPARAM];user.IsWindowVisible.argtypes=[W.HWND]
+    user.GetWindowThreadProcessId.argtypes=[W.HWND,C.POINTER(W.DWORD)]
+    user.GetWindowTextLengthW.argtypes=[W.HWND];user.GetWindowTextLengthW.restype=C.c_int
+    user.GetWindowTextW.argtypes=[W.HWND,W.LPWSTR,C.c_int]
+    found=[]
+    @callback
+    def visit(hwnd,_):
+        owner=W.DWORD();user.GetWindowThreadProcessId(hwnd,C.byref(owner))
+        if (pid is None or owner.value==pid) and user.IsWindowVisible(hwnd):
+            n=user.GetWindowTextLengthW(hwnd);buf=C.create_unicode_buffer(n+1)
+            if n:user.GetWindowTextW(hwnd,buf,n+1);found.append((owner.value,buf.value))
+        return True
+    user.EnumWindows(visit,0)
+    return found
+
 def main():
     exe=Path(sys.argv[1]).resolve()
     previous=Path(sys.argv[2]).resolve() if len(sys.argv)>2 else exe
@@ -60,6 +78,12 @@ def main():
             deadline=time.monotonic()+15
             while stage.exists() and time.monotonic()<deadline:time.sleep(.1)
             assert not stage.exists(),"Staged updater directory was not cleaned"
+            deadline=time.monotonic()+12
+            while time.monotonic()<deadline:
+                if any("版本更新内容" in title and "v0.9.1" in title for _,title in visible_windows(pid)):break
+                time.sleep(.1)
+            else:raise AssertionError(("Localized post-update notice missing",visible_windows(pid)))
+            print("Verified actual Chinese new-features popup after successful replacement",flush=True)
             close_window(pid)
             # Wait for new GUI and bootloader file handles to release.
             deadline=time.monotonic()+15
@@ -72,7 +96,26 @@ def main():
             assert saved["hotkeys"]==prior["hotkeys"],saved
             assert all(saved["settings"][k]==v for k,v in prior["settings"].items()),saved
             assert saved["settings"]["theme"]=="dark",saved
-            print("Verified v0.8.2 settings and dark theme retained, and temporary staging cleaned",flush=True)
+            assert saved["settings"]["last_notice_version"]=="v0.9.1",saved
+            print("Verified v0.9.0 settings, dark theme, notice marker, and staging cleanup",flush=True)
+            # Normal relaunch must not show the post-update notice again.
+            shutil.copy2(exe,target)
+            again=subprocess.Popen([str(target)],env=env)
+            again_pid=None
+            try:
+                deadline=time.monotonic()+30
+                while time.monotonic()<deadline:
+                    found=[owner for owner,title in visible_windows() if title=="PDF Auto Input v0.9.1"]
+                    if found:again_pid=found[0];break
+                    time.sleep(.1)
+                assert again_pid,"Normal relaunch GUI missing"
+                time.sleep(2)
+                assert not any("版本更新内容" in title for _,title in visible_windows(again_pid)),visible_windows(again_pid)
+                print("Verified normal relaunch does not repeat update notice",flush=True)
+            finally:
+                if again_pid:close_window(again_pid)
+                try:again.wait(timeout=15)
+                except subprocess.TimeoutExpired:again.kill();again.wait()
         finally:
             if helper.poll() is None:helper.kill();helper.wait()
             if pid:close_window(pid)

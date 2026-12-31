@@ -19,6 +19,7 @@ from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, re
 
 from updater import VERSION, apply_update, acknowledge_start, cleanup_finished
 from update_ui import UpdateUI
+from update_notice import UpdateNotice
 from guide_ui import GuideUI
 from pdf_tools import Loupe, PDFSearch
 from ui_layout import Flow, PaneSizer, THEMES, THEME_LABELS, theme_palette
@@ -248,7 +249,7 @@ class Application:
         self._refresh_theme_choices()
         self.hotkey_btn=ttk.Button(heading,text="Hotkeys…",command=self.edit_hotkeys)
         self.hotkey_btn.pack(side="right")
-        self.guide=GuideUI(self)
+        self.guide=GuideUI(self);self.notice=UpdateNotice(self)
         self.guide_btn=ttk.Button(heading,text="User guide",command=self.guide.open)
         self.guide_btn.pack(side="right",padx=(5,0))
         self.updates=UpdateUI(self,heading)
@@ -1742,6 +1743,7 @@ class Application:
     def close(self):
         self.closing=True
         self.updates.shutdown()
+        if self.notice.panel is not None:self.notice.close()
         self.search.reset();self.loupe.reset()
         if self.guide.panel is not None:self.guide.close()
         self._cancel_gutter()
@@ -1769,10 +1771,21 @@ def main():
     root=create_root()
     app=Application(root)
     if len(args)==2 and args[0] in ("--update-ready","--update-cleanup"):
-        stage=args[1]
-        if args[0]=="--update-ready":root.after(300,lambda:acknowledge_start(stage))
+        stage=Path(args[1]);ready=False;notice_queued=False
+        def acknowledge():
+            nonlocal ready
+            ready=acknowledge_start(stage)
+        if args[0]=="--update-ready":root.after(300,acknowledge)
+        def post_notice():
+            if not app.notice.show_once() and not app.closing:root.after(500,post_notice)
         def cleanup(attempt=0):
-            if not cleanup_finished(stage) and attempt<60:root.after(1000,lambda:cleanup(attempt+1))
+            nonlocal notice_queued
+            # Never show release notes during rollback, before ACK, or while backup is retained.
+            success=ready and (stage/"done").is_file() and not (stage/"backup.exe").exists()
+            cleaned=cleanup_finished(stage)
+            if not notice_queued and ready and (success or cleaned):
+                notice_queued=True;root.after(100,post_notice)
+            if not cleaned and attempt<60:root.after(1000,lambda:cleanup(attempt+1))
         root.after(1500,cleanup)
     elif args and args[0]=="--guide-smoke-test":
         root.update()

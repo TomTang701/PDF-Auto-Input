@@ -4,7 +4,11 @@ on:
     branches: ["release-candidate/**"]
   pull_request:
     branches: [main]
+    paths-ignore: ["**/*.md", "docs/images/**"]
   workflow_dispatch:
+concurrency:
+  group: windows-ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -19,6 +23,10 @@ jobs:
         with:
           python-version: '3.12'
           architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
       - run: python -m pip install -r requirements-dev.txt
       - name: Run regression suite
         timeout-minutes: 4
@@ -55,8 +63,8 @@ jobs:
       - name: Verify actual packaged updater transaction
         timeout-minutes: 3
         run: |
-          python -c "import urllib.request,hashlib; p='previous_v082.exe'; urllib.request.urlretrieve('https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.8.2/PDF_Auto_Input_v0.8.2_Windows_x64.exe',p); assert hashlib.sha256(open(p,'rb').read()).hexdigest()=='ee78c4c633c4319b011c2b26f5655d556a7b732d8c33c82d589e02b2a75597d8'"
-          python scripts/test_packaged_update.py dist/PDF_Auto_Input.exe previous_v082.exe
+          python -c "import urllib.request,hashlib; p='previous_v090.exe'; urllib.request.urlretrieve('https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.0/PDF_Auto_Input_v0.9.0_Windows_x64.exe',p); assert hashlib.sha256(open(p,'rb').read()).hexdigest()=='1c3524b4b68cec458ad894ea59ffd5f07c1b27f8077ad2669a47e6c2d404d80e'"
+          python scripts/test_packaged_update.py dist/PDF_Auto_Input.exe previous_v090.exe
       - uses: actions/upload-artifact@v6
         with:
           name: PDF-Auto-Input-Windows-x64
