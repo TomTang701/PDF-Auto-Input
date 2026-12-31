@@ -39,7 +39,7 @@ def main():
         env=dict(os.environ,LOCALAPPDATA=str(root/"preferences"),PYINSTALLER_RESET_ENVIRONMENT="1")
         prefs=Path(env["LOCALAPPDATA"])/"PDF Auto Input"/"preferences.json"
         prefs.parent.mkdir(parents=True)
-        prior={"language":"zh","hotkeys":["F6","F11"],"settings":{"char_ms":53,"line_ms":337,"check_updates":False,"advanced_open":True,"split_percent":45}}
+        prior={"language":"zh","hotkeys":["F6","F11"],"settings":{"char_ms":53,"line_ms":337,"check_updates":False,"advanced_open":True,"split_percent":45,"theme":"dark"}}
         prefs.write_text(json.dumps(prior),encoding="utf-8")
         helper=subprocess.Popen([str(stage/"helper.exe"),"--apply-update",str(target),str(stage),digest,str(parent.pid)],env=env)
         pid=None;deadline=time.monotonic()+90
@@ -71,8 +71,8 @@ def main():
             assert saved["language"]==prior["language"],saved
             assert saved["hotkeys"]==prior["hotkeys"],saved
             assert all(saved["settings"][k]==v for k,v in prior["settings"].items()),saved
-            assert saved["settings"]["theme"]=="default",saved
-            print("Verified v0.8.0 settings retained, default theme migrated, and temporary staging cleaned",flush=True)
+            assert saved["settings"]["theme"]=="dark",saved
+            print("Verified v0.8.1 settings and dark theme retained, and temporary staging cleaned",flush=True)
         finally:
             if helper.poll() is None:helper.kill();helper.wait()
             if pid:close_window(pid)

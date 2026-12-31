@@ -69,7 +69,7 @@ def modal_capture(root,operation,find,name,ready=lambda w:True,prepare=lambda w:
 def by_title(root,title):
     return next((w for w in root.winfo_children() if isinstance(w,tk.Toplevel) and w.title()==title),None)
 
-def capture_prompt(app,root):
+def capture_prompt(app,root,name="start-confirmation.png"):
     from tests.test_native_windows import NativeWindows
     from win_input import U
     test=NativeWindows('test_native_double_start_hint_mouse_reset_and_opt_out')
@@ -111,8 +111,8 @@ def capture_prompt(app,root):
             visible.left=origin.x;visible.top=origin.y;visible.right=origin.x+client.right;visible.bottom=origin.y+client.bottom
         shot=ImageGrab.grab(bbox=(visible.left,visible.top,visible.right,visible.bottom),all_screens=True).convert('RGB')
         assert max(ImageStat.Stat(shot).stddev)>8
-        shot.save(OUT/'start-confirmation.png',optimize=True)
-        print(f'Captured start-confirmation.png: {shot.size}',flush=True)
+        shot.save(OUT/name,optimize=True)
+        print(f'Captured {name}: {shot.size}',flush=True)
         app._cancel_date_prompt()
     finally:
         app._cancel_date_prompt()
@@ -150,7 +150,7 @@ def main():
             with patch('app.simpledialog.askstring',return_value='1-2'):
                 modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready)
             from updater import Release
-            app.updates.release=Release("v0.8.2","Example update preview (synthetic release).\n• Improvements and fixes.", "", 123, "0"*64)
+            app.updates.release=Release("v0.8.3","<!-- pai:en -->\nExample update preview (synthetic release).\n• Improvements and fixes.\n<!-- pai:end -->\n<!-- pai:zh -->\n示例更新说明（模拟版本）。\n• 功能改进与修复。\n<!-- pai:end -->", "", 123, "0"*64)
             with patch("update_ui.standalone",return_value=True):
                 app.updates.open(check=False)
                 screenshot(app.updates.panel,"software-update.png")

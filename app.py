@@ -19,6 +19,7 @@ from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, re
 
 from updater import VERSION, apply_update, acknowledge_start, cleanup_finished
 from update_ui import UpdateUI
+from guide_ui import GuideUI
 from ui_layout import Flow, PaneSizer, THEMES, THEME_LABELS, theme_palette
 
 APP_TITLE=f"PDF Auto Input v{VERSION}"
@@ -244,6 +245,9 @@ class Application:
         self._refresh_theme_choices()
         self.hotkey_btn=ttk.Button(heading,text="Hotkeys…",command=self.edit_hotkeys)
         self.hotkey_btn.pack(side="right")
+        self.guide=GuideUI(self)
+        self.guide_btn=ttk.Button(heading,text="User guide",command=self.guide.open)
+        self.guide_btn.pack(side="right",padx=(5,0))
         self.updates=UpdateUI(self,heading)
         ttk.Label(heading,text=APP_TITLE,style="Title.TLabel").pack(side="left")
         self.localized_choices=[]
@@ -429,7 +433,7 @@ class Application:
         self.trim_var=tk.BooleanVar(value=self.preferences.settings["trim"])
         self.auto_date_var=tk.BooleanVar(value=self.preferences.settings["auto_date"])
         self.date_confirm_var=tk.BooleanVar(value=self.preferences.settings["double_start"])
-        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.theme_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.guide_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.theme_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
         def combo(parent,row,col,label,var,vals,width=12):
             field=ttk.Frame(parent);field.grid(row=row,column=col,sticky="ew",padx=(0,5))
             ttk.Label(field,text=label,style="Subtitle.TLabel").pack(side="left",anchor="w",padx=(0,3))
@@ -1702,6 +1706,7 @@ class Application:
     def close(self):
         self.closing=True
         self.updates.shutdown()
+        if self.guide.panel is not None:self.guide.close()
         self._cancel_gutter()
         if self.pdf_gutter_pending is not None:
             try:self.root.after_cancel(self.pdf_gutter_pending)
@@ -1732,6 +1737,18 @@ def main():
         def cleanup(attempt=0):
             if not cleanup_finished(stage) and attempt<60:root.after(1000,lambda:cleanup(attempt+1))
         root.after(1500,cleanup)
+    elif args and args[0]=="--guide-smoke-test":
+        root.update()
+        try:
+            for lang in ("en","zh"):
+                app.language=lang
+                app.guide.open();root.update()
+                for key in app.guide.chapter_keys:
+                    app.guide.show_chapter(key);root.update()
+                    assert app.guide.original is not None and app.guide.photo is not None, (lang,key)
+                app.guide.close()
+        finally:app.close()
+        return
     elif args and args[0]=="--smoke-test":
         root.after(700,app.close)
     else:

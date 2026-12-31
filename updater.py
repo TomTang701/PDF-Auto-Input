@@ -14,7 +14,7 @@ import time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 
-VERSION="0.8.1"
+VERSION="0.8.2"
 REPO_URL="https://github.com/TomTang701/PDF-Auto-Input"
 API_URL="https://api.github.com/repos/TomTang701/PDF-Auto-Input/releases/latest"
 STAGE_PREFIX=".pdf-auto-update-"
@@ -50,6 +50,18 @@ def parse_release(data,current=VERSION):
         not digest.startswith("sha256:") or not DIGEST_RE.fullmatch(digest[7:])):return None
     notes=data.get("body")
     return Release(tag,notes[:5000] if isinstance(notes,str) else "",url,size,digest[7:])
+
+NOTES_BLOCK=re.compile(r"<!--\s*pai:(en|zh)\s*-->\s*(.*?)\s*<!--\s*pai:end\s*-->",re.S)
+def localized_notes(body,language):
+    """Select publisher-authored language. Never translate or infer missing notes."""
+    if not isinstance(body,str) or not body.strip():return "",False
+    blocks={key:content.strip() for key,content in NOTES_BLOCK.findall(body) if content.strip()}
+    available=language in blocks
+    selected=blocks.get(language) or blocks.get("en") or blocks.get("zh") or body
+    selected=re.sub(r"^#{1,6}\s+","",selected,flags=re.M)
+    selected=re.sub(r"^[-*]\s+","• ",selected,flags=re.M)
+    selected=re.sub(r"`([^`\n]+)`",r"\1",selected)
+    return selected.strip(),available
 
 def allowed_url(url):
     parts=urlsplit(url)

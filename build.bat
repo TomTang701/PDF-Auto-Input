@@ -26,7 +26,7 @@ if errorlevel 1 goto fail
 if errorlevel 1 goto fail
 "%PY%" scripts\collect_licenses.py
 if errorlevel 1 goto fail
-"%PY%" -m PyInstaller --noconfirm --clean --windowed %MODE% --name PDF_Auto_Input --distpath "%DEST%" --workpath ".build-win" --specpath ".build-win" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all tkinterdnd2 --add-data "%CD%\licenses;licenses" "%CD%\app.py"
+"%PY%" -m PyInstaller --noconfirm --clean --windowed %MODE% --name PDF_Auto_Input --distpath "%DEST%" --workpath ".build-win" --specpath ".build-win" --collect-all pypdfium2 --collect-all pypdfium2_raw --collect-all tkinterdnd2 --add-data "%CD%\licenses;licenses" --add-data "%CD%\guide_assets;guide_assets" "%CD%\app.py"
 if errorlevel 1 goto fail
 if not exist "%OUTPUT%" goto fail
 powershell -NoProfile -Command "$p=Start-Process -FilePath (Resolve-Path '%OUTPUT%') -ArgumentList '--smoke-test' -PassThru; if (-not $p.WaitForExit(30000)) { $p.Kill(); throw 'Startup smoke test timed out' }; if ($p.ExitCode -ne 0) { throw ('Startup failed: '+$p.ExitCode) }"

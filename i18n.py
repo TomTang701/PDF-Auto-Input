@@ -2,6 +2,10 @@
 import re
 
 ZH={
+"User guide":"使用指南","Contents":"目录","Previous chapter":"上一章","Next chapter":"下一章",
+"Actual interface with synthetic example data.":"真实软件界面，使用合成示例数据。",
+"Screenshot unavailable in this build.":"当前构建缺少截图。",
+"Localized notes are not available; showing original notes.":"暂无当前语言的更新说明，以下为原文。",
 "PDF preview":"PDF 预览","Row action":"换行操作","Timing & range":"间隔与范围","Advanced settings…":"高级设置…","Advanced settings":"高级设置","Hide advanced":"收起高级设置","Trim spaces":"去除首尾空格","No final action":"末行不换行",
 "Updates…":"更新…","Update available":"有新版本","Software update":"软件更新","Checking for updates…":"正在检查更新…",
 "Check for updates at startup":"启动时检查更新","Updated program did not start":"新版本启动失败","Update now":"立即更新","Open release page":"打开发布页面",

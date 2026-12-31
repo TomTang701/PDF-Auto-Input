@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import webbrowser
 import shutil
-from updater import VERSION, REPO_URL, check_release, stage_release, standalone, launch_helper
+from updater import VERSION, REPO_URL, localized_notes, check_release, stage_release, standalone, launch_helper
 from i18n import translate
 
 class UpdateUI:
@@ -42,8 +42,11 @@ class UpdateUI:
         frame=ttk.Frame(w,padding=16);frame.pack(fill="both",expand=True)
         self.status=tk.StringVar()
         ttk.Label(frame,textvariable=self.status,style="Section.TLabel",wraplength=410).pack(anchor="w",fill="x")
-        self.notes=tk.Text(frame,width=53,height=8,wrap="word",font=("Segoe UI",10),state="disabled")
-        self.notes.pack(fill="both",expand=True,pady=(8,10))
+        note_frame=ttk.Frame(frame);note_frame.pack(fill="both",expand=True,pady=(8,10))
+        self.notes=tk.Text(note_frame,width=53,height=8,wrap="word",font=("Segoe UI",10),state="disabled")
+        scroll=ttk.Scrollbar(note_frame,orient="vertical",command=self.notes.yview)
+        scroll.pack(side="right",fill="y");self.notes.pack(side="left",fill="both",expand=True)
+        self.notes.configure(yscrollcommand=scroll.set)
         self.auto=tk.BooleanVar(value=self.app.preferences.settings["check_updates"])
         ttk.Checkbutton(frame,text=self.tr("Check for updates at startup"),variable=self.auto,command=self.save_option).pack(anchor="w",pady=(0,8))
         self.progress=ttk.Progressbar(frame,maximum=100,mode="determinate")
@@ -76,7 +79,11 @@ class UpdateUI:
         else:status+=f"  v{VERSION}"
         self.status.set(status)
         self.notes.configure(state="normal");self.notes.delete("1.0","end")
-        if r:self.notes.insert("1.0",r.notes or self.tr("No release notes"))
+        if r:
+            notes,matched=localized_notes(r.notes,self.app.language)
+            if notes and not matched:
+                notes=self.tr("Localized notes are not available; showing original notes.")+"\n\n"+notes
+            self.notes.insert("1.0",notes or self.tr("No release notes"))
         else:self.notes.insert("1.0",self.tr("PDF processing remains offline. Only update checks contact GitHub."))
         self.notes.configure(state="disabled")
         self.install_btn.configure(state="normal" if r and not self.downloading and not self.checking else "disabled")

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8.2 — 2026-12-30
+
+- Built-in offline English/Simplified Chinese guide with nine chapters, scrollable instructions, navigation and language-matched real Windows screenshots, bundled inside both release packages.
+- Select language-specific publisher-authored release notes in the update dialog; show the original notes with a localized notice if a translation is unavailable.
+- Verify actual previously published v0.8.1 updater transaction and bundled guide assets in Windows CI.
+
 ## v0.8.1 — 2026-12-30
 
 - Instant theme selection with four lightweight built-in palettes: default light, dark, Windows XP-inspired and Windows 7 Aero-inspired; saved locally without changing selected PDF or input.

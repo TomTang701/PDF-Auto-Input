@@ -20,7 +20,7 @@ WHEELS={
     "tkinterdnd2-0.7.0-py3-none-any.whl":"f93d4f5ad439648ba1673f15db3e271cdd08f075c87f43553ffcdde4e634a717",
     "distlib-0.4.0-py2.py3-none-any.whl":"9659f7d87e46584a30b5780e43ac7a2143098441670ff0a49d5f9034c54a6c16",
 }
-MODULES=("app.py","pdf_extract.py","input_engine.py","win_input.py","workbench.py","i18n.py","key_actions.py","smart_selection.py","source_tracking.py","updater.py","update_ui.py","ui_layout.py")
+MODULES=("app.py","pdf_extract.py","input_engine.py","win_input.py","workbench.py","i18n.py","key_actions.py","smart_selection.py","source_tracking.py","updater.py","update_ui.py","ui_layout.py","guide_ui.py")
 def sha(path): return hashlib.file_digest(path.open("rb"),"sha256").hexdigest()
 def pe_machine(path):
     data=path.read_bytes()
@@ -67,6 +67,7 @@ def assemble(archive,wheel_dir):
         app=staging/"app"
         app.mkdir()
         for name in MODULES: shutil.copy2(ROOT/name,app/name)
+        shutil.copytree(ROOT/"guide_assets",app/"guide_assets")
         boot = """import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(sys.argv[0]).resolve().parent / 'app'))
