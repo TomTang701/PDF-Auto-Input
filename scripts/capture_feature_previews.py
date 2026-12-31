@@ -98,7 +98,18 @@ def capture_prompt(app,root):
         root.update();time.sleep(.15);root.update()
         assert app.date_prompt_panel is not None and not app.engine.active
         # Capture the actual nonactivating popup and its synthetic test window.
-        shot=ImageGrab.grab(bbox=(rect.left,rect.top,rect.right,rect.bottom),all_screens=True).convert('RGB')
+        # GetWindowRect includes invisible resize borders on Windows; clip to visible frame.
+        visible=W.RECT()
+        dwm=C.WinDLL('dwmapi',use_last_error=True)
+        dwm.DwmGetWindowAttribute.argtypes=[W.HWND,W.DWORD,C.c_void_p,W.DWORD]
+        dwm.DwmGetWindowAttribute.restype=C.c_long
+        if dwm.DwmGetWindowAttribute(test.hwnd,9,C.byref(visible),C.sizeof(visible))!=0:
+            client=W.RECT();origin=W.POINT(0,0)
+            U.GetClientRect.argtypes=[W.HWND,C.POINTER(W.RECT)];U.GetClientRect.restype=W.BOOL
+            U.ClientToScreen.argtypes=[W.HWND,C.POINTER(W.POINT)];U.ClientToScreen.restype=W.BOOL
+            assert U.GetClientRect(test.hwnd,C.byref(client)) and U.ClientToScreen(test.hwnd,C.byref(origin))
+            visible.left=origin.x;visible.top=origin.y;visible.right=origin.x+client.right;visible.bottom=origin.y+client.bottom
+        shot=ImageGrab.grab(bbox=(visible.left,visible.top,visible.right,visible.bottom),all_screens=True).convert('RGB')
         assert max(ImageStat.Stat(shot).stddev)>8
         shot.save(OUT/'start-confirmation.png',optimize=True)
         print(f'Captured start-confirmation.png: {shot.size}',flush=True)
@@ -134,7 +145,7 @@ def main():
             def batch_ready(w):
                 return any(isinstance(child,ttk.Button) and child.cget('text')=='Apply selected pages' and str(child.cget('state'))=='normal' for child in descend(w))
             with patch('app.simpledialog.askstring',return_value='1-2'):
-                modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready)
+                modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready,prepare=lambda w:w.geometry('800x300'))
             capture_prompt(app,root)
         finally:
             if app:app.close()
