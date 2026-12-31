@@ -2,7 +2,7 @@
 
 Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户、无网络请求，不记录 PDF 或财务文本。
 
-![Windows 主程序截图（合成 PDF 与提取金额）](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.4.0/PDF_Auto_Input_preview.png)
+[![Windows 主程序截图（合成 PDF 与提取金额）](docs/images/app-preview.png)](docs/images/app-preview.png)
 
 ## 直接使用（不需要安装 Python）
 
