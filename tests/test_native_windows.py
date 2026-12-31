@@ -17,7 +17,7 @@ import unittest
 
 ENABLED=sys.platform=="win32" and os.environ.get("PDF_AUTO_NATIVE_CI")=="1"
 
-def receiver(two_fields=False):
+def receiver():
     import tkinter as tk
     u=C.WinDLL("user32",use_last_error=True)
     u.GetAncestor.argtypes=[W.HWND,W.UINT];u.GetAncestor.restype=W.HWND
@@ -27,10 +27,6 @@ def receiver(two_fields=False):
     root.attributes("-topmost",True)
     text=tk.Text(root)
     text.pack(fill="both",expand=True)
-    other=None
-    if two_fields:
-        other=tk.Entry(root);other.pack(fill="x")
-        text.bind("<F6>",lambda _:other.focus_set())
     root.update()
     hwnd=int(u.GetAncestor(text.winfo_id(),2))
     def focus():
@@ -47,10 +43,58 @@ def receiver(two_fields=False):
         if current!=last:
             print(json.dumps({"text":current},ensure_ascii=True),flush=True)
             last=current
-        if other is not None:print(json.dumps({"other":other.get(),"focused":str(root.focus_get())}),flush=True)
         root.after(40,snapshot)
     root.after(40,snapshot)
     root.mainloop()
+
+def receiver_focus():
+    """Dedicated native Win32 EDIT children: Tk can share a native focus handle."""
+    u=C.WinDLL("user32",use_last_error=True);k=C.WinDLL("kernel32",use_last_error=True)
+    proc_t=C.WINFUNCTYPE(C.c_ssize_t,W.HWND,W.UINT,W.WPARAM,W.LPARAM)
+    u.DefWindowProcW.argtypes=[W.HWND,W.UINT,W.WPARAM,W.LPARAM];u.DefWindowProcW.restype=C.c_ssize_t
+    @proc_t
+    def window_proc(hwnd,msg,wparam,lparam):
+        return u.DefWindowProcW(hwnd,msg,wparam,lparam)
+    class WNDCLASS(C.Structure):
+        _fields_=[("style",W.UINT),("lpfnWndProc",proc_t),("cbClsExtra",C.c_int),
+                  ("cbWndExtra",C.c_int),("hInstance",W.HINSTANCE),("hIcon",W.HANDLE),
+                  ("hCursor",W.HANDLE),("hbrBackground",W.HANDLE),("lpszMenuName",W.LPCWSTR),
+                  ("lpszClassName",W.LPCWSTR)]
+    k.GetModuleHandleW.argtypes=[W.LPCWSTR];k.GetModuleHandleW.restype=W.HMODULE
+    instance=k.GetModuleHandleW(None);name=f"PAI_Focus_{os.getpid()}"
+    wc=WNDCLASS(lpfnWndProc=window_proc,hInstance=instance,hbrBackground=W.HANDLE(6),lpszClassName=name)
+    u.RegisterClassW.argtypes=[C.POINTER(WNDCLASS)];u.RegisterClassW.restype=W.ATOM
+    assert u.RegisterClassW(C.byref(wc)),C.get_last_error()
+    u.CreateWindowExW.argtypes=[W.DWORD,W.LPCWSTR,W.LPCWSTR,W.DWORD,C.c_int,C.c_int,C.c_int,C.c_int,
+                                W.HWND,W.HMENU,W.HINSTANCE,W.LPVOID]
+    u.CreateWindowExW.restype=W.HWND
+    parent=u.CreateWindowExW(0,name,"PDF Auto Input disposable native focus probe",0x10CF0000,
+                             40,40,540,300,None,None,instance,None)
+    first=u.CreateWindowExW(0,"EDIT","",0x50810080,20,20,450,40,parent,None,instance,None)
+    second=u.CreateWindowExW(0,"EDIT","",0x50810080,20,85,450,40,parent,None,instance,None)
+    assert parent and first and second and first!=second,C.get_last_error()
+    u.SetForegroundWindow.argtypes=[W.HWND];u.SetFocus.argtypes=[W.HWND];u.SetFocus.restype=W.HWND
+    u.GetFocus.restype=W.HWND
+    u.GetWindowTextW.argtypes=[W.HWND,W.LPWSTR,C.c_int];u.GetWindowTextW.restype=C.c_int
+    u.PeekMessageW.argtypes=[C.POINTER(W.MSG),W.HWND,W.UINT,W.UINT,W.UINT];u.PeekMessageW.restype=W.BOOL
+    u.TranslateMessage.argtypes=[C.POINTER(W.MSG)];u.DispatchMessageW.argtypes=[C.POINTER(W.MSG)]
+    u.DispatchMessageW.restype=C.c_ssize_t
+    u.SetForegroundWindow(parent);u.SetFocus(first)
+    print(json.dumps({"ready":int(parent),"pid":os.getpid(),"first":int(first),"second":int(second)}),flush=True)
+    def read(hwnd):
+        buf=C.create_unicode_buffer(256);u.GetWindowTextW(hwnd,buf,256);return buf.value
+    msg=W.MSG();switched=False;last=None
+    while True:
+        while u.PeekMessageW(C.byref(msg),None,0,0,1):
+            if msg.message==0x12:return
+            u.TranslateMessage(C.byref(msg));u.DispatchMessageW(C.byref(msg))
+        a,b=read(first),read(second)
+        if a=="A" and not switched:
+            u.SetFocus(second);switched=True
+        state=(a,b,int(u.GetFocus() or 0))
+        if state!=last:
+            print(json.dumps({"text":a,"other":b,"focus_hwnd":state[2]}),flush=True);last=state
+        time.sleep(.01)
 
 @unittest.skipUnless(ENABLED,"Native foreground injection is opt-in on disposable Windows CI")
 class NativeWindows(unittest.TestCase):
@@ -65,6 +109,7 @@ class NativeWindows(unittest.TestCase):
         self.reader=threading.Thread(target=self._read,daemon=True)
         self.reader.start()
         ready=self._wait(lambda m:"ready" in m,8)
+        self.ready=ready
         self.hwnd=ready["ready"];self.identity=self.keyboard.identity(self.hwnd)
         self.assertIsNotNone(self.identity)
         self.assertEqual(self.identity[1],self.process.pid)
@@ -103,20 +148,17 @@ class NativeWindows(unittest.TestCase):
         c=Controller(self.keyboard)
         now=time.monotonic()
         original=self.keyboard.focus_identity(self.hwnd)
-        self.assertTrue(original and original[1])
+        self.assertTrue(original and original[1]==self.ready["first"])
         c.start("ABC",Config(key="None",countdown=0,char_ms=1000),now,self.hwnd,expected_focus=original)
         c.tick(now);c.tick(now+.01)
-        self._wait(lambda m:m.get("text")=="A")
-        # Actual user-style F6 switches child widgets inside this isolated test window.
-        self._safe();self.keyboard._send([(0x40,0x0008)])
-        deadline=time.monotonic()+3
-        while time.monotonic()<deadline and self.keyboard.focus_identity(self.hwnd)==original:time.sleep(.02)
-        self._safe();self.assertNotEqual(self.keyboard.focus_identity(self.hwnd),original)
+        result=self._wait(lambda m:m.get("text")=="A" and m.get("focus_hwnd")==self.ready["second"])
+        self.assertEqual(result["other"],"")
+        self._safe();self.assertEqual(self.keyboard.focus_identity(self.hwnd)[1],self.ready["second"])
         c.tick(time.monotonic())
         self.assertEqual(c.state,"Stopped")
         c.tick(time.monotonic()+5)
         self.assertEqual(c.row_marks(),((),None,1))
-        self._wait(lambda m:m.get("focused","").endswith(".!entry") and m.get("other")=="")
+        self.assertEqual(c.char_index,1)
     def test_native_text_double_enter_and_order(self):
         from input_engine import Controller,Config
         self._safe()
@@ -293,6 +335,6 @@ class NativeWindows(unittest.TestCase):
             else:root.destroy()
 
 if __name__=="__main__":
-    if "--receiver-focus" in sys.argv:receiver(True)
+    if "--receiver-focus" in sys.argv:receiver_focus()
     elif "--receiver" in sys.argv:receiver()
     else:unittest.main()
