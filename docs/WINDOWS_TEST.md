@@ -114,3 +114,9 @@
 - Open User guide from the top bar; navigate every chapter in English and Simplified Chinese. Pictures must show the corresponding real UI language and use synthetic example data. Verify scrolling and resizing, dark theme readability and that closing guide leaves the PDF and input unchanged.
 - Check a release with publisher-maintained English/Chinese note blocks. The dialog displays only the active language, falling back clearly to original notes when that language is unavailable.
 - Upgrade an isolated v0.8.1 standalone EXE. Verify the new guide works without any additional files and previous dark theme and preferences are retained.
+
+## v0.9.0 precision selection and PDF search
+
+- At 50–100% zoom, drag or start a two-point selection; verify the magnifier is offset from the pointer, follows the exact point and disappears when complete/cancelled. Check manual Alt above 100%, Auto loupe opt-out, viewport edges, scrolled/rotated pages and unaltered extraction coordinates.
+- Find a keyword across pages: current result highlighted independently; next/previous navigation, no-result state, close/cancellation and opening another PDF. Existing extracted data remains unchanged. Verify empty image-only pages are not OCR-processed.
+- Open guide as a normal desktop window: minimize, restore, maximize and close; verify current language, screenshots and original input are preserved.
