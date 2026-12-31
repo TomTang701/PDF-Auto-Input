@@ -100,6 +100,9 @@ class PageView:
                     glyphs.append(Glyph(ch,x0,y0,x1,y1,baseline))
         finally: textpage.close()
         self.glyphs=glyphs
+        self._smart_tokens=None
+        self._row_positions=None
+        self._visual_rows_cache=None
     @property
     def has_text(self): return any(g.text.strip() for g in self.glyphs)
     def render(self, scale=1):
@@ -113,25 +116,91 @@ class PageView:
         l,r=l*self.width,r*self.width
         t,b=t*self.height,b*self.height
         picked=[g for g in self.glyphs if l<=g.cx<=r and t<=g.cy<=b]
-        if not picked: return ""
-        heights=[g.height for g in picked if g.height>0 and not g.text.isspace()]
+        return self._format(picked)
+    def _rows(self, glyphs):
+        heights=[g.height for g in glyphs if g.height>0 and not g.text.isspace()]
         font_height=median(heights) if heights else 8
         tol=max(1.5,min(5,font_height*.45))
         rows=[]
-        for g in sorted(picked,key=lambda q:(q.baseline,q.x0)):
+        for g in sorted(glyphs,key=lambda q:(q.baseline,q.x0)):
             if not rows or abs(g.baseline-rows[-1][0].baseline)>tol:
                 rows.append([g])
             else: rows[-1].append(g)
+        for row in rows:row.sort(key=lambda g:(g.x0,g.y0))
+        return rows,font_height
+    def _visual_rows(self):
+        if self._visual_rows_cache is None:
+            rows,font_height=self._rows(self.glyphs)
+            rows=[row for row in rows if any(g.text.strip() for g in row)]
+            rows.sort(key=lambda row:median(g.cy for g in row if g.text.strip()))
+            self._visual_rows_cache=rows,font_height
+        return self._visual_rows_cache
+    @property
+    def row_positions(self):
+        """Normalized centers of actual visible text rows; one number per visual baseline."""
+        if self._row_positions is None:
+            rows,_=self._visual_rows()
+            self._row_positions=tuple(median(g.cy for g in row if g.text.strip())/self.height for row in rows)
+        return self._row_positions
+    def _format(self,picked):
+        if not picked:return ""
+        rows,font_height=self._rows(picked)
         lines=[]
         for row in rows:
-            row.sort(key=lambda g:(g.x0,g.y0))
-            chars=[]; prev=None
+            chars=[];prev=None
             for g in row:
                 if prev and not prev.text.isspace() and not g.text.isspace():
-                    gap=g.x0-prev.x1
-                    if gap>max(2.0,font_height*.45): chars.append(" ")
-                chars.append(g.text)
-                prev=g
+                    if g.x0-prev.x1>max(2.0,font_height*.45):chars.append(" ")
+                chars.append(g.text);prev=g
             lines.append("".join(chars))
         return "\n".join(lines)
+    def _tokens(self):
+        if self._smart_tokens is None:
+            rows,font_height=self._visual_rows()
+            tokens=[]
+            self._smart_spaces={}
+            for row_id,row in enumerate(rows):
+                self._smart_spaces[row_id]=tuple(g for g in row if g.text.isspace())
+                group=[];prev=None
+                for g in row:
+                    # A whitespace or pronounced gap is a boundary; do not merge neighboring cells.
+                    numeric_chars="0123456789.,$€£¥+−-()/:%"
+                    numeric_pair=prev and prev.text in numeric_chars and g.text in numeric_chars
+                    gap_limit=max(2.0,font_height*(.65 if numeric_pair else .35))
+                    if g.text.isspace() or (prev and g.x0-prev.x1>gap_limit):
+                        if group:tokens.append((row_id,group));group=[]
+                    if not g.text.isspace():group.append(g)
+                    prev=g if not g.text.isspace() else None
+                if group:tokens.append((row_id,group))
+            self._smart_tokens=tuple((row_id,tuple(group),(min(g.x0 for g in group),min(g.y0 for g in group),max(g.x1 for g in group),max(g.y1 for g in group))) for row_id,group in tokens)
+        return self._smart_tokens
+    def _picked_tokens(self,rect):
+        l,t,r,b=rect;l*=self.width;r*=self.width;t*=self.height;b*=self.height
+        for row_id,group,(x0,y0,x1,y1) in self._tokens():
+            if not t<=(y0+y1)/2<=b:continue
+            span=x1-x0
+            if span<=0 or max(0,min(r,x1)-max(l,x0))<span*.55:continue
+            yield row_id,group,(x0,y0,x1,y1)
+    def selected_rows(self,rect,smart=False):
+        """Source-row numbers with actually selected nonspace glyphs/tokens."""
+        if smart:return tuple(sorted({row_id+1 for row_id,_,_ in self._picked_tokens(rect)}))
+        l,t,r,b=rect;l*=self.width;r*=self.width;t*=self.height;b*=self.height
+        rows,_=self._visual_rows()
+        return tuple(i for i,row in enumerate(rows,1) if any(g.text.strip() and l<=g.cx<=r and t<=g.cy<=b for g in row))
+    def smart_extract(self,rect):
+        """Select whole tokens by majority horizontal overlap and vertical center.
+
+        Return original text and normalized token rectangles for honest highlighting.
+        A token barely touched at the side is excluded rather than snapping into another column.
+        """
+        picked=[];boxes=[];selected_bounds={}
+        for row_id,group,(x0,y0,x1,y1) in self._picked_tokens(rect):
+            picked.extend(group)
+            lo,hi=selected_bounds.get(row_id,(x0,x1))
+            selected_bounds[row_id]=(min(lo,x0),max(hi,x1))
+            boxes.append((x0/self.width,y0/self.height,x1/self.width,y1/self.height))
+        # Preserve explicit source spaces between selected tokens, not exterior padding.
+        for row_id,(lo,hi) in selected_bounds.items():
+            picked.extend(g for g in self._smart_spaces[row_id] if lo<g.cx<hi)
+        return self._format(picked),tuple(boxes)
     def close(self): self._page.close()

@@ -9,13 +9,14 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from PIL import ImageTk
 from pdf_extract import PDFDocument, normalize_selection
+from smart_selection import MODES, Capture, edit_rect, handle_points, visible_row_labels
 from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequence, StartConfirmation
 from key_actions import DISPLAY_KEYS, SingleKeyCapture, validate_control_sequence
 from win_input import WindowsKeyboard, Hotkeys
 from i18n import translate, choice_labels
 from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows
 
-APP_TITLE="PDF Auto Input v0.4.0"
+APP_TITLE="PDF Auto Input v0.5.0"
 MARGIN=16
 ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -102,6 +103,12 @@ class Application:
         self.selected_text=""
         self.drag_start=None
         self.rect_id=None
+        self.smart_regions={}
+        self.smart_first=None
+        self.smart_edit=None
+        self.smart_preview=None
+        self.smart_redraw=None
+        self.pdf_gutter_pending=None
         self.queue=Queue()
         self.keyboard=WindowsKeyboard()
         self.engine=Controller(self.keyboard)
@@ -182,17 +189,34 @@ class Application:
         self.batch_btn.grid(row=1,column=0,columnspan=2,sticky="ew",pady=(3,0))
         self.template_btn=ttk.Button(capturebar,text="Templates…",command=self.edit_templates)
         self.template_btn.grid(row=0,column=1,sticky="e",padx=(5,0))
+        modes=ttk.Frame(capturebar);modes.grid(row=2,column=0,columnspan=2,sticky="ew",pady=(4,0))
+        ttk.Label(modes,text="Selection mode").pack(side="left",padx=(0,6))
+        self.selection_mode_var=tk.StringVar(value=self.preferences.settings["selection_mode"])
+        self.selection_mode_box=ttk.Combobox(modes,state="readonly",width=19)
+        self.selection_mode_box.pack(side="left",fill="x",expand=True)
+        self.localized_choices.append(LocalChoice(self,self.selection_mode_box,self.selection_mode_var,MODES))
+        self.selection_mode_var.trace_add("write",lambda *_:self._selection_mode_changed())
         prev_frame=ttk.Frame(left); prev_frame.pack(fill="both",expand=True)
-        prev_frame.rowconfigure(0,weight=1); prev_frame.columnconfigure(0,weight=1)
+        prev_frame.rowconfigure(0,weight=1); prev_frame.columnconfigure(1,weight=1)
+        self.pdf_gutter=tk.Canvas(prev_frame,width=34,bg="#eef2f6",highlightthickness=0,takefocus=False)
+        self.pdf_gutter.grid(row=0,column=0,sticky="ns")
         self.canvas=tk.Canvas(prev_frame,bg="#dfe4ea",highlightthickness=0,cursor="crosshair")
-        self.canvas.grid(row=0,column=0,sticky="nsew")
-        ys=ttk.Scrollbar(prev_frame,orient="vertical",command=self.canvas.yview); ys.grid(row=0,column=1,sticky="ns")
-        xs=ttk.Scrollbar(prev_frame,orient="horizontal",command=self.canvas.xview); xs.grid(row=1,column=0,sticky="ew")
-        self.canvas.configure(xscrollcommand=xs.set,yscrollcommand=ys.set)
+        self.canvas.grid(row=0,column=1,sticky="nsew")
+        ys=ttk.Scrollbar(prev_frame,orient="vertical",command=self.canvas.yview); ys.grid(row=0,column=2,sticky="ns")
+        xs=ttk.Scrollbar(prev_frame,orient="horizontal",command=self.canvas.xview); xs.grid(row=1,column=1,sticky="ew")
+        def pdf_yscroll(first,last):
+            ys.set(first,last);self._schedule_pdf_gutter()
+        self.canvas.configure(xscrollcommand=xs.set,yscrollcommand=pdf_yscroll)
+        self.canvas.bind("<Configure>",lambda _:self._schedule_pdf_gutter(),add="+")
+        self.pdf_gutter.bind("<MouseWheel>",lambda e:self._wheel(e,False))
+        self.pdf_gutter.bind("<Button-4>",lambda e:self.canvas.yview_scroll(-3,"units"))
+        self.pdf_gutter.bind("<Button-5>",lambda e:self.canvas.yview_scroll(3,"units"))
         self.placeholder_id=self.canvas.create_text(32,36,text="Open or drop a PDF file here.",anchor="nw",fill="#374151",font=("Segoe UI",13))
         self.canvas.bind("<ButtonPress-1>",self.select_begin)
         self.canvas.bind("<B1-Motion>",self.select_move)
         self.canvas.bind("<ButtonRelease-1>",self.select_end)
+        self.canvas.bind("<Motion>",self.smart_motion)
+        self.root.bind("<Escape>",self.cancel_smart_gesture,add="+")
         self.canvas.bind("<MouseWheel>",lambda e:self._wheel(e,False))
         self.canvas.bind("<Shift-MouseWheel>",lambda e:self._wheel(e,True))
         self.canvas.bind("<Button-4>",lambda e:self.canvas.yview_scroll(-3,"units"))
@@ -285,7 +309,7 @@ class Application:
         self.trim_var=tk.BooleanVar(value=self.preferences.settings["trim"])
         self.auto_date_var=tk.BooleanVar(value=self.preferences.settings["auto_date"])
         self.date_confirm_var=tk.BooleanVar(value=self.preferences.settings["double_start"])
-        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly")]
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.selection_mode_box,"readonly")]
         def combo(row,col,label,var,vals,width=13):
             ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
             widget=ttk.Combobox(options,state="readonly",textvariable=var,values=vals,width=width)
@@ -443,7 +467,7 @@ class Application:
             self.gutter.create_text(width-7,y,text=str(line),anchor="e",font=("Consolas",10),fill="#0f766e" if line==current else "#64748b")
             line+=1
     def batch_apply(self):
-        if self.engine.active or self.modal_busy or not self.doc or not self.selection:
+        if self.engine.active or self.modal_busy or self.smart_first is not None or self.smart_edit is not None or not self.doc or not self.selection:
             self._set_pdf_status("Select a rectangle before applying it to pages")
             return
         self.modal_busy=True
@@ -454,7 +478,7 @@ class Application:
             value=simpledialog.askstring(APP_TITLE,tr(self,f"Apply this rectangle to pages (1–{len(self.doc)}). Use 1-5,8. Review each page before applying."),initialvalue=default,parent=self.root)
             if value is None:return
             indices=parse_page_range(value,len(self.doc))
-            session=BatchSession(self.path,self.selection,(self.view.width,self.view.height))
+            session=BatchSession(self.path,self.selection,(self.view.width,self.view.height),smart=self._smart_mode())
             details=[];chosen=set();accept=False;pending=None
             w=tk.Toplevel(self.root);w.title(tr(self,"Batch capture — review before applying"));w.geometry("800x480")
             w.transient(self.root);w.grab_set()
@@ -683,12 +707,18 @@ class Application:
         self.sequence_var.set(", ".join(sequence))
     def apply_template(self,name):
         if self.engine.active or not self.view:raise ValueError("Open a PDF before applying a template")
+        if self.smart_first is not None or self.smart_edit is not None:raise ValueError("Finish or cancel the current selection before applying a template")
         rect=self.preferences.template_rect(name,(self.view.width,self.view.height))
-        text=self.view.extract(rect)
+        if self._smart_mode() and self.index in self.smart_regions:
+            raise ValueError("Close the existing smart selection before applying a template.")
+        text=self.view.smart_extract(rect)[0] if self._smart_mode() else self.view.extract(rect)
         if not text:raise ValueError("No text in this template selection; existing input retained")
         settings=self.preferences.templates[name]["settings"]
         # Preview extracted text before input; never inject or start automatically.
-        self.selection=rect;self.selected_text=text;self._draw_selection()
+        self.selection=rect;self.selected_text=text
+        if self._smart_mode():
+            self.smart_regions[self.index]=(rect,Capture.create(self.text_value(),text,self.append_var.get()))
+        self._draw_selection()
         self.replace_text(combine_text(self.text_value(),text,self.append_var.get()),new_batch=not self.append_var.get())
         self._apply_settings(settings)
         self.count_var.set(str(settings["countdown"]));self.mode_var.set(settings["mode"])
@@ -825,6 +855,7 @@ class Application:
         self.doc,self.view=new_doc,new_view
         self.path=Path(path)
         self.index=0; self.selection=None; self.selected_text=""
+        self.smart_regions.clear();self._clear_smart_gesture();self.drag_start=None
         self.editor.edit_modified(False)
         self.input_needs_review=bool(self.text_value()) and not self.append_var.get()
         self._display_image(image,reset=True)
@@ -844,7 +875,8 @@ class Application:
             except Exception: self.view=None
             self.page_var.set(str(self.index+1)); return
         self.index=index
-        self.selection=None; self.selected_text=""
+        self._clear_smart_gesture();self.drag_start=None
+        self._restore_smart_region()
         self._display_image(image,reset=True)
     def go_page(self,_=None):
         try: self.goto(int(self.page_var.get())-1)
@@ -873,15 +905,152 @@ class Application:
         self.canvas.configure(scrollregion=(0,0,w+2*MARGIN,h+2*MARGIN))
         self.canvas.xview_moveto(0 if reset else old_x); self.canvas.yview_moveto(0 if reset else old_y)
         self.page_var.set(str(self.index+1)); self.page_total.configure(text=f"/ {len(self.doc)}")
-        self._set_pdf_status(f"{self.path.name} • "+("Drag over the text column" if self.view.has_text else "No selectable text layer on this page. OCR is not used."))
+        hint="Click two corners to select" if self._smart_mode() else "Drag over the text column"
+        if self._smart_mode() and self.index in self.smart_regions:hint="Drag handles to adjust; × closes selection"
+        elif self.smart_first is not None:hint="Click the second corner (Esc to cancel)"
+        self._set_pdf_status(f"{self.path.name} • "+(hint if self.view.has_text else "No selectable text layer on this page. OCR is not used."))
         self.rect_id=None
         self._draw_selection()
+        self._schedule_pdf_gutter()
+    def _schedule_pdf_gutter(self):
+        if self.closing or self.pdf_gutter_pending is not None:return
+        def redraw():
+            self.pdf_gutter_pending=None
+            if not self.closing:self._redraw_pdf_gutter()
+        self.pdf_gutter_pending=self.root.after_idle(redraw)
+    def _redraw_pdf_gutter(self):
+        self.pdf_gutter.delete("all")
+        if not self.view:return
+        positions=self.view.row_positions
+        width=max(34,12+len(str(max(1,len(positions))))*8)
+        if int(float(self.pdf_gutter.cget("width")))!=width:self.pdf_gutter.configure(width=width)
+        rect=self.smart_preview if self._smart_mode() and self.smart_preview is not None else self.selection
+        selected=set(self.view.selected_rows(rect,smart=self._smart_mode())) if rect else set()
+        for number,y in visible_row_labels(positions,self.image_size[1],MARGIN,self.canvas.canvasy(0),self.canvas.winfo_height()):
+            active=number in selected
+            if active:self.pdf_gutter.create_rectangle(0,y-5,width,y+5,fill="#a7f3d0",outline="",tags=("pdf-row-highlight",))
+            self.pdf_gutter.create_text(width-6,y,text=str(number),anchor="e",fill="#065f46" if active else "#64748b",font=("Consolas",8,"bold" if active else "normal"),tags=("pdf-row",))
+    def _smart_mode(self):return self.selection_mode_var.get()==MODES[1]
+    def _restore_smart_region(self):
+        region=self.smart_regions.get(self.index) if self._smart_mode() else None
+        self.selection=region[0] if region else None
+        self.selected_text=region[1].selected if region else ""
+    def _clear_smart_gesture(self):
+        self.smart_first=None;self.smart_edit=None;self.smart_preview=None
+        if self.smart_redraw is not None:
+            try:self.root.after_cancel(self.smart_redraw)
+            except tk.TclError:pass
+            self.smart_redraw=None
+    def _selection_mode_changed(self):
+        if self.engine.active:return
+        self._clear_smart_gesture();self.drag_start=None;self._restore_smart_region()
+        self._draw_selection()
+        self._set_pdf_status(("Drag handles to adjust; × closes selection" if self.index in self.smart_regions else "Click two corners to select") if self._smart_mode() else "Drag over the text column")
+    def cancel_smart_gesture(self,_=None):
+        if self.smart_first is None and self.smart_edit is None:return
+        self._clear_smart_gesture();self._restore_smart_region();self._draw_selection()
+        self._set_pdf_status("Selection adjustment cancelled")
+        return "break"
+    def close_smart_selection(self):
+        if self.engine.active:return
+        self._clear_smart_gesture();self.smart_regions.pop(self.index,None)
+        self._restore_smart_region();self._draw_selection()
+        self._set_pdf_status("Selection closed; extracted text retained")
+    def _canvas_xy(self,point):
+        return MARGIN+point[0]*self.image_size[0],MARGIN+point[1]*self.image_size[1]
+    def _norm_point(self,event):
+        x,y=self._point(event)
+        return normalize_selection((x,y,x,y),(MARGIN,MARGIN),self.image_size)[:2]
+    def _close_xy(self,rect):
+        x,y=self._canvas_xy((rect[2],rect[1]))
+        return x+9,y-9
+    def _smart_hit(self,event,rect):
+        x,y=self._point(event)
+        cx,cy=self._close_xy(rect)
+        if abs(x-cx)<=8 and abs(y-cy)<=8:return "close"
+        candidates=[]
+        for name,point in handle_points(rect).items():
+            px,py=self._canvas_xy(point)
+            if abs(x-px)<=7 and abs(y-py)<=7:candidates.append(((x-px)**2+(y-py)**2,name))
+        if candidates:return min(candidates)[1]
+        l,t=self._canvas_xy(rect[:2]);r,b=self._canvas_xy(rect[2:])
+        return "move" if l<=x<=r and t<=y<=b else None
     def _draw_selection(self):
-        if self.rect_id: self.canvas.delete(self.rect_id)
+        self._schedule_pdf_gutter()
+        self.canvas.delete("selection-overlay")
         self.rect_id=None
-        if self.selection:
-            l,t,r,b=self.selection; w,h=self.image_size
-            self.rect_id=self.canvas.create_rectangle(MARGIN+l*w,MARGIN+t*h,MARGIN+r*w,MARGIN+b*h,outline="#0d9488",width=2,dash=(5,2))
+        rect=self.smart_preview if self._smart_mode() and self.smart_preview is not None else self.selection
+        if not rect:return
+        l,t=self._canvas_xy(rect[:2]);r,b=self._canvas_xy(rect[2:])
+        if self._smart_mode() and self.view:
+            _,boxes=self.view.smart_extract(rect)
+            for box in boxes:
+                x1,y1=self._canvas_xy(box[:2]);x2,y2=self._canvas_xy(box[2:])
+                self.canvas.create_rectangle(x1,y1,x2,y2,fill="#6ee7b7",stipple="gray50",outline="",tags=("selection-overlay","smart-highlight"))
+        self.rect_id=self.canvas.create_rectangle(l,t,r,b,outline="#0d9488",width=2,dash=(5,2),tags=("selection-overlay",))
+        if self._smart_mode() and self.index in self.smart_regions and self.smart_first is None:
+            for point in handle_points(rect).values():
+                x,y=self._canvas_xy(point)
+                self.canvas.create_rectangle(x-4,y-4,x+4,y+4,fill="#ffffff",outline="#0d9488",width=2,tags=("selection-overlay","smart-handle"))
+            x,y=self._close_xy(rect)
+            self.canvas.create_rectangle(x-8,y-8,x+8,y+8,fill="#0d9488",outline="",tags=("selection-overlay","smart-close"))
+            self.canvas.create_text(x,y,text="×",fill="white",font=("Segoe UI",11,"bold"),tags=("selection-overlay","smart-close"))
+    def _schedule_smart_redraw(self):
+        if self.smart_redraw is None:
+            def redraw():
+                self.smart_redraw=None
+                if not self.closing:self._draw_selection()
+            self.smart_redraw=self.root.after(25,redraw)
+    def smart_motion(self,event):
+        if not self.view or self.engine.active or not self._smart_mode():return
+        if self.smart_first is not None:
+            p=self._norm_point(event);a=self.smart_first
+            self.smart_preview=(min(a[0],p[0]),min(a[1],p[1]),max(a[0],p[0]),max(a[1],p[1]))
+            self._schedule_smart_redraw()
+        elif self.smart_edit is not None:
+            rect,handle,start=self.smart_edit
+            self.smart_preview=edit_rect(rect,handle,start,self._norm_point(event))
+            self._schedule_smart_redraw()
+    def _commit_smart(self,rect):
+        old=self.smart_regions.get(self.index)
+        self._clear_smart_gesture()
+        if not rect or (rect[2]-rect[0])*self.image_size[0]<3 or (rect[3]-rect[1])*self.image_size[1]<3:
+            self._restore_smart_region();self._draw_selection();return
+        text,_=self.view.smart_extract(rect)
+        if not text:
+            self._restore_smart_region();self._draw_selection()
+            self._set_pdf_status("No text in this rectangle; existing input retained");return
+        current=self.text_value()
+        capture=old[1].adjust(current,text) if old else Capture.create(current,text,self.append_var.get())
+        if capture is None:
+            self.modal_busy=True
+            try:replace=messagebox.askyesno(APP_TITLE,tr(self,"Input changed since this selection. Replace all input with the adjusted selection?"),default="no",parent=self.root)
+            finally:self.modal_busy=False
+            if not replace:
+                self._restore_smart_region();self._draw_selection();self._set_pdf_status("Selection adjustment cancelled");return
+            capture=Capture.create(current,text,False)
+        self.smart_regions[self.index]=(rect,capture)
+        self.selection=rect;self.selected_text=text
+        self.replace_text(capture.result,new_batch=bool(old) or not self.append_var.get())
+        self._draw_selection()
+        self._set_pdf_status(f"Selection: {len(text.splitlines())} rows • Review extracted values on the right")
+    def _smart_begin(self,event):
+        self._cancel_date_prompt()
+        region=self.smart_regions.get(self.index)
+        if region:
+            hit=self._smart_hit(event,region[0])
+            if hit=="close":self.close_smart_selection();return
+            if hit:
+                self.smart_edit=(region[0],hit,self._norm_point(event)); self.smart_preview=region[0]
+            else:self._set_pdf_status("Close the existing smart selection before creating another.")
+            return
+        point=self._norm_point(event)
+        if self.smart_first is None:
+            self.smart_first=point;self.smart_preview=(*point,*point);self._draw_selection()
+            self._set_pdf_status("Click the second corner (Esc to cancel)")
+        else:
+            a=self.smart_first
+            self._commit_smart((min(a[0],point[0]),min(a[1],point[1]),max(a[0],point[0]),max(a[1],point[1])))
     def _wheel(self,event,horizontal):
         count=max(1,abs(event.delta)//120)
         direction=-count*3 if event.delta>0 else count*3
@@ -891,15 +1060,25 @@ class Application:
     def _point(self,e):
         return self.canvas.canvasx(e.x),self.canvas.canvasy(e.y)
     def select_begin(self,e):
-        if not self.view or self.engine.active: return
+        if not self.view or self.engine.active or self.modal_busy: return
+        if self._smart_mode():
+            self.canvas.focus_set();self._smart_begin(e);return
         self.drag_start=self._point(e)
         self.selection=None
         self._draw_selection()
     def select_move(self,e):
+        if self._smart_mode():self.smart_motion(e);return
         if self.drag_start is None or self.engine.active: return
         self.selection=normalize_selection((*self.drag_start,*self._point(e)),(MARGIN,MARGIN),self.image_size)
         self._draw_selection()
     def select_end(self,e):
+        if self._smart_mode():
+            if self.smart_edit is not None and not self.engine.active:
+                rect,handle,start=self.smart_edit
+                updated=edit_rect(rect,handle,start,self._norm_point(e))
+                if updated==rect:self.cancel_smart_gesture()
+                else:self._commit_smart(updated)
+            return
         if self.drag_start is None or self.engine.active: return
         self.select_move(e); self.drag_start=None
         if self.selection:
@@ -1033,7 +1212,7 @@ class Application:
         if hasattr(self,"stop_btn"):
             self.stop_btn.configure(state="normal" if self.engine.active else "disabled")
     def _confirmation_snapshot(self,target):
-        if self.closing or self.modal_busy or self.input_needs_review or not self.date_confirm_var.get() or not self._can_inject():
+        if self.closing or self.modal_busy or self.smart_first is not None or self.smart_edit is not None or self.input_needs_review or not self.date_confirm_var.get() or not self._can_inject():
             return None
         if self.keyboard.foreground()!=target or not self.keyboard.is_target(target):return None
         focus=self.keyboard.focus_identity(target)
@@ -1096,6 +1275,8 @@ class Application:
         return sys.platform=="win32" and self.hotkeys.stop_ready
     def _start(self,target=None):
         if self.modal_busy:return
+        if self.smart_first is not None or self.smart_edit is not None:
+            self._cancel_date_prompt();self.engine.message="Finish or cancel the current selection before starting";self._refresh_status();return
         if self.input_needs_review:
             self._cancel_date_prompt()
             self.engine.message="Previous document input retained; select new text, edit it or explicitly confirm Review first"
@@ -1201,7 +1382,7 @@ class Application:
         values={"mode":self.mode_var.get(),"last_key":self.last_var.get(),
             "ignore_blank":self.blank_var.get(),"trim":self.trim_var.get(),
             "auto_date":self.auto_date_var.get(),"double_start":self.date_confirm_var.get(),
-            "append":self.append_var.get(),"zoom":self.zoom}
+            "append":self.append_var.get(),"zoom":self.zoom,"selection_mode":self.selection_mode_var.get()}
         # Do not persist input text, source filename, selection or row range.
         for key,var in (("char_ms",self.char_var),("line_ms",self.delay_var),
             ("action_ms",self.action_var),("pre_ms",self.pre_var),("countdown",self.count_var)):
@@ -1213,6 +1394,11 @@ class Application:
     def close(self):
         self.closing=True
         self._cancel_gutter()
+        if self.pdf_gutter_pending is not None:
+            try:self.root.after_cancel(self.pdf_gutter_pending)
+            except tk.TclError:pass
+            self.pdf_gutter_pending=None
+        self._clear_smart_gesture()
         self._cancel_date_prompt()
         self.engine.stop()
         if self.after_id:

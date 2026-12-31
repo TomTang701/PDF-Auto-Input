@@ -14,7 +14,7 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 
 | Capture & review | Keyboard input |
 | --- | --- |
-| Rectangle selection using PDF character coordinates | Automatic or manual row-by-row input |
+| Free rectangle or editable two-point smart selection using PDF coordinates | Automatic or manual row-by-row input |
 | Scroll, zoom, page navigation and rotation-aware extraction | Single Enter, Double Enter, Tab, Down, Custom, None |
 | Append selections across pages or apply an existing rectangle to a page range with cancellable preview | Adjustable character, row, inter-key and pre-input delays, countdown, start row |
 | Non-copyable line-number gutter and active-row highlight | Global configurable F1–F11 shortcuts |
@@ -23,17 +23,26 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 
 ## Quick start (Windows x64)
 
-1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.4.0/PDF_Auto_Input_v0.4.0_Windows_x64.exe) and double-click it. No other files or Python installation are required.
-2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.4.0/PDF_Auto_Input_v0.4.0_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
+1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.5.0/PDF_Auto_Input_v0.5.0_Windows_x64.exe) and double-click it. No other files or Python installation are required.
+2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.5.0/PDF_Auto_Input_v0.5.0_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
 3. Open a PDF (optionally use `samples/synthetic_statement.pdf` from the ZIP), drag a rectangle around a column and review extracted data.
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. With confirmation enabled (default), press F8 twice for each new run. The first press only shows the current action; the second starts the countdown. Manual next-row entry during a run remains one press.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
 
 By default, both **Auto Double Enter for date rows** and **Confirm start with two hotkey presses** are enabled independently. Date-only input automatically selects Double Enter; mixed/non-date input defaults to Single Enter when automatic date detection is enabled. The first F8 shows the actual row action next to the pointer without activating or clicking the popup. Press F8 again without moving the mouse to confirm; pointer movement, detectable external focus change, text/settings change or F10 cancels confirmation. Disable the second checkbox for one-press startup. No F7 shortcut is reserved.
 
-Local preferences remember language, hotkeys, custom sequences, input mode, delays, zoom, automatic date detection, two-press confirmation, cleanup options and append setting. The explicitly selected row action is retained with auto-date disabled; date detection reclassifies new input when enabled. Source PDF paths, extracted text, row bounds and pending confirmation are never saved. Settings are validated and saved on close to the existing local preferences file. Windows may not expose an application's individual spreadsheet cell; verify the destination before input.
+Local preferences remember selection mode, language, hotkeys, custom sequences, input mode, delays, zoom, automatic date detection, two-press confirmation, cleanup options and append setting. The explicitly selected row action is retained with auto-date disabled; date detection reclassifies new input when enabled. Source PDF paths, extracted text, row bounds and pending confirmation are never saved. Settings are validated and saved on close to the existing local preferences file. Windows may not expose an application's individual spreadsheet cell; verify the destination before input.
 
 Double Enter sends two distinct Enter events with a configurable key gap (default 200 ms); the configured row delay runs afterward. Set **Before row** if the destination needs more time to prepare a field. **Custom** supports 1–20 standard keyboard keys. Click Add, press one key, and it is appended immediately. Repeat only when you want to add another key; use Move up / Move down / Remove, then Save sequence. The focused editor does not monitor keys in the background. Modifier chords, system keys and the active Start/Stop hotkeys are rejected. NumPad digit/arrow keys check Num Lock. Save the sequence and inter-key delay for reuse. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
+
+## v0.5.0: precision selection
+
+- Choose **Free rectangle** (the original drag behavior) or **Two-point smart** in Selection mode. Click one corner, move the pointer to preview, then click the opposite corner. Escape cancels an incomplete gesture.
+- Smart mode highlights whole text tokens selected by majority overlap; a partial neighboring token is excluded. PDF coordinates, not raster pixels, determine the result. Always review the highlighted text and extracted rows, especially tightly spaced columns.
+- Drag any of eight handles to resize, or drag the interior to move the persistent rectangle. Releasing updates the captured text; **×** closes the selection without deleting the text. Zoom and scroll preserve geometry; navigating away hides a committed selection and returning restores it. Open a new document to clear old geometry.
+- Adjusting a capture replaces its original block, preserving subsequently appended rows when the original editor content still matches. If manual edits or other changes make replacement ambiguous, the default choice is to keep the current text and old rectangle. Undo restores prior editor data. No selection geometry or document text is persisted to preferences.
+- A separate, read-only PDF row-number gutter follows actual text baselines and scroll/zoom, counting all visible text rows including headers. At dense zooms overlapping labels are omitted without renumbering. Selected source rows are highlighted in the gutter, in either selection mode. Row numbers cannot be captured or copied; irregular PDF columns are not automatically numbered.
+- The selected mode is remembered. Existing modes, input shortcuts and date detection remain unchanged; input cannot start during an unfinished two-point selection.
 
 ## v0.4.0: confirm without losing focus
 

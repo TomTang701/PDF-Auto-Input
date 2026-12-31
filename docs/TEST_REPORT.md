@@ -1,5 +1,9 @@
 # PDF Auto Input — 测试报告
 
+## v0.5.0
+- Local Linux: 119 tests, 103 passed, 16 skipped (desktop and Windows-native checks unavailable); no failures. Portable folder static PE/bootstrap and source consistency checks passed. Smart extraction tests cover full financial tokens, adjacent columns, explicit spaces, rotation, blank pages, batch capture, adjustable geometry, append protection, preferences and source row label alignment and selected-row highlighting.
+- Windows CI tests interactive two-point selection, preview, resize, scrolling, row labels, manual-edit conflict, undo, page restoration, native hotkeys and packaged EXE startup. Final Windows verification counts are recorded with the release. Real Sage 50 workflows still require user acceptance.
+
 ## v0.4.0
 - Headless checks verify the two-press confirmation state machine, cursor/setting reset, exact initial focus guard and configuration allowlist/migration. Native Windows CI exercises actual F8 and F10, cursor movement, mode label preview and real text injection; separate GUI restart test verifies saved settings. See matching CI results for actual pass counts.
 

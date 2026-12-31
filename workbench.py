@@ -109,15 +109,16 @@ class BatchResult:
 
 class BatchSession:
     """One PDF document and one page per UI tick. Close on completion/cancellation."""
-    def __init__(self,path,rect,source_size):
+    def __init__(self,path,rect,source_size,smart=False):
         self.doc=PDFDocument(path)
         self.rect=rect
         self.source_size=source_size
+        self.smart=smart
     def read_page(self,index):
         page=self.doc.page(index)
         if abs(page.width-self.source_size[0])>2 or abs(page.height-self.source_size[1])>2:
             return BatchPage(index+1,"","Different page size — skipped")
-        text=page.extract(self.rect)
+        text=page.smart_extract(self.rect)[0] if self.smart else page.extract(self.rect)
         return BatchPage(index+1,text,"Ready for review" if text else "No selected text — skipped")
     def close(self):self.doc.close()
 
@@ -249,7 +250,7 @@ def _valid_template_geometry(rect,page_size):
 
 LOCAL_SETTING_DEFAULTS={"double_start":True,"auto_date":True,"mode":"Automatic","row_action":"Enter",
     "char_ms":30,"line_ms":200,"action_ms":200,"pre_ms":0,"countdown":1,
-    "last_key":True,"ignore_blank":False,"trim":False,"append":False,"zoom":100}
+    "last_key":True,"ignore_blank":False,"trim":False,"append":False,"zoom":100,"selection_mode":"Free rectangle"}
 LOCAL_SETTING_LIMITS={"char_ms":(0,1000),"line_ms":(0,5000),"action_ms":(0,5000),"pre_ms":(0,5000),"countdown":(0,10)}
 LOCAL_ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -296,6 +297,8 @@ class Preferences:
                 valid=type(value) is int and value in LOCAL_ZOOMS
             elif name=="mode":
                 valid=value in ("Automatic","Manual")
+            elif name=="selection_mode":
+                valid=value in ("Free rectangle","Two-point smart")
             elif name=="row_action":
                 valid=value in DISPLAY_KEYS
             else:

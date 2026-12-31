@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.5.0 — 2026-12-30
+
+- Add two-point smart selection with original-coordinate word highlighting, eight resize handles, movement, explicit close and per-page restoration. Original free rectangle mode remains the default.
+- Adjust captures without duplicate appends; preserve later appended rows when safe and require explicit confirmation for conflicting edits. Escape cancels unfinished gestures; input cannot start during a gesture.
+- Add a non-selectable source PDF row-number gutter following actual text coordinates, with stable numbers at every zoom and scroll position and actual selected-row highlighting.
+- Remember selection mode locally, never document paths, selected text or active geometry. Smart extraction preserves original punctuation and explicit internal spaces.
+
 ## v0.4.0 — 2026-12-30
 
 - Optional two-press Start hotkey confirmation, enabled by default: non-activating reminder at the pointer; second press starts if cursor, detectable focus, configured action and data are unchanged. Mouse movement or Stop resets confirmation.

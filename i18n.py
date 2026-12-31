@@ -2,6 +2,15 @@
 import re
 
 ZH={
+"Selection mode":"选区模式","Free rectangle":"自由框选","Two-point smart":"两点智能框选",
+"Click two corners to select":"点击两个角点框选","Click the second corner (Esc to cancel)":"点击第二个角点（Esc 取消）",
+"Drag handles to adjust; × closes selection":"拖动手柄调整；× 关闭选区","Selection adjustment cancelled":"已取消选区调整",
+"Selection closed; extracted text retained":"选区已关闭；保留提取文本",
+"Input changed since this selection. Replace all input with the adjusted selection?":"本次提取后的输入已变化。是否用调整后的选区替换全部输入？",
+"Close the existing smart selection before creating another.":"请先关闭当前智能选区，再创建新选区。",
+"Close the existing smart selection before applying a template.":"请先关闭当前智能选区，再应用模板。",
+"Finish or cancel the current selection before starting":"请完成或取消当前选区，再开始录入",
+"Finish or cancel the current selection before applying a template":"请完成或取消当前选区，再应用模板",
 "  •  Select PDF text, review, then type into another app":"  •  PDF 框选、校对、键盘录入",
 "Hotkeys…":"快捷键…","Open PDF…":"打开 PDF…","Append selections":"追加选区",
 "Apply selection to pages…":"批量应用选区…","Templates…":"选区模板…","Open or drop a PDF file here.":"点击打开或拖入 PDF 文件。",
@@ -148,7 +157,7 @@ PATTERNS=[
 (r"(F\d+) unavailable \(already registered\?\)","{0} 不可用（可能已被占用）"),
 (r"(.+) must be (\d+)–(\d+)","{0} 必须在 {1}–{2} 范围内"),
 (r"(.+) — stopped; inspect the target before starting again","{0} — 已终止；再次开始前请检查目标"),
-(r"([^•]+) • (Drag over the text column|No selectable text layer on this page\. OCR is not used\.)","{0} • {1}"),
+(r"([^•]+) • (Drag over the text column|Click two corners to select|Click the second corner \(Esc to cancel\)|Drag handles to adjust; × closes selection|No selectable text layer on this page\. OCR is not used\.)","{0} • {1}"),
 ]
 
 def translate(language,text):

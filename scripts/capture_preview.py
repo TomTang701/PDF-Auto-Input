@@ -25,9 +25,11 @@ def main():
         zoom=max((z for z in ZOOMS if z/100<=scale),default=50)
         app.set_zoom(zoom);root.update()
         rect=(420/612,50/792,560/612,650/792)
-        app.selection=rect;app.selected_text=app.view.extract(rect)
+        app.selection_mode_var.set("Two-point smart")
+        app._commit_smart(rect)
         assert app.selected_text.splitlines()==AMOUNTS
-        app.replace_text(app.selected_text);app._draw_selection();app.settings_canvas.yview_moveto(0)
+        assert len(app.canvas.find_withtag("smart-handle"))==8
+        app.settings_canvas.yview_moveto(0)
         root.update();time.sleep(.25);root.update()
         x,y=root.winfo_rootx(),root.winfo_rooty()
         w,h=root.winfo_width(),root.winfo_height()
