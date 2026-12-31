@@ -23,9 +23,9 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 
 ## Quick start (Windows x64)
 
-1. Download the folder-portable ZIP from Releases and **extract the entire archive**.
-2. Double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Keep its bundled `python/` and `app/` folders adjacent.
-3. Open `samples/synthetic_statement.pdf`. Drag a rectangle around a column and review the extracted data.
+1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.4.0/PDF_Auto_Input_v0.4.0_Windows_x64.exe) and double-click it. No other files or Python installation are required.
+2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.4.0/PDF_Auto_Input_v0.4.0_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
+3. Open a PDF (optionally use `samples/synthetic_statement.pdf` from the ZIP), drag a rectangle around a column and review extracted data.
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. With confirmation enabled (default), press F8 twice for each new run. The first press only shows the current action; the second starts the countdown. Manual next-row entry during a run remains one press.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
 

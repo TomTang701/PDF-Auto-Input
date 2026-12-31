@@ -6,9 +6,9 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 ## 直接使用（不需要安装 Python）
 
-1. **完整解压 ZIP。不要只把 EXE 单独复制出来。** 便携版 EXE 和 `python/`、`app/` 同属一个 dist 文件夹。
-2. 双击 **`dist\PDF_Auto_Input.exe`**。例如将项目解压至 `C:\Users\你的用户名\Downloads\PDF_Auto_Input`，EXE 就是 `C:\Users\你的用户名\Downloads\PDF_Auto_Input\dist\PDF_Auto_Input.exe`。
-3. 点击 Open PDF，或将 `samples\synthetic_statement.pdf` 拖到左侧预览。
+1. **推荐：[下载独立 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.4.0/PDF_Auto_Input_v0.4.0_Windows_x64.exe)，直接双击运行。** 无需安装 Python 或下载其他文件。
+2. **备用方式：[下载便携 ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.4.0/PDF_Auto_Input_v0.4.0_Windows_x64.zip)**，完整解压后双击 `dist\PDF_Auto_Input.exe`。仅此文件夹版需要保留相邻的 `python/` 和 `app/`。
+3. 点击 Open PDF 打开自己的 PDF；也可使用 ZIP 中的 `samples\synthetic_statement.pdf` 测试。
 4. 在第 1 页从金额列第一行上方到最后一行下方拖出矩形；右侧应出现 24 行，例如第一行 `$1,234.56`、最后一行 `$12.05`。先核对文本，必要时编辑。第二页空白，用于测试无文字层提示。
 5. 直接打开记事本或执行 `run_test_window.bat`，聚焦一个测试输入框。
 6. 设置 After each row、字符间隔、行间延迟、起始行等。默认先按两次 **F8** 确认启动；自动模式连续输入，手动模式启动后每次按 F8 输入下一行。也可按应用里的 Start，然后在倒计时期间切换目标窗口。
