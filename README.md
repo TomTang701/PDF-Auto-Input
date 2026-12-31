@@ -29,45 +29,54 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. With confirmation enabled (default), press F8 twice for each new run. The first press only shows the current action; the second starts the countdown. Manual next-row entry during a run remains one press.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
 
-By default, both **Auto Double Enter for date rows** and **Confirm start with two hotkey presses** are enabled independently. Date-only input automatically selects Double Enter; mixed/non-date input defaults to Single Enter when automatic date detection is enabled. The first F8 shows the actual row action next to the pointer without activating or clicking the popup. Press F8 again without moving the mouse to confirm; pointer movement, detectable external focus change, text/settings change or F10 cancels confirmation. Disable the second checkbox for one-press startup. No F7 shortcut is reserved.
+## Core workflows
 
-Local preferences remember selection mode, language, hotkeys, custom sequences, input mode, delays, zoom, automatic date detection, two-press confirmation, cleanup options and append setting. The explicitly selected row action is retained with auto-date disabled; date detection reclassifies new input when enabled. Source PDF paths, extracted text, row bounds and pending confirmation are never saved. Settings are validated and saved on close to the existing local preferences file. Windows may not expose an application's individual spreadsheet cell; verify the destination before input.
+The screenshots below are from the actual Windows application using synthetic data. Click any image to open its full-size preview.
 
-Double Enter sends two distinct Enter events with a configurable key gap (default 200 ms); the configured row delay runs afterward. Set **Before row** if the destination needs more time to prepare a field. **Custom** supports 1–20 standard keyboard keys. Click Add, press one key, and it is appended immediately. Repeat only when you want to add another key; use Move up / Move down / Remove, then Save sequence. The focused editor does not monitor keys in the background. Modifier chords, system keys and the active Start/Stop hotkeys are rejected. NumPad digit/arrow keys check Num Lock. Save the sequence and inter-key delay for reuse. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
+### 1. Extract and adjust a PDF column
 
-## v0.5.0: precision selection
+1. Open a text-based PDF and choose **Free rectangle** (drag) or **Two-point smart** (click one corner, then click the opposite corner). Move the pointer between clicks to preview; press Esc to cancel an unfinished gesture.
+2. Smart selection completes whole text tokens using PDF coordinates and majority overlap rather than raster pixels. Text and original source-row numbers are highlighted; numbers in the left gutter are visual only. Review extracted values, especially close adjacent columns.
+3. Resize with eight handles or drag the rectangle interior to move. Releasing updates the captured rows. Zooming, scrolling and returning from another page preserve the confirmed rectangle. Click × to close without clearing text.
+4. Adjustment replaces the captured block, not an additional copy. Later appended rows are retained when safe; ambiguous manual edits require explicit confirmation (default cancel). Use **Undo** to restore the previous editor content.
 
-- Choose **Free rectangle** (the original drag behavior) or **Two-point smart** in Selection mode. Click one corner, move the pointer to preview, then click the opposite corner. Escape cancels an incomplete gesture.
-- Smart mode highlights whole text tokens selected by majority overlap; a partial neighboring token is excluded. PDF coordinates, not raster pixels, determine the result. Always review the highlighted text and extracted rows, especially tightly spaced columns.
-- Drag any of eight handles to resize, or drag the interior to move the persistent rectangle. Releasing updates the captured text; **×** closes the selection without deleting the text. Zoom and scroll preserve geometry; navigating away hides a committed selection and returning restores it. Open a new document to clear old geometry.
-- Adjusting a capture replaces its original block, preserving subsequently appended rows when the original editor content still matches. If manual edits or other changes make replacement ambiguous, the default choice is to keep the current text and old rectangle. Undo restores prior editor data. No selection geometry or document text is persisted to preferences.
-- A separate, read-only PDF row-number gutter follows actual text baselines and scroll/zoom, counting all visible text rows including headers. At dense zooms overlapping labels are omitted without renumbering. Selected source rows are highlighted in the gutter, in either selection mode. Row numbers cannot be captured or copied; irregular PDF columns are not automatically numbered.
-- The selected mode is remembered. Existing modes, input shortcuts and date detection remain unchanged; input cannot start during an unfinished two-point selection.
+The [main window screenshot](docs/images/app-preview-v0.5.0.png) shows a selected amount column, highlighted source rows and the extracted values. The source gutter counts actual text rows including headers; at dense zooms some overlapping labels are omitted without changing their numbers. Irregular columns are not automatically numbered.
 
-## v0.4.0: confirm without losing focus
+### 2. Capture the same column across pages
 
-- Two-press F8 confirmation (default on) with a non-interactive, mouse-positioned mode reminder.
-- Mouse movement, detectable focus change, text/settings change, or F10 clears the pending first press. No extra mouse click and no F7 binding.
-- Independent automatic date detection (default on), plus expanded local configuration persistence.
+Draw a selection on a representative page, click **Apply selection to pages…**, and enter a range such as `1-5,8`. The preview shows page numbers, row counts, status and first/last values. Select only valid pages after checking layout consistency; pages with different dimensions or no selected text are skipped. Confirm to apply or cancel without changing input. Enable **Append selections** to keep earlier values; Undo reverses a committed batch.
 
-## v0.3.2: number generation
+[![Real batch capture preview with selectable and skipped pages](docs/images/v0.5.0/batch-preview.png)](docs/images/v0.5.0/batch-preview.png)
 
-Click **Generate numbers…** above the input editor. Enter a starting value, step and row count (1–10,000), then choose **Generate and replace**. For example, 1001 / 1 / 5 creates 1001 through 1005, one per line. Negative and decimal steps work without floating-point rounding. The replacement is undoable, resets the input range and defaults to Single Enter; it never starts keyboard output. Review the numbers before pressing F8.
+### 3. Generate numbers without a PDF
 
-## v0.3.1 usability improvements
+Click **Generate numbers…**, enter a starting value, increment and row count (1–10,000), then **Generate and replace**. Values `1001 / 1 / 5` generate 1001 through 1005, one per line. Exact decimal and negative increments, including zero, are supported. This replaces the editor contents and resets the row range; Undo restores the old content. Generation never starts input automatically.
 
-- Six basic row actions; keyboard-driven single-key capture for custom sequences. Default countdown is 1 second and adjustable.
-- The settings panel has its own scrollbars, independently of the PDF preview; Start / Stop / progress stay visible at the bottom of a smaller window.
-- Review detects amount, date or general-text context and shows relevant informational hints without changing the original text.
-- Removed the redundant preset UI; saved legacy preference data remains intact and templates can still be reused.
+[![Number generation with start, increment and row count](docs/images/v0.5.0/number-generator.png)](docs/images/v0.5.0/number-generator.png)
 
-## v0.3 improvements
+### 4. Build a custom row action
 
-- Choose **English / 简体中文** at the top of the window. The language is remembered, and changing it never touches the input data or canonical key settings.
-- **Start row / End row** use original source row numbers (inclusive); 0 for End row means through the last row. A fresh replacement/clear resets the range; repeated F8 uses the existing range.
-- **Templates…** saves a normalized PDF rectangle with its page size and nonsensitive input settings. On a compatible page, explicitly apply a saved template and review extracted text before F8. Different page size is rejected; no document paths or text are stored.
-- Date confirmation is centered within the main window as it moves or resizes. The automatic/date-confirmation checkboxes and manual row action are unchanged.
-- The single-column workflow remains the default. Multi-column alignment is deferred until it can be verified without increasing risk in financial data entry.
+Choose **Custom** under **After each row**, then **Edit sequence…**. Click **Add** and press one key, repeat for each additional key, then use **Move up**, **Move down** or **Remove** to adjust its order. Save the sequence and key gap. Example: `Enter → Tab → Down`. The sequence supports up to 20 standard keys. System keys, modifier chords and the active start/stop hotkeys are rejected; NumPad keys check Num Lock. Capture operates only in the focused editor, not through background key logging.
+
+[![Custom row-action sequence with reorder and key gap controls](docs/images/v0.5.0/custom-sequence.png)](docs/images/v0.5.0/custom-sequence.png)
+
+### 5. Confirm and start without losing target focus
+
+1. Select the destination field in the other application. Press **F8** once. The non-interactive reminder next to the mouse shows the actual row action, without taking focus.
+2. Press **F8** again without moving the mouse to start the configured countdown. Moving the pointer, detectable focus change, text/settings change or F10 cancels confirmation. Manual next-row input during a run needs only one F8. **F10** immediately stops.
+3. Both **Auto Double Enter for date rows** and **Confirm start with two hotkey presses** are enabled independently by default; date-only inputs automatically select Double Enter. Disable the second checkbox for a one-press start. No F7 binding is reserved.
+
+[![Actual two-press start reminder above an isolated synthetic Windows target](docs/images/v0.5.0/start-confirmation.png)](docs/images/v0.5.0/start-confirmation.png)
+
+## Other controls
+
+- **Row actions:** Single Enter, Double Enter, Tab, Down, Custom, None. Double Enter sends distinct key events; Key gap defaults to 200 ms and the row delay runs afterward. Before row provides extra field-preparation time. Default countdown is 1 second; delays are adjustable.
+- **Review:** Read-only date, amount and text context with amount subtotal and possible repeat/non-amount alerts. Original values are not rewritten. Start/End row are inclusive original editor row numbers; End row 0 means all.
+- **Templates:** Save normalized selection geometry, page size and nonsensitive input settings for compatible pages. Explicitly apply and review before F8. The program rejects mismatched page sizes.
+- **Preferences:** Language (English / 简体中文), selection mode, hotkeys, custom sequence, delays, zoom, date detection and cleanup are remembered. PDF paths, editor data, current selection, row bounds and pending confirmation are never saved. The settings panel scrolls independently, with Start/Stop visible.
+- **Safety:** The original target window is monitored, but Windows may not expose individual spreadsheet cells. After a stop, check for partially typed values and choose the correct Start row before restarting. There is no automatic resume or replay. Test with synthetic data before financial records.
+
+For historical version details, see the [changelog](CHANGELOG.md). This version deliberately keeps a simple single-column workflow.
 
 ## Build from source
 
@@ -82,6 +91,7 @@ py -3.12-64 -m venv .venv-win
 
 ## Architecture
 - `pdf_extract.py`: PDFium geometry and original text selection.
+- `smart_selection.py`: guarded editable selection geometry, capture replacement and visual row labels.
 - `workbench.py`: multi-page capture, numeric review and local preferences.
 - `i18n.py`: independent English / Simplified Chinese UI catalog.
 - `input_engine.py`: nonblocking, testable row/character/action state machine.
@@ -98,7 +108,7 @@ py -3.12-64 -m venv .venv-win
 
 ## Verification and limits
 
-For v0.3.1, see the release's verified local and Windows test results. See the release notes for Windows CI, native repeated F8 and packaged executable startup results. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
+v0.5.0: [Windows CI #26](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52904719747) passed 117 tests; two portable-only checks passed locally. Real GUI interactions, native keyboard injection, PyInstaller build and packaged launch passed. See the [test report](docs/TEST_REPORT.md) for details. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
 
 The tool deliberately avoids automatic tax/accounting decisions. Review extracted amounts, duplicated values, page layouts and destination focus. It stops if the original target window changes, but cannot guarantee that the intended cell within the same window remains focused. No attempt is made to bypass Windows privilege restrictions.
 

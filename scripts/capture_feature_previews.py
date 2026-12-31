@@ -145,7 +145,7 @@ def main():
             def batch_ready(w):
                 return any(isinstance(child,ttk.Button) and child.cget('text')=='Apply selected pages' and str(child.cget('state'))=='normal' for child in descend(w))
             with patch('app.simpledialog.askstring',return_value='1-2'):
-                modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready,prepare=lambda w:w.geometry('800x300'))
+                modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready)
             capture_prompt(app,root)
         finally:
             if app:app.close()
