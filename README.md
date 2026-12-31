@@ -4,7 +4,7 @@
 
 Designed for repetitive financial and spreadsheet data entry, without sending documents to the cloud or relying on clipboard injection. It extracts the existing PDF text layer; it does not use OCR.
 
-[![PDF Auto Input v0.4.0 main window with synthetic PDF and extracted amounts](docs/images/app-preview.png)](docs/images/app-preview.png)
+[![PDF Auto Input v0.5.0 smart selection, highlighted PDF rows and extracted amounts](docs/images/app-preview.png)](docs/images/app-preview.png)
 
 *Actual Windows GUI; synthetic example data only.*
 
