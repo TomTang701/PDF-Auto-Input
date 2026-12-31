@@ -185,7 +185,7 @@ class GuiTest(unittest.TestCase):
                 self.assertTrue(within(app.progress,root))
                 self.assertLess(app.settings_canvas.yview()[1],1)
                 app.settings_canvas.yview_moveto(1);root.update()
-                self.assertTrue(within(app.date_confirm_check,app.settings_canvas))
+                self.assertTrue(within(app.date_confirm_check,app.settings_canvas),f"checkbox={app.date_confirm_check.winfo_geometry()} root_y={app.date_confirm_check.winfo_rooty()}, viewport={app.settings_canvas.winfo_geometry()} root_y={app.settings_canvas.winfo_rooty()}, scroll={app.settings_canvas.yview()}")
                 self.assertTrue(within(app.start_btn,root))
                 app.settings_canvas.yview_moveto(0);root.update()
                 self.assertTrue(within(app.row_action_box,app.primary_settings))

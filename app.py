@@ -270,7 +270,7 @@ class Application:
 
         right.columnconfigure(0,weight=1)
         right.rowconfigure(1,weight=3,minsize=62)
-        right.rowconfigure(4,weight=2,minsize=65)
+        right.rowconfigure(4,weight=2,minsize=112)
         textbar=ttk.Frame(right); textbar.grid(row=0,column=0,sticky="ew",pady=(0,5))
         textheading=ttk.Frame(textbar);textheading.pack(fill="x")
         ttk.Label(textheading,text="Input text",style="Section.TLabel").pack(side="left")
@@ -319,7 +319,7 @@ class Application:
         self.primary_settings=primary
         primary.columnconfigure(0,weight=1);primary.columnconfigure(1,weight=1)
         settings=ttk.Frame(right);settings.grid(row=4,column=0,sticky="nsew")
-        settings.columnconfigure(0,weight=1);settings.rowconfigure(1,weight=1)
+        settings.columnconfigure(0,weight=1);settings.rowconfigure(1,weight=1,minsize=58)
         setting_heading=ttk.Frame(settings);setting_heading.grid(row=0,column=0,columnspan=2,sticky="ew",pady=(0,3))
         ttk.Label(setting_heading,text="Timing & range",style="Section.TLabel").pack(side="left")
         self.advanced_var=tk.BooleanVar(value=self.preferences.settings["advanced_open"])
@@ -339,6 +339,11 @@ class Application:
         self.settings_window=self.settings_canvas.create_window(0,0,anchor="nw",window=options)
         def resize_settings(_=None):
             width=max(self.settings_canvas.winfo_width(),options.winfo_reqwidth())
+            if options.winfo_reqwidth()>self.settings_canvas.winfo_width()+2:
+                settings_x.grid()
+            else:
+                settings_x.grid_remove()
+                self.settings_canvas.xview_moveto(0)
             if abs(float(self.settings_canvas.itemcget(self.settings_window,"width") or 0)-width)>0.5:
                 self.settings_canvas.itemconfigure(self.settings_window,width=width)
             bbox=self.settings_canvas.bbox(self.settings_window)
@@ -435,9 +440,12 @@ class Application:
         for event in ("<MouseWheel>","<Button-4>","<Button-5>"):self.settings_canvas.bind(event,scroll_settings,add="+")
         footer=ttk.Frame(right);self.footer=footer;footer.grid(row=5,column=0,sticky="ew",pady=(4,0))
         self.action_summary=tk.StringVar()
-        ttk.Label(footer,textvariable=self.action_summary,style="Subtitle.TLabel").pack(anchor="w")
+        self.action_summary_label=ttk.Label(footer,textvariable=self.action_summary,style="Subtitle.TLabel",wraplength=350)
+        self.action_summary_label.pack(anchor="w",fill="x")
+        footer.bind("<Configure>",lambda e:self.action_summary_label.configure(wraplength=max(100,e.width-5)))
         self.key_var.trace_add("write",lambda *_:self._refresh_action_summary())
         self.mode_var.trace_add("write",lambda *_:self._refresh_action_summary())
+        for var in (self.blank_var,self.trim_var,self.last_var):var.trace_add("write",lambda *_:self._refresh_action_summary())
         self._refresh_action_summary()
         actions=ttk.Frame(footer); actions.pack(fill="x",pady=(2,3))
         self.start_btn=ttk.Button(actions,text="Start  F8",command=self.start_button,style="Start.TButton")
@@ -476,7 +484,11 @@ class Application:
         else:self.settings_canvas.yview_moveto(0)
     def _refresh_action_summary(self):
         if hasattr(self,"action_summary"):
-            self.action_summary.set(f"{tr(self,self.key_var.get())}  ·  {tr(self,self.mode_var.get())}")
+            labels=[self.key_var.get(),self.mode_var.get()]
+            if self.blank_var.get():labels.append("Ignore blank rows")
+            if self.trim_var.get():labels.append("Trim spaces")
+            if not self.last_var.get():labels.append("No final action")
+            self.action_summary.set("  ·  ".join(tr(self,label) for label in labels))
     def _set_pdf_status(self,text):
         self.pdf_status_source=text
         self.pdf_status.set(tr(self,text))

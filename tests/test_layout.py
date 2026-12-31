@@ -58,6 +58,7 @@ class LayoutLogicTests(unittest.TestCase):
                 app.action_var.set("450");app.blank_var.set(True);app.advanced_btn.invoke();root.update()
                 self.assertFalse(app.advanced_frame.winfo_ismapped())
                 self.assertEqual(app._config().action_ms,450);self.assertTrue(app._config().ignore_blank)
+                self.assertIn("忽略空行",app.action_summary.get())
                 app.key_var.set("Custom");root.update()
                 self.assertTrue(inside(app.seq_edit_btn,app.primary_settings))
                 app.pane_sizer.percent=45;app.pane_sizer.apply();root.update()
