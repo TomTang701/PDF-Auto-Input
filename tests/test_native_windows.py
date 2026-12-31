@@ -237,6 +237,8 @@ class NativeWindows(unittest.TestCase):
             def armed():
                 return app.start_confirmation.pending is not None and app.date_prompt_panel is not None
             physical(0x42);pump_until(armed);check_focus()
+            labels=[w.cget("text") for w in app.date_prompt_panel.winfo_children()[0].winfo_children()]
+            self.assertEqual(labels,["Single Enter","F8 again to start · Move mouse to cancel"])
             self.assertFalse(app.engine.active)
             # Moving away and returning cannot revive a prior confirmation.
             self.assertTrue(U.SetCursorPos(x+8,y));pump_until(lambda:not armed())

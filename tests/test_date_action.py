@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
 import tkinter as tk
-from app import Application
+from app import Application, start_hint_text
 from input_engine import StartConfirmation
 from win_input import popup_position
 
@@ -73,6 +73,9 @@ class DateActionTests(unittest.TestCase):
         self.assertFalse(Application._should_confirm_start(self.app,123))
 
 class StartConfirmationTests(unittest.TestCase):
+    def test_hint_uses_dynamic_hotkey_both_languages(self):
+        self.assertEqual(start_hint_text("en","F6"),"F6 again to start · Move mouse to cancel")
+        self.assertEqual(start_hint_text("zh","F6"),"再按 F6 开始 · 移动鼠标取消")
     def test_two_presses_and_consumption(self):
         gate=StartConfirmation()
         snapshot=("window","focus",(100,100),"Enter","data")

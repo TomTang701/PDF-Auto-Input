@@ -22,6 +22,9 @@ ZOOMS=(50,75,100,125,150,175,200,250,300)
 def tr(context,text):
     return translate(getattr(context,"language","en"),text)
 
+def start_hint_text(language,key):
+    return translate(language,"{key} again to start · Move mouse to cancel").format(key=key)
+
 def static_text_widgets(parent):
     """Yield canonical static labels, excluding textvariables/user content."""
     for child in parent.winfo_children():
@@ -1050,8 +1053,7 @@ class Application:
         label="Single Enter" if key=="Enter" else key
         if key=="Custom":label=" → ".join(snapshot[3].row_sequence)
         ttk.Label(content,text=tr(self,label),style="Section.TLabel",wraplength=320).pack(anchor="center")
-        ttk.Label(content,text=tr(self,"Press {key} again to start").format(key=self.preferences.hotkeys[0]),style="Subtitle.TLabel").pack(anchor="center",pady=(3,0))
-        ttk.Label(content,text=tr(self,"Move mouse to cancel confirmation"),style="Subtitle.TLabel").pack(anchor="center")
+        ttk.Label(content,text=start_hint_text(self.language,self.preferences.hotkeys[0]),style="Subtitle.TLabel").pack(anchor="center",pady=(3,0))
         try:
             self.keyboard.show_mouse_popup(panel)
             if self._confirmation_snapshot(target)!=snapshot:
