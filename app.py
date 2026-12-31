@@ -315,8 +315,14 @@ class Application:
         ys=ttk.Scrollbar(prev_frame,orient="vertical",command=self.canvas.yview); ys.grid(row=0,column=2,sticky="ns")
         xs=ttk.Scrollbar(prev_frame,orient="horizontal",command=self.canvas.xview); xs.grid(row=1,column=1,sticky="ew")
         def pdf_yscroll(first,last):
+            changed=tuple(map(float,ys.get()))!=tuple(map(float,(first,last)))
             ys.set(first,last);self._schedule_pdf_gutter()
-        self.canvas.configure(xscrollcommand=xs.set,yscrollcommand=pdf_yscroll)
+            if changed and hasattr(self,"loupe"):self.loupe.hide()
+        def pdf_xscroll(first,last):
+            changed=tuple(map(float,xs.get()))!=tuple(map(float,(first,last)))
+            xs.set(first,last)
+            if changed and hasattr(self,"loupe"):self.loupe.hide()
+        self.canvas.configure(xscrollcommand=pdf_xscroll,yscrollcommand=pdf_yscroll)
         self.canvas.bind("<Configure>",lambda _:self._schedule_pdf_gutter(),add="+")
         self.pdf_gutter.bind("<MouseWheel>",lambda e:self._wheel(e,False))
         self.pdf_gutter.bind("<Button-4>",lambda e:self.canvas.yview_scroll(-3,"units"))

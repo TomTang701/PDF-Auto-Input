@@ -89,6 +89,11 @@ class PDFTools(unittest.TestCase):
                 self.assertTrue(app.canvas.find_withtag("loupe"))
                 app.select_end(SimpleNamespace(x=pos.x+25,y=pos.y+25,state=0));root.update()
                 self.assertFalse(app.canvas.find_withtag("loupe"))
+                app.set_zoom(150);app.loupe_var.set(False);app.canvas.xview_moveto(0);app.canvas.yview_moveto(0);root.update()
+                app.loupe.motion(SimpleNamespace(x=MARGIN+100,y=MARGIN+50,state=0x20000));app.loupe.render_now();root.update()
+                self.assertTrue(app.canvas.find_withtag("loupe"))
+                app.loupe.release();root.update()
+                self.assertFalse(app.canvas.find_withtag("loupe"))
                 app.close();app=None
         finally:
             if app:app.close()

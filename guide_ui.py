@@ -85,8 +85,8 @@ class GuideUI:
         w.title(self.tr("User guide")+f" · v{VERSION}")
         # Normal toplevel with native minimize/maximize controls; no grab.
         w.resizable(True,True)
-        ww=min(1020,max(650,self.root.winfo_screenwidth()-70));hh=min(750,max(490,self.root.winfo_screenheight()-100))
-        x=max(0,(self.root.winfo_screenwidth()-ww)//2);y=max(0,(self.root.winfo_screenheight()-hh)//2)
+        ww=min(1020,max(650,self.root.winfo_screenwidth()-70));hh=min(750,max(420,self.root.winfo_screenheight()-150))
+        x=max(0,(self.root.winfo_screenwidth()-ww)//2);y=max(0,(self.root.winfo_screenheight()-50-hh)//2)
         w.geometry(f"{ww}x{hh}+{x}+{y}");w.minsize(580,420);w.protocol("WM_DELETE_WINDOW",self.close)
         frame=ttk.Frame(w,padding=10);frame.pack(fill="both",expand=True)
         self.heading=ttk.Label(frame,text=self.tr("User guide")+f"  ·  v{VERSION}",style="Title.TLabel");self.heading.pack(anchor="w",pady=(0,8))

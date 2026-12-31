@@ -12,9 +12,10 @@ def lens_visible(inside,gesturing,zoom,automatic,manual):
 
 def lens_position(x,y,w,h,lw,lh,gap=15):
     """Find a fully visible location that never covers the actual cursor."""
-    if w<lw or h<lh:return None
+    inset=4
+    if w<lw+2*inset or h<lh+2*inset:return None
     for a,b in ((x+gap,y+gap),(x-lw-gap,y+gap),(x+gap,y-lh-gap),(x-lw-gap,y-lh-gap)):
-        a=max(0,min(w-lw,a));b=max(0,min(h-lh,b))
+        a=max(inset,min(w-lw-inset,a));b=max(inset,min(h-lh-inset,b))
         if not (a<=x<=a+lw and b<=y<=b+lh):return round(a),round(b)
     return None
 
