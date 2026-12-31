@@ -70,7 +70,7 @@ Draw a selection on a representative page, click **Apply selection to pages…**
 
 ### 3. Locate the original row and check input progress
 
-Click a number in the right-hand input gutter to jump to its verified PDF page and highlight the original characters with an amber outline. This works for free, smart, template and batch captures. Editing or undoing text, or opening another document, discards the source links rather than guessing locations. The PDF and text remain unmodified.
+Click a line number on the left edge of the extracted-text editor (in the right-hand pane) to jump to its verified PDF page and highlight the original characters with an amber outline. This works for free, smart, template and batch captures. Editing or undoing text, or opening another document, discards the source links rather than guessing locations. The PDF and text remain unmodified.
 
 [![Actual source-row navigation in the Windows application](docs/images/v0.8.0/source-location.png)](docs/images/v0.8.0/source-location.png)
 
