@@ -19,6 +19,8 @@ class ThemeTests(unittest.TestCase):
     def test_location_translation(self):
         self.assertEqual(translate("zh","Click a row number to locate PDF source"),
                          "点击待输入框左侧行号定位 PDF 原文")
+    def test_loupe_label_mentions_manual_hotkey(self):
+        self.assertEqual(translate("zh","Auto Magnifier (or hold Alt)"),"自动放大镜（按住 Alt 亦可）")
     def test_theme_switch_preserves_capture_and_colors(self):
         from app import Application,create_root
         from tests.make_sample import AMOUNTS

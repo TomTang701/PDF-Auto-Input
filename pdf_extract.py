@@ -29,12 +29,26 @@ class Glyph:
     x1: float
     y1: float
     baseline: float
+    advance: tuple[float,float,float] | None = None
     @property
     def cx(self): return (self.x0+self.x1)/2
     @property
     def cy(self): return (self.y0+self.y1)/2
     @property
     def height(self): return self.y1-self.y0
+
+def _has_gap(left, right, fallback):
+    """Use typographic advance, not the ink gap between glyphs.
+
+    Narrow glyphs such as '1' and 'I' have large side bearings despite
+    contiguous text. A pair-local gap threshold is invariant to the selection.
+    Tight boxes remain authoritative for hit-testing and highlighting.
+    """
+    if left.advance is not None and right.advance is not None:
+        _,end,h1=left.advance
+        start,_,h2=right.advance
+        return start-end>max(.5,min(h1,h2)*.18)
+    return right.x0-left.x1>fallback
 
 class PDFDocument:
     def __init__(self, path: str | Path):
@@ -107,8 +121,17 @@ class PageView:
                 ox,oy=ctypes.c_double(),ctypes.c_double()
                 ok=pdfium.raw.FPDFText_GetCharOrigin(textpage,i,ox,oy)
                 baseline=project(ox.value,oy.value)[1] if ok else y1
+                advance=None
+                if not ch.isspace():
+                    try:
+                        al,ab,ar,at=textpage.get_charbox(i,loose=True)
+                        ax,ay=zip(*(project(x,y) for x in (al,ar) for y in (ab,at)))
+                        lo,hi,ah=min(ax),max(ax),max(ay)-min(ay)
+                        if hi>lo and ah>0 and all(math.isfinite(z) for z in (lo,hi,ah)):
+                            advance=(lo,hi,ah)
+                    except pdfium.PdfiumError: pass
                 if all(math.isfinite(z) for z in (x0,x1,y0,y1,baseline)):
-                    g=Glyph(ch,x0,y0,x1,y1,baseline);glyphs.append(g);indexed[i]=g
+                    g=Glyph(ch,x0,y0,x1,y1,baseline,advance);glyphs.append(g);indexed[i]=g
         finally: textpage.close()
         self.glyphs=glyphs;self._indexed=indexed
         self._smart_tokens=None
@@ -186,7 +209,7 @@ class PageView:
             chars=[];prev=None
             for g in row:
                 if prev and not prev.text.isspace() and not g.text.isspace():
-                    if g.x0-prev.x1>max(2.0,font_height*.45):chars.append(" ")
+                    if _has_gap(prev,g,max(2.0,font_height*.45)):chars.append(" ")
                 chars.append(g.text);prev=g
             lines.append("".join(chars))
             locations.append((max(0,min(g.x0 for g in row)/self.width),max(0,min(g.y0 for g in row)/self.height),
@@ -205,7 +228,7 @@ class PageView:
                     numeric_chars="0123456789.,$€£¥+−-()/:%"
                     numeric_pair=prev and prev.text in numeric_chars and g.text in numeric_chars
                     gap_limit=max(2.0,font_height*(.65 if numeric_pair else .35))
-                    if g.text.isspace() or (prev and g.x0-prev.x1>gap_limit):
+                    if g.text.isspace() or (prev and _has_gap(prev,g,gap_limit)):
                         if group:tokens.append((row_id,group));group=[]
                     if not g.text.isspace():group.append(g)
                     prev=g if not g.text.isspace() else None

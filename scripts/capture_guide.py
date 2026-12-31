@@ -63,7 +63,7 @@ def main():
                 app.theme_box.current(1);app._change_theme();root.update()
                 capture.screenshot(root,"appearance.png")
                 app.theme_box.current(0);app._change_theme();root.update()
-                app.updates.release=Release("v0.9.2",NOTES,"",123,"0"*64)
+                app.updates.release=Release("v0.9.3",NOTES,"",123,"0"*64)
                 with patch("update_ui.standalone",return_value=True):
                     app.updates.open(check=False)
                     text=app.updates.notes.get("1.0","end")

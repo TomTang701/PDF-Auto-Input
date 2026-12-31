@@ -301,7 +301,7 @@ class Application:
         self.append_btn=ttk.Checkbutton(select_tools,text="Append selections",variable=self.append_var)
         self.template_btn=ttk.Button(select_tools,text="Templates…",command=self.edit_templates)
         self.loupe_var=tk.BooleanVar(value=self.preferences.settings["auto_loupe"])
-        self.loupe_check=ttk.Checkbutton(select_tools,text="Auto loupe",variable=self.loupe_var,command=lambda:self.loupe.hide())
+        self.loupe_check=ttk.Checkbutton(select_tools,text="Auto Magnifier (or hold Alt)",variable=self.loupe_var,command=lambda:self.loupe.hide())
         self.flows.append(Flow(select_tools,(self.append_btn,self.template_btn,self.loupe_check)))
         page_tools=ttk.Frame(capturebar);page_tools.pack(fill="x")
         self.next_capture_btn=ttk.Button(page_tools,text="Append next page",command=self.append_next_page)

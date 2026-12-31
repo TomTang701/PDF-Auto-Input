@@ -56,7 +56,7 @@ CHAPTERS={
  "「更新… → 立即检查」查询官方 GitHub 发布版本。若有经过验证的新版本，优先使用当前语言显示更新说明。更新是可选项，正常提取功能可离线使用。\n\n单文件 EXE 选择「立即更新」并确认；下载后校验文件，原文件备份至新程序成功启动。请先保存待输入内容，重启后 PDF 与暂存录入内容会清除。文件夹便携版和源码版通过发布页手动更新。独立 EXE 成功更新并重启后首次显示新功能说明。"),
  "loupe":(
  "10. Selection magnifier",
- "Auto loupe shows a magnified view beside the pointer only during selection or handle adjustment at zoom 100% or less. Hold Alt to preview before the first click or at higher zoom. The red crosshair marks the real pointer position.\n\nRelease Alt, finish the selection, press Esc, or move outside the PDF to hide it. The original PDF coordinates and extracted data never change. Turn off Auto loupe to disable automatic display.",
+ "The Auto Magnifier checkbox shows a magnified view beside the pointer only during selection or handle adjustment at zoom 100% or less. Hold Alt to preview before the first click or at higher zoom. The red crosshair marks the real pointer position.\n\nRelease Alt, finish the selection, press Esc, or move outside the PDF to hide it. The original PDF coordinates and extracted data never change. Turn off Auto Magnifier to disable automatic display.",
  "10. 框选局部放大镜",
  "勾选自动放大镜时，在缩放不超过 100% 正在框选或调整手柄的过程中，鼠标旁显示局部放大画面。按住 Alt 可在第一次点击前或在更高缩放比例手动预览。红色十字表示真实鼠标位置。\n\n松开 Alt、完成框选、按 Esc 或移出 PDF 即隐藏；原始 PDF 坐标及录入数据不变。取消自动放大镜后仍可按 Alt 手动使用。"),
  "search":(

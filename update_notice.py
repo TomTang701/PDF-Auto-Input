@@ -5,12 +5,12 @@ from i18n import translate
 from updater import VERSION,version_tuple
 
 NOTES={
- "en":("Auto magnifier off now prevents automatic display; hold Alt for a live pointer-following preview.",
-       "PDF text search and the resizable illustrated guide remain available from the toolbar.",
-       "This release confirms successful updates once, without repeated startup prompts."),
- "zh":("修复自动放大镜关闭后仍出现的问题；按住 Alt 时放大画面实时跟随鼠标。",
-       "PDF 全文搜索和可最大化的图文使用指南仍可从工具栏打开。",
-       "升级成功后仅首次显示新功能提示，不重复打扰。"),
+ "en":("Correct PDF text spacing: adjacent narrow glyphs such as 11 are preserved without inserted spaces.",
+       "The automatic magnifier label now explains that holding Alt also activates the preview.",
+       "Expanded regression tests cover repeated digits, real spaces, adjacent columns, and multiple zoom levels."),
+ "zh":("修复 PDF 字符间距：连续的窄字符（如 11）不再被误插入空格。",
+       "自动放大镜旁新增提示，说明也可按住 Alt 手动触发。",
+       "增加重复数字、真实空格、相邻列及多种缩放比例的回归测试。"),
 }
 def notice_text(language):
     return "\n\n".join("• "+line for line in NOTES["zh" if language=="zh" else "en"])

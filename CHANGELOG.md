@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.2 — 2026-12-31
+
+- Infer inter-character gaps from PDFium typographic advance boxes, not ink widths; repeated narrow digits and letters no longer gain spurious spaces. Both free and smart selections use the same geometry-aware gap rule, preserving explicit source spaces and separating genuinely spaced columns.
+- Add a bilingual hint for the Alt manual magnifier shortcut.
+- Regression tests reproduce the reported 175% single-column example, real word spaces and adjacent columns, both extraction modes and multiple zooms.
+
 ## v0.9.1 — 2026-12-30
 
 - Show a localized new-features notice once after verified standalone upgrade, never on normal launch or rollback.

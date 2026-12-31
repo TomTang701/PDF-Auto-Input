@@ -10,6 +10,9 @@ import subprocess
 import sys
 import tempfile
 import time
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from updater import VERSION
+TAG="v"+VERSION
 
 def close_window(pid):
     user=C.WinDLL("user32",use_last_error=True)
@@ -83,7 +86,7 @@ def main():
             assert not stage.exists(),"Staged updater directory was not cleaned"
             deadline=time.monotonic()+12
             while time.monotonic()<deadline:
-                if any(notice_title in title and "v0.9.1" in title for _,title in visible_windows(pid)):break
+                if any(notice_title in title and TAG in title for _,title in visible_windows(pid)):break
                 time.sleep(.1)
             else:raise AssertionError(("Localized post-update notice missing",visible_windows(pid)))
             print(f"Verified actual {lang} new-features popup after successful replacement",flush=True)
@@ -99,8 +102,8 @@ def main():
             assert saved["hotkeys"]==prior["hotkeys"],saved
             assert all(saved["settings"][k]==v for k,v in prior["settings"].items()),saved
             assert saved["settings"]["theme"]=="dark",saved
-            assert saved["settings"]["last_notice_version"]=="v0.9.1",saved
-            print("Verified v0.9.0 settings, dark theme, notice marker, and staging cleanup",flush=True)
+            assert saved["settings"]["last_notice_version"]==TAG,saved
+            print("Verified previous release settings, dark theme, notice marker, and staging cleanup",flush=True)
             # Normal relaunch must not show the post-update notice again.
             shutil.copy2(exe,target)
             again=subprocess.Popen([str(target)],env=env)
@@ -108,7 +111,7 @@ def main():
             try:
                 deadline=time.monotonic()+30
                 while time.monotonic()<deadline:
-                    found=[owner for owner,title in visible_windows() if title=="PDF Auto Input v0.9.1"]
+                    found=[owner for owner,title in visible_windows() if title=="PDF Auto Input "+TAG]
                     if found:again_pid=found[0];break
                     time.sleep(.1)
                 assert again_pid,"Normal relaunch GUI missing"

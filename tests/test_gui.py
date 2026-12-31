@@ -41,6 +41,37 @@ class GuiTest(unittest.TestCase):
         finally:
             if app: app.close()
             else: root.destroy()
+    def test_description_selection_matches_pdf_at_175_percent(self):
+        from types import SimpleNamespace
+        from tests import fresh_app
+        try:root=create_root()
+        except tk.TclError as exc:self.skipTest(str(exc))
+        app=None
+        try:
+            app=fresh_app(root);root.update()
+            app.open_pdf(Path(__file__).resolve().parents[1]/"samples/synthetic_statement.pdf")
+            app.set_zoom(175);root.update()
+            app.canvas.xview_moveto(.15);app.canvas.yview_moveto(.25);root.update()
+            w,h=app.image_size
+            def point(x,y):
+                return SimpleNamespace(x=MARGIN+w*x/612-app.canvas.canvasx(0),
+                                       y=MARGIN+h*y/792-app.canvas.canvasy(0))
+            for mode in ("Free rectangle","Two-point smart"):
+                app.selection_mode_var.set(mode);root.update()
+                for x1,include_date in ((150,False),(42,True)):
+                    a,b=point(x1,280),point(300,370)
+                    app.select_begin(a)
+                    if mode=="Free rectangle":
+                        app.select_move(b);app.select_end(b)
+                    else:
+                        app.select_end(a);app.select_begin(b);app.select_end(b)
+                    expected=[(f"2026-01-{i:02d} " if include_date else "")+
+                              f"Example transaction {i:02d}" for i in range(10,14)]
+                    self.assertEqual(app.text_value().splitlines(),expected)
+                    if mode=="Two-point smart":app.close_smart_selection()
+        finally:
+            if app:app.close()
+            else:root.destroy()
     def test_batch_apply_undo_and_smooth_restart(self):
         from unittest.mock import patch
         from tkinter import ttk
