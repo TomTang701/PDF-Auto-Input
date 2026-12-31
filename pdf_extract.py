@@ -112,11 +112,10 @@ class PageView:
         try: return bmp.to_pil().copy()
         finally: bmp.close()
     def extract(self,rect):
-        l,t,r,b=rect
-        l,r=l*self.width,r*self.width
-        t,b=t*self.height,b*self.height
-        picked=[g for g in self.glyphs if l<=g.cx<=r and t<=g.cy<=b]
-        return self._format(picked)
+        return self._format(self._free_glyphs(rect))
+    def _free_glyphs(self,rect):
+        l,t,r,b=rect;l*=self.width;r*=self.width;t*=self.height;b*=self.height
+        return [g for g in self.glyphs if l<=g.cx<=r and t<=g.cy<=b]
     def _rows(self, glyphs):
         heights=[g.height for g in glyphs if g.height>0 and not g.text.isspace()]
         font_height=median(heights) if heights else 8
@@ -143,9 +142,11 @@ class PageView:
             self._row_positions=tuple(median(g.cy for g in row if g.text.strip())/self.height for row in rows)
         return self._row_positions
     def _format(self,picked):
-        if not picked:return ""
+        return self._format_located(picked)[0]
+    def _format_located(self,picked):
+        if not picked:return "",()
         rows,font_height=self._rows(picked)
-        lines=[]
+        lines=[];locations=[]
         for row in rows:
             chars=[];prev=None
             for g in row:
@@ -153,7 +154,9 @@ class PageView:
                     if g.x0-prev.x1>max(2.0,font_height*.45):chars.append(" ")
                 chars.append(g.text);prev=g
             lines.append("".join(chars))
-        return "\n".join(lines)
+            locations.append((max(0,min(g.x0 for g in row)/self.width),max(0,min(g.y0 for g in row)/self.height),
+                              min(1,max(g.x1 for g in row)/self.width),min(1,max(g.y1 for g in row)/self.height)))
+        return "\n".join(lines),tuple(locations)
     def _tokens(self):
         if self._smart_tokens is None:
             rows,font_height=self._visual_rows()
@@ -193,6 +196,13 @@ class PageView:
         Return original text and normalized token rectangles for honest highlighting.
         A token barely touched at the side is excluded rather than snapping into another column.
         """
+        picked,boxes=self._smart_glyphs(rect)
+        return self._format(picked),boxes
+    def smart_boxes(self,rect):
+        """Preview geometry only; do not reconstruct strings on pointer motion."""
+        return tuple((x0/self.width,y0/self.height,x1/self.width,y1/self.height)
+                     for _,_,(x0,y0,x1,y1) in self._picked_tokens(rect))
+    def _smart_glyphs(self,rect):
         picked=[];boxes=[];selected_bounds={}
         for row_id,group,(x0,y0,x1,y1) in self._picked_tokens(rect):
             picked.extend(group)
@@ -202,5 +212,8 @@ class PageView:
         # Preserve explicit source spaces between selected tokens, not exterior padding.
         for row_id,(lo,hi) in selected_bounds.items():
             picked.extend(g for g in self._smart_spaces[row_id] if lo<g.cx<hi)
-        return self._format(picked),tuple(boxes)
+        return picked,tuple(boxes)
+    def extract_with_locations(self,rect,smart=False):
+        picked=self._smart_glyphs(rect)[0] if smart else self._free_glyphs(rect)
+        return self._format_located(picked)
     def close(self): self._page.close()

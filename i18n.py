@@ -2,6 +2,14 @@
 import re
 
 ZH={
+"Append next page":"追加下一页","Select a committed rectangle first":"请先完成框选",
+"Already at the last PDF page":"已是 PDF 最后一页",
+"Next page already has a smart selection; review it first":"下一页已有智能选区；请先核对",
+"No verified PDF source for this row":"此行没有可核实的 PDF 来源",
+"Click a row number to locate PDF source":"点击右侧行号定位 PDF 原文",
+"✓ Keys sent   •   Blue: next   •   ! Check partial row":"✓ 按键已发送  •  蓝色：下一行  •  ! 检查中断行",
+"Review type":"校对类型","Auto":"自动识别","Dates":"日期","Amounts":"金额","Text":"文本","PDF page":"PDF 页码",
+
 "Selection mode":"选区模式","Free rectangle":"自由框选","Two-point smart":"两点智能框选",
 "Click two corners to select":"点击两个角点框选","Click the second corner (Esc to cancel)":"点击第二个角点（Esc 取消）",
 "Drag handles to adjust; × closes selection":"拖动手柄调整；× 关闭选区","Selection adjustment cancelled":"已取消选区调整",
@@ -132,6 +140,9 @@ for nav,label in {"Insert":"插入","End":"行尾","Down":"向下","Page Down":"
     "Right":"向右","Home":"行首","Up":"向上","Page Up":"上一页","Delete":"删除"}.items():ZH[f"NumPad {nav}"]=f"小键盘{label}"
 
 PATTERNS=[
+(r"Source: page (\d+) • input row (\d+)","原文：第 {0} 页 • 输入第 {1} 行"),
+(r"Appended page (\d+): (\d+) rows • (.+)","已追加第 {0} 页：{1} 行 • {2}"),
+
 (r"Added: (.+)","已添加：{0}"),
 (r"Date review: (\d+) rows • (\d+) valid dates","日期校对：{0} 行 • {1} 行有效日期"),
 (r"Text review: (\d+) rows","文本校对：{0} 行"),

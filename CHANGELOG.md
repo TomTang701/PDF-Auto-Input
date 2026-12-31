@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.0 — 2026-12-30
+
+- Click an extracted input row number to locate its exact PDF source, including across captured pages. Links are session-only and invalidated conservatively on manual edits, undo or opening another document.
+- Explicit Append next page reuses the committed rectangle without changing the single-column workflow; incompatible or empty pages contribute nothing.
+- Read-only completed, next, and uncertain interrupted-row markers report keyboard events, not destination acceptance. Never auto-replay.
+- Review can explicitly check dates, amounts or text and shows known source page numbers. No edits or missing-value inference.
+- Avoid redundant glyph formatting during selection preview, repeated selected-row calculations while scrolling, and unchanged status widget writes.
+
 ## v0.5.0 — 2026-12-30
 
 - Add two-point smart selection with original-coordinate word highlighting, eight resize handles, movement, explicit close and per-page restoration. Original free rectangle mode remains the default.

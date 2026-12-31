@@ -9,14 +9,15 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from PIL import ImageTk
 from pdf_extract import PDFDocument, normalize_selection
+from source_tracking import SourceMap, SourceLocation
 from smart_selection import MODES, Capture, edit_rect, handle_points, visible_row_labels
 from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequence, StartConfirmation
 from key_actions import DISPLAY_KEYS, SingleKeyCapture, validate_control_sequence
 from win_input import WindowsKeyboard, Hotkeys
 from i18n import translate, choice_labels
-from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows
+from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows
 
-APP_TITLE="PDF Auto Input v0.5.0"
+APP_TITLE="PDF Auto Input v0.6.0"
 MARGIN=16
 ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -104,6 +105,11 @@ class Application:
         self.drag_start=None
         self.rect_id=None
         self.smart_regions={}
+        self.source_map=SourceMap()
+        self.source_focus=None
+        self.last_run_mark=None
+        self.last_selection_cache=None
+        self.last_selection_rows=()
         self.smart_first=None
         self.smart_edit=None
         self.smart_preview=None
@@ -186,7 +192,9 @@ class Application:
         capturebar.columnconfigure(0,weight=1)
         self.append_btn.grid(row=0,column=0,sticky="w")
         self.batch_btn=ttk.Button(capturebar,text="Apply selection to pages…",command=self.batch_apply)
-        self.batch_btn.grid(row=1,column=0,columnspan=2,sticky="ew",pady=(3,0))
+        self.batch_btn.grid(row=1,column=0,sticky="ew",pady=(3,0))
+        self.next_capture_btn=ttk.Button(capturebar,text="Append next page",command=self.append_next_page)
+        self.next_capture_btn.grid(row=1,column=1,sticky="ew",padx=(5,0),pady=(3,0))
         self.template_btn=ttk.Button(capturebar,text="Templates…",command=self.edit_templates)
         self.template_btn.grid(row=0,column=1,sticky="e",padx=(5,0))
         modes=ttk.Frame(capturebar);modes.grid(row=2,column=0,columnspan=2,sticky="ew",pady=(4,0))
@@ -258,6 +266,7 @@ class Application:
             self._schedule_gutter()
         self.editor.configure(yscrollcommand=yscroll,xscrollcommand=tx.set)
         self.editor.bind("<Configure>",lambda e:self._schedule_gutter(),add="+")
+        self.gutter.bind("<Button-1>",self._gutter_source_click)
         self.gutter.bind("<MouseWheel>",lambda e:self.editor.yview_scroll(-3 if e.delta>0 else 3,"units"))
         self.gutter.bind("<Button-4>",lambda e:self.editor.yview_scroll(-3,"units"))
         self.gutter.bind("<Button-5>",lambda e:self.editor.yview_scroll(3,"units"))
@@ -270,7 +279,10 @@ class Application:
             self.menu.add_command(label=label,command=lambda ev=event:self.editor.event_generate(ev))
         self.menu.add_separator(); self.menu.add_command(label="Select all",command=self.select_all)
         self.line_var=tk.StringVar(value="0 rows")
-        ttk.Label(right,textvariable=self.line_var,style="Subtitle.TLabel").grid(row=2,column=0,sticky="ew",pady=(4,5))
+        linebar=ttk.Frame(right);linebar.grid(row=2,column=0,sticky="ew",pady=(4,5))
+        ttk.Label(linebar,textvariable=self.line_var,style="Subtitle.TLabel").pack(anchor="w")
+        self.run_legend=tk.StringVar(value="")
+        ttk.Label(linebar,textvariable=self.run_legend,style="Subtitle.TLabel").pack(anchor="w")
         settings=ttk.Frame(right);settings.grid(row=3,column=0,sticky="nsew")
         settings.columnconfigure(0,weight=1);settings.rowconfigure(0,weight=1)
         background=ttk.Style(root).lookup("TFrame","background") or "#f0f0f0"
@@ -309,7 +321,7 @@ class Application:
         self.trim_var=tk.BooleanVar(value=self.preferences.settings["trim"])
         self.auto_date_var=tk.BooleanVar(value=self.preferences.settings["auto_date"])
         self.date_confirm_var=tk.BooleanVar(value=self.preferences.settings["double_start"])
-        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.selection_mode_box,"readonly")]
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.selection_mode_box,"readonly")]
         def combo(row,col,label,var,vals,width=13):
             ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
             widget=ttk.Combobox(options,state="readonly",textvariable=var,values=vals,width=width)
@@ -450,6 +462,53 @@ class Application:
             try:self.root.after_cancel(self.gutter_pending)
             except tk.TclError:pass
             self.gutter_pending=None
+    def _gutter_source_click(self,event):
+        if self.engine.active or self.modal_busy:return
+        line=int(self.editor.index(f"@0,{event.y}").split(".")[0])
+        info=self.editor.dlineinfo(f"{line}.0")
+        if info and info[1]<=event.y<info[1]+info[3]:
+            self.locate_source_row(line)
+        return "break"
+    def locate_source_row(self,line):
+        if self.engine.active or self.modal_busy:return False
+        location=self.source_map.lookup(self.text_value(),line)
+        if not location or not self.doc or not 0<=location.page<len(self.doc):
+            self._clear_source_location()
+            self._set_pdf_status("No verified PDF source for this row")
+            return False
+        if self.index!=location.page:
+            self.goto(location.page)
+            if self.index!=location.page:return False
+        self.source_focus=location
+        self._draw_source_location()
+        x,y=self._canvas_xy(((location.rect[0]+location.rect[2])/2,(location.rect[1]+location.rect[3])/2))
+        w,h=self.image_size
+        self.canvas.xview_moveto(max(0,(x-self.canvas.winfo_width()/2)/(w+2*MARGIN)))
+        self.canvas.yview_moveto(max(0,(y-self.canvas.winfo_height()/2)/(h+2*MARGIN)))
+        self._set_pdf_status(f"Source: page {location.page+1} • input row {line}")
+        return True
+    def _draw_source_location(self):
+        self.canvas.delete("source-location")
+        loc=self.source_focus
+        if loc is not None and loc.page==self.index and self.view:
+            l,t=self._canvas_xy(loc.rect[:2]);r,b=self._canvas_xy(loc.rect[2:])
+            self.canvas.create_rectangle(l-2,t-2,r+2,b+2,outline="#d97706",width=3,tags=("source-location",))
+    def _clear_source_location(self):
+        self.source_focus=None
+        self.canvas.delete("source-location")
+    def _reset_run_marks(self):
+        # Prior send marks must never describe a different editor buffer.
+        if not self.engine.active and self.engine.records:
+            self.engine.records=[]
+            self.engine.row_index=self.engine.char_index=self.engine.action_index=0
+            self.engine.send_attempted=False
+            self.engine.state=self.engine.message="Ready"
+    def _source_capture(self,text,locations,append):
+        current=self.text_value()
+        self.source_map.capture(current,text,locations,append)
+        self.replace_text(self.source_map.text,new_batch=not append,source_links=self.source_map.locations)
+    def _page_locations(self,locations,page=None):
+        return tuple(SourceLocation(self.index if page is None else page,rect) for rect in locations)
     def _redraw_gutter(self):
         if not self.editor.winfo_exists():return
         self.gutter.delete("all")
@@ -457,15 +516,54 @@ class Application:
         if int(float(self.gutter.cget("width")))!=width:self.gutter.configure(width=width)
         line=int(self.editor.index("@0,0").split(".")[0])
         end=int(self.editor.index("end-1c").split(".")[0])
-        current=self.engine.current_line if self.engine.active else None
+        completed,current,uncertain=self.engine.row_marks()
+        completed=set(completed)
+        if self.raw_total==0:return
         while line<=end:
             info=self.editor.dlineinfo(f"{line}.0")
             if info is None:break
             y=info[1]+info[3]/2
-            if line==current:
-                self.gutter.create_rectangle(0,info[1],width,info[1]+info[3],fill="#d0f0e9",outline="")
-            self.gutter.create_text(width-7,y,text=str(line),anchor="e",font=("Consolas",10),fill="#0f766e" if line==current else "#64748b")
+            color=("#fef3c7" if line==uncertain else "#dbeafe" if line==current else "#d0f0e9" if line in completed else "")
+            if color:
+                self.gutter.create_rectangle(0,info[1],width,info[1]+info[3],fill=color,outline="",tags=("run-mark",))
+            self.gutter.create_text(width-7,y,text=str(line),anchor="e",font=("Consolas",10),fill="#92400e" if line==uncertain else "#0f766e" if color else "#64748b")
+            if line==uncertain:
+                self.gutter.create_text(7,y,text="!",anchor="w",fill="#92400e",font=("Consolas",10,"bold"))
+            elif line in completed:
+                self.gutter.create_text(7,y,text="✓",anchor="w",fill="#0f766e",font=("Segoe UI",9))
             line+=1
+    def append_next_page(self):
+        if (self.engine.active or self.modal_busy or not self.doc or not self.selection
+            or not self.selected_text or self.drag_start is not None
+            or self.smart_first is not None or self.smart_edit is not None):
+            self._set_pdf_status("Select a committed rectangle first")
+            return False
+        index=self.index+1
+        if index>=len(self.doc):
+            self._set_pdf_status("Already at the last PDF page")
+            return False
+        if self._smart_mode() and index in self.smart_regions:
+            self._set_pdf_status("Next page already has a smart selection; review it first")
+            return False
+        rect=self.selection
+        session=None
+        try:
+            session=BatchSession(self.path,rect,(self.view.width,self.view.height),smart=self._smart_mode())
+            result=session.read_page(index)
+        except Exception as exc:
+            self._set_pdf_status(str(exc));return False
+        finally:
+            if session:session.close()
+        if not result.text:
+            self._set_pdf_status(result.status);return False
+        self.goto(index)
+        if self.index!=index:return False
+        self.selection=rect;self.selected_text=result.text
+        if self._smart_mode():self.smart_regions[index]=(rect,Capture.create(self.text_value(),result.text,True))
+        self._source_capture(result.text,self._page_locations(result.locations),True)
+        self._draw_selection()
+        self._set_pdf_status(f"Appended page {index+1}: {result.rows} rows • Review extracted values on the right")
+        return True
     def batch_apply(self):
         if self.engine.active or self.modal_busy or self.smart_first is not None or self.smart_edit is not None or not self.doc or not self.selection:
             self._set_pdf_status("Select a rectangle before applying it to pages")
@@ -546,7 +644,9 @@ class Application:
             self.root.wait_window(w)
             if accept:
                 result=BatchResult(details);text=result.selected_text(chosen)
-                self.replace_text(combine_text(self.text_value(),text,self.append_var.get()),new_batch=not self.append_var.get())
+                locations=tuple(loc for page in details if page.page in chosen and page.text
+                                for loc in self._page_locations(page.locations,page.page-1))
+                self._source_capture(text,locations,self.append_var.get())
                 self._set_pdf_status(f"Batch: {len(text.splitlines())} rows from {sum(p.page in chosen and bool(p.text) for p in details)} pages; Undo restores prior text")
             else:self._set_pdf_status("Batch cancelled; original input unchanged")
         except Exception as exc:
@@ -564,20 +664,17 @@ class Application:
         w=tk.Toplevel(self.root);w.title(tr(self,"Review input rows — read only"));w.geometry("840x550")
         w.transient(self.root);w.grab_set()
         try:
-            if kind=="Amounts":
-                summary=f"{len(rows)} rows • {count} recognized amount rows • amount subtotal: {total:,f}"
-                hint="Repeated values and non-amount text are informational. No original text is changed. Subtotal includes recognized amount rows only."
-            elif kind=="Dates":
-                summary=f"Date review: {len(rows)} rows • {sum(date_only_rows(row.raw) for row in rows)} valid dates"
-                hint="Invalid dates, blanks and repeats are hints. Original text is unchanged."
-            else:
-                summary=f"Text review: {len(rows)} rows"
-                hint="Blanks and repeats are hints, not errors. Original text is unchanged."
-            ttk.Label(w,text=summary,padding=10,style="Section.TLabel").pack(fill="x")
-            ttk.Label(w,text=hint,padding=(10,0,10,8),wraplength=810).pack(fill="x")
+            summary_var=tk.StringVar();hint_var=tk.StringVar()
+            ttk.Label(w,textvariable=summary_var,padding=10,style="Section.TLabel").pack(fill="x")
+            typebar=ttk.Frame(w,padding=(10,0,10,5));typebar.pack(fill="x")
+            ttk.Label(typebar,text="Review type").pack(side="left")
+            kinds=("Auto","Dates","Amounts","Text")
+            choice=ttk.Combobox(typebar,state="readonly",values=choice_labels(self.language,kinds),width=14)
+            choice.current(0);choice.pack(side="left",padx=6)
+            ttk.Label(w,textvariable=hint_var,padding=(10,0,10,8),wraplength=810).pack(fill="x")
             frame=ttk.Frame(w,padding=(10,0,10,8));frame.pack(fill="both",expand=True)
             frame.rowconfigure(0,weight=1);frame.columnconfigure(0,weight=1)
-            columns=(("line","Row",65),("text","Raw text",330),("amount","Recognized amount",150),("note","Review note",180)) if kind=="Amounts" else (("line","Row",65),("text","Raw text",470),("note","Review note",230))
+            columns=(("line","Row",60),("page","PDF page",75),("text","Raw text",330),("amount","Recognized amount",145),("note","Review note",185))
             tree=ttk.Treeview(frame,columns=tuple(c[0] for c in columns),show="headings")
             for col,title,width in columns:
                 tree.heading(col,text=tr(self,title));tree.column(col,width=width,anchor="w",stretch=col in ("text","note"))
@@ -585,9 +682,26 @@ class Application:
             sy=ttk.Scrollbar(frame,orient="vertical",command=tree.yview);sy.grid(row=0,column=1,sticky="ns")
             sx=ttk.Scrollbar(frame,orient="horizontal",command=tree.xview);sx.grid(row=1,column=0,sticky="ew")
             tree.configure(yscrollcommand=sy.set,xscrollcommand=sx.set)
-            for row in rows:
-                values=(row.line,row.raw,"" if row.amount is None else str(row.amount),tr(self,row.note)) if kind=="Amounts" else (row.line,row.raw,tr(self,row.note))
-                tree.insert("","end",values=values)
+            value=self.text_value();links=self.source_map.links(value)
+            def refresh(_=None):
+                kind,rows,total,count=review_context(value,kind=kinds[max(0,choice.current())])
+                if kind=="Amounts":
+                    summary=f"{len(rows)} rows • {count} recognized amount rows • amount subtotal: {total:,f}"
+                    hint="Repeated values and non-amount text are informational. No original text is changed. Subtotal includes recognized amount rows only."
+                elif kind=="Dates":
+                    summary=f"Date review: {len(rows)} rows • {sum(date_only_rows(row.raw) for row in rows)} valid dates"
+                    hint="Invalid dates, blanks and repeats are hints. Original text is unchanged."
+                else:
+                    summary=f"Text review: {len(rows)} rows"
+                    hint="Blanks and repeats are hints, not errors. Original text is unchanged."
+                summary_var.set(tr(self,summary));hint_var.set(tr(self,hint))
+                tree.configure(displaycolumns=("line","page","text","amount","note") if kind=="Amounts" else ("line","page","text","note"))
+                tree.delete(*tree.get_children())
+                for row in rows:
+                    location=links[row.line-1]
+                    values=(row.line,location.page+1 if location else "",row.raw,"" if row.amount is None else str(row.amount),tr(self,row.note))
+                    tree.insert("","end",values=values)
+            choice.bind("<<ComboboxSelected>>",refresh);refresh()
             def confirm():
                 self.input_needs_review=False
                 self._set_pdf_status("Existing input confirmed for use")
@@ -711,7 +825,7 @@ class Application:
         rect=self.preferences.template_rect(name,(self.view.width,self.view.height))
         if self._smart_mode() and self.index in self.smart_regions:
             raise ValueError("Close the existing smart selection before applying a template.")
-        text=self.view.smart_extract(rect)[0] if self._smart_mode() else self.view.extract(rect)
+        text,locations=self.view.extract_with_locations(rect,self._smart_mode())
         if not text:raise ValueError("No text in this template selection; existing input retained")
         settings=self.preferences.templates[name]["settings"]
         # Preview extracted text before input; never inject or start automatically.
@@ -719,7 +833,7 @@ class Application:
         if self._smart_mode():
             self.smart_regions[self.index]=(rect,Capture.create(self.text_value(),text,self.append_var.get()))
         self._draw_selection()
-        self.replace_text(combine_text(self.text_value(),text,self.append_var.get()),new_batch=not self.append_var.get())
+        self._source_capture(text,self._page_locations(locations),self.append_var.get())
         self._apply_settings(settings)
         self.count_var.set(str(settings["countdown"]));self.mode_var.set(settings["mode"])
         self.last_var.set(settings["last_key"]);self.blank_var.set(settings["ignore_blank"]);self.trim_var.set(settings["trim"])
@@ -856,6 +970,7 @@ class Application:
         self.path=Path(path)
         self.index=0; self.selection=None; self.selected_text=""
         self.smart_regions.clear();self._clear_smart_gesture();self.drag_start=None
+        self.source_map.invalidate();self._clear_source_location();self.last_selection_cache=None
         self.editor.edit_modified(False)
         self.input_needs_review=bool(self.text_value()) and not self.append_var.get()
         self._display_image(image,reset=True)
@@ -875,6 +990,7 @@ class Application:
             except Exception: self.view=None
             self.page_var.set(str(self.index+1)); return
         self.index=index
+        self._clear_source_location();self.last_selection_cache=None
         self._clear_smart_gesture();self.drag_start=None
         self._restore_smart_region()
         self._display_image(image,reset=True)
@@ -911,6 +1027,7 @@ class Application:
         self._set_pdf_status(f"{self.path.name} • "+(hint if self.view.has_text else "No selectable text layer on this page. OCR is not used."))
         self.rect_id=None
         self._draw_selection()
+        self._draw_source_location()
         self._schedule_pdf_gutter()
     def _schedule_pdf_gutter(self):
         if self.closing or self.pdf_gutter_pending is not None:return
@@ -925,7 +1042,11 @@ class Application:
         width=max(34,12+len(str(max(1,len(positions))))*8)
         if int(float(self.pdf_gutter.cget("width")))!=width:self.pdf_gutter.configure(width=width)
         rect=self.smart_preview if self._smart_mode() and self.smart_preview is not None else self.selection
-        selected=set(self.view.selected_rows(rect,smart=self._smart_mode())) if rect else set()
+        key=(self.view,rect,self._smart_mode())
+        if self.last_selection_cache!=key:
+            self.last_selection_cache=key
+            self.last_selection_rows=self.view.selected_rows(rect,smart=self._smart_mode()) if rect else ()
+        selected=set(self.last_selection_rows)
         for number,y in visible_row_labels(positions,self.image_size[1],MARGIN,self.canvas.canvasy(0),self.canvas.winfo_height()):
             active=number in selected
             if active:self.pdf_gutter.create_rectangle(0,y-5,width,y+5,fill="#a7f3d0",outline="",tags=("pdf-row-highlight",))
@@ -983,7 +1104,7 @@ class Application:
         if not rect:return
         l,t=self._canvas_xy(rect[:2]);r,b=self._canvas_xy(rect[2:])
         if self._smart_mode() and self.view:
-            _,boxes=self.view.smart_extract(rect)
+            boxes=self.view.smart_boxes(rect)
             for box in boxes:
                 x1,y1=self._canvas_xy(box[:2]);x2,y2=self._canvas_xy(box[2:])
                 self.canvas.create_rectangle(x1,y1,x2,y2,fill="#6ee7b7",stipple="gray50",outline="",tags=("selection-overlay","smart-highlight"))
@@ -1016,7 +1137,7 @@ class Application:
         self._clear_smart_gesture()
         if not rect or (rect[2]-rect[0])*self.image_size[0]<3 or (rect[3]-rect[1])*self.image_size[1]<3:
             self._restore_smart_region();self._draw_selection();return
-        text,_=self.view.smart_extract(rect)
+        text,locations=self.view.extract_with_locations(rect,True)
         if not text:
             self._restore_smart_region();self._draw_selection()
             self._set_pdf_status("No text in this rectangle; existing input retained");return
@@ -1031,7 +1152,14 @@ class Application:
             capture=Capture.create(current,text,False)
         self.smart_regions[self.index]=(rect,capture)
         self.selection=rect;self.selected_text=text
-        self.replace_text(capture.result,new_batch=bool(old) or not self.append_var.get())
+        refs=self._page_locations(locations)
+        if old and capture.prefix==old[1].prefix and current==capture.prefix+old[1].selected+capture.suffix:
+            self.source_map.adjust(current,capture.prefix,old[1].selected,text,capture.suffix,refs)
+        elif capture.prefix:
+            self.source_map.capture(current,text,refs,True)
+        else:
+            self.source_map.replace(capture.result,refs)
+        self.replace_text(capture.result,new_batch=bool(old) or not self.append_var.get(),source_links=self.source_map.locations)
         self._draw_selection()
         self._set_pdf_status(f"Selection: {len(text.splitlines())} rows • Review extracted values on the right")
     def _smart_begin(self,event):
@@ -1061,6 +1189,7 @@ class Application:
         return self.canvas.canvasx(e.x),self.canvas.canvasy(e.y)
     def select_begin(self,e):
         if not self.view or self.engine.active or self.modal_busy: return
+        self._clear_source_location()
         if self._smart_mode():
             self.canvas.focus_set();self._smart_begin(e);return
         self.drag_start=self._point(e)
@@ -1085,18 +1214,23 @@ class Application:
             l,t,r,b=self.selection
             if (r-l)*self.image_size[0]<3 or (b-t)*self.image_size[1]<3:
                 self.selection=None; self.selected_text=""; self._draw_selection(); return
-            try: self.selected_text=self.view.extract(self.selection)
+            try: self.selected_text,locations=self.view.extract_with_locations(self.selection)
             except Exception as exc:
                 messagebox.showerror(APP_TITLE,tr(self,str(exc)),parent=self.root); return
-            if self.selected_text:self.replace_text(combine_text(self.text_value(),self.selected_text,self.append_var.get()),new_batch=not self.append_var.get())
+            if self.selected_text:self._source_capture(self.selected_text,self._page_locations(locations),self.append_var.get())
             count=len(self.selected_text.split("\n")) if self.selected_text else 0
             self._set_pdf_status(f"Selection: {count} rows • "+("Review extracted values on the right" if count else "No text in this rectangle; existing input retained"))
     def text_value(self): return self.editor.get("1.0","end-1c")
-    def replace_text(self,value,new_batch=True):
+    def replace_text(self,value,new_batch=True,source_links=None):
         if self.engine.active:return
         self.input_needs_review=False
         old=self.text_value()
-        if value==old:return
+        self.source_map.replace(value,source_links or ())
+        self._clear_source_location()
+        self._reset_run_marks()
+        if value==old:
+            self._schedule_gutter()
+            return
         if (new_batch and old) or not value:
             self._reset_row_action()
             self.start_var.set("1");self.end_var.set("0")
@@ -1178,9 +1312,11 @@ class Application:
         if self.engine.active:return
         try:self.editor.edit_undo()
         except tk.TclError:return
+        self.source_map.invalidate();self._clear_source_location();self._reset_run_marks()
         self._update_lines()
     def _text_changed(self,_=None):
         if self.editor.edit_modified():
+            self.source_map.invalidate();self._clear_source_location();self._reset_run_marks()
             self.input_needs_review=False
             self.editor.edit_modified(False)
             self._update_lines()
@@ -1357,12 +1493,22 @@ class Application:
         self.after_id=self.root.after(10,self._poll)
     def _refresh_status(self):
         e=self.engine; active=e.active
-        self.status_var.set(f"{tr(self,e.state)}  •  {tr(self,e.message)}")
+        status=f"{tr(self,e.state)}  •  {tr(self,e.message)}"
+        if self.status_var.get()!=status:self.status_var.set(status)
         done,total=e.progress
-        self.progress.configure(maximum=max(1,total),value=done)
+        if (float(self.progress["maximum"]),float(self.progress["value"]))!=(max(1,total),done):
+            self.progress.configure(maximum=max(1,total),value=done)
         raw_total=self.raw_total
-        self.progress_var.set(tr(self,f"Source row {e.current_line} / {raw_total}  •  {done}/{total} entered • char {e.char_index}"))
+        progress=tr(self,f"Source row {e.current_line} / {raw_total}  •  {done}/{total} entered • char {e.char_index}")
+        if self.progress_var.get()!=progress:self.progress_var.set(progress)
         active_row=e.current_line if active else None
+        run_mark=(e.state,e.row_index,e.send_attempted,len(e.records))
+        if run_mark!=self.last_run_mark:
+            self.last_run_mark=run_mark
+            self._schedule_gutter()
+        legend="✓ Keys sent   •   Blue: next   •   ! Check partial row" if e.records else "Click a row number to locate PDF source"
+        localized=tr(self,legend)
+        if self.run_legend.get()!=localized:self.run_legend.set(localized)
         if self.last_gutter_row!=active_row:
             self.last_gutter_row=active_row
             if active_row:self.editor.see(f"{active_row}.0")

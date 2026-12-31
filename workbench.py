@@ -92,6 +92,7 @@ class BatchPage:
     page: int
     text: str
     status: str
+    locations: tuple=()
     @property
     def rows(self):
         return len(self.text.split("\n")) if self.text else 0
@@ -118,8 +119,8 @@ class BatchSession:
         page=self.doc.page(index)
         if abs(page.width-self.source_size[0])>2 or abs(page.height-self.source_size[1])>2:
             return BatchPage(index+1,"","Different page size — skipped")
-        text=page.smart_extract(self.rect)[0] if self.smart else page.extract(self.rect)
-        return BatchPage(index+1,text,"Ready for review" if text else "No selected text — skipped")
+        text,locations=page.extract_with_locations(self.rect,self.smart)
+        return BatchPage(index+1,text,"Ready for review" if text else "No selected text — skipped",locations)
     def close(self):self.doc.close()
 
 def batch_extract(path,indices,rect,source_size):
@@ -183,17 +184,19 @@ def review_rows(text):
         total=sum(numbers,Decimal(0))
     return rows,total,len(numbers)
 
-def review_context(text):
+def review_context(text,kind="Auto"):
     raw=text.split("\n") if text else []
     nonempty=[line for line in raw if line.strip()]
     dates=sum(date_only_rows(line) for line in nonempty)
     amounts=sum(parse_amount(line) is not None for line in nonempty)
-    if nonempty and dates*4>=len(nonempty)*3:
-        kind="Dates"
-    elif nonempty and amounts*4>=len(nonempty)*3:
-        kind="Amounts"
-    else:
-        kind="Text"
+    if kind not in ("Auto","Dates","Amounts","Text"):raise ValueError("Invalid review type")
+    if kind=="Auto":
+        if nonempty and dates*4>=len(nonempty)*3:
+            kind="Dates"
+        elif nonempty and amounts*4>=len(nonempty)*3:
+            kind="Amounts"
+        else:
+            kind="Text"
     rows,total,count=review_rows(text)
     if kind=="Amounts":return kind,rows,total,count
     seen=Counter(line for line in raw if line.strip())

@@ -70,6 +70,7 @@ class Controller:
         self.row_index=0
         self.char_index=0
         self.action_index=0
+        self.send_attempted=False
         self.row_prepared=False
         self.config=Config()
         self.target=None
@@ -84,6 +85,14 @@ class Controller:
         return self.records[min(self.row_index,len(self.records)-1)][0]
     @property
     def progress(self): return self.row_index,len(self.records)
+    def row_marks(self):
+        """Sent rows, next/current row, and uncertain stopped row (original indices)."""
+        completed=tuple(row for row,_ in self.records[:self.row_index])
+        if self.row_index>=len(self.records):return completed,None,None
+        line=self.records[self.row_index][0]
+        if self.state=="Stopped" and self.send_attempted:return completed,None,line
+        if self.state in (*ACTIVE,"Stopped"):return completed,line,None
+        return completed,None,None
     def start(self,text,config,now,target=None,expected_focus=None):
         if self.active: raise RuntimeError("An input run is already active")
         config.validate()
@@ -98,6 +107,7 @@ class Controller:
         self.records=records
         self.config=config
         self.row_index=self.char_index=self.action_index=0
+        self.send_attempted=False
         self.row_prepared=False
         self.target=target
         self.target_identity=self._identity(target) if target is not None else None
@@ -161,6 +171,7 @@ class Controller:
                     return
             # One character or one line action per tick; never send an entire row in a loop.
             if self.char_index<len(line):
+                self.send_attempted=True
                 self.keyboard.send_char(line[self.char_index])
                 self.expected_initial_focus=None
                 self.char_index+=1
@@ -169,6 +180,7 @@ class Controller:
             final=self.row_index==len(self.records)-1
             actions=self.config.actions() if not final or self.config.last_key else ()
             if self.action_index<len(actions):
+                self.send_attempted=True
                 self.keyboard.send_key(actions[self.action_index])
                 self.expected_initial_focus=None
                 self.action_index+=1
@@ -177,6 +189,7 @@ class Controller:
                     return
             self.row_index+=1
             self.char_index=self.action_index=0
+            self.send_attempted=False
             self.row_prepared=False
             self.due=now+self.config.line_ms/1000
             if final:

@@ -133,6 +133,9 @@ def main():
             app.set_zoom(max((z for z in ZOOMS if z/100<=scale),default=50));root.update()
             app.selection_mode_var.set('Two-point smart');app._commit_smart((420/612,50/792,560/612,650/792))
             assert app.selected_text.splitlines()==AMOUNTS
+            assert app.locate_source_row(4)
+            screenshot(root,'source-location.png')
+            modal_capture(root,app.open_review,lambda:by_title(root,'Review input rows — read only'),'explicit-review.png')
             def numeric_panel():return next((w for w in root.winfo_children() if str(w).endswith('.number_generator')),None)
             def numeric_values(w):
                 for name,value in (('initial_value','1001'),('step_value','1'),('row_count','5')):
