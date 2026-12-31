@@ -1569,6 +1569,8 @@ class Application:
         panel=self.date_prompt_panel
         self.date_prompt_panel=None
         if panel is not None and panel.winfo_exists():panel.destroy()
+        if not self.engine.active and getattr(self.engine,"message",None)=="Press start hotkey again to confirm":
+            self.engine.message="Ready"
         if hasattr(self,"stop_btn"):
             self.stop_btn.configure(state="normal" if self.engine.active else "disabled")
     def _confirmation_snapshot(self,target):

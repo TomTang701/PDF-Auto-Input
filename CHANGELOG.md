@@ -3,7 +3,7 @@
 ## v0.9.3 — 2026-12-31
 
 - Add a localized amber, nonblocking selection-edge advisory for materially cut text and excluded smart tokens. It preserves extraction; templates, append and batch previews show warnings too.
-- Stop on unexpected child-control focus changes during a text row; intentional row actions and manual next-row focus remain supported. Coalesce queued hotkeys, prioritizing stop.
+- Stop on unexpected child-control focus changes during a text row; intentional row actions and manual next-row focus remain supported. Coalesce queued hotkeys, prioritizing stop; clear a stale double-start status when confirmation is cancelled.
 - Use native no-match preflight for offscreen PDF search and indexed source-row labels for scrolling; avoid redundant same-zoom renders.
 - Expand PDF font/spacing, edge, large-document, focus, responsive GUI and native Windows tests.
 

@@ -188,6 +188,7 @@ def main():
             app.select_begin(a);app.select_move(b);app.select_end(b);root.update()
             assert app.text_value()=="xample transaction 01",app.text_value()
             assert app.pdf_status_label.cget("style")=="EdgeWarning.TLabel"
+            assert app.engine.message=="Ready",app.engine.message
             screenshot(root,"selection-edge-en.png")
             app.language_var.set("简体中文");app._change_language();root.update()
             assert "检查选区边缘" in app.pdf_status.get()

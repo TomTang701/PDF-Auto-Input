@@ -97,6 +97,16 @@ class StartConfirmationTests(unittest.TestCase):
             gate.press(("window","focus",(100,100),"Enter","data"))
             self.assertFalse(gate.press(replacement))
             self.assertTrue(gate.press(replacement))
+    def test_cancel_removes_stale_start_confirmation_status(self):
+        gate=StartConfirmation();gate.press("snapshot")
+        engine=SimpleNamespace(active=False,message="Press start hotkey again to confirm")
+        stub=SimpleNamespace(start_confirmation=gate,date_prompt_panel=None,engine=engine)
+        Application._cancel_date_prompt(stub)
+        self.assertIsNone(gate.pending)
+        self.assertEqual(engine.message,"Ready")
+        engine.message="Stopped; inspect target"
+        Application._cancel_date_prompt(stub)
+        self.assertEqual(engine.message,"Stopped; inspect target")
     def test_cancel_clears_confirmation(self):
         gate=StartConfirmation();gate.press("snapshot");gate.clear()
         self.assertFalse(gate.press("snapshot"))
