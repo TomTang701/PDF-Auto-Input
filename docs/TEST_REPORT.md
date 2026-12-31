@@ -1,5 +1,11 @@
 # PDF Auto Input — 测试报告
 
+## v0.9.3
+- Local Linux: 179 tests, 146 passed, 33 native/GUI skipped. Both static portable checks passed. Real PDF matrix covers five font styles, five font sizes, two selection modes, repeated narrow characters and financial strings; boundary warnings preserve extraction.
+- [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52936572865): 179 tests, 177 passed, two portable-only skipped (passed locally). Actual native Win32 EDIT controls verified same-window child focus changes stop a partly typed row; deliberate navigation and manual next-row behavior preserved. GUI verified amber boundary advisory, language switch, zoom and scroll reuse, and clear cancelled-confirmation status. Existing native input, layout, magnifier and search regressions passed.
+- Synthetic local benchmark: 20 pages with 100 rows each, no-match search 2.204 s → 0.042 s. 100,000 source-row positions / 150 scroll offsets: 3.446 s full scans → 0.0112 s indexed lookups after one precomputation, with identical labels. These are controlled algorithm benchmarks, not guarantees of end-to-end or real-world performance.
+- Actual published v0.9.2 helper verified by SHA-256 and exercised in Chinese and English. Standalone replacement, startup, one-time localized notice, preferences, staging cleanup and ordinary relaunch verified. Actual Windows screenshots and all 22 bundled guide images verified. Real Sage 50 acceptance remains unverified.
+
 ## v0.9.2
 - Local Linux: 165 tests, 134 passed, 31 Windows/GUI skipped. Both portable static checks passed. Additional PDFium probe covered 5 font styles × 5 sizes × 2 modes.
 - [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52930286679): 165 tests, 163 passed, 2 portable-only skipped (passed locally). Regression reproduces the user-reported single-column 11 → 1 1 error, both selection modes at 175% in actual GUI, adjacent columns and genuine spaces, zoom/scroll independence and the bilingual Alt hint. Existing native input, layout, search and magnifier regressions passed.

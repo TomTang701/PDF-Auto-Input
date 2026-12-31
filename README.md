@@ -2,9 +2,9 @@
 
 **A small local Windows utility for extracting precisely what you select from a PDF, reviewing the rows, and typing them into another desktop application.**
 
-Designed for repetitive financial and spreadsheet data entry, without sending documents to the cloud or relying on clipboard injection. It extracts the existing PDF text layer; it does not use OCR. Character spacing uses typographic advance geometry to preserve contiguous digits (e.g. 11) without adding unintended spaces.
+Designed for repetitive financial and spreadsheet data entry, without sending documents to the cloud or relying on clipboard injection. It extracts the existing PDF text layer; it does not use OCR. Character spacing uses typographic advance geometry to preserve contiguous digits (e.g. 11) without adding unintended spaces. A non-blocking selection-edge advisory flags materially clipped glyphs or excluded smart tokens; review the original, since no heuristic can guarantee complete text.
 
-[![PDF Auto Input v0.9.2 smart selection, highlighted PDF rows and extracted amounts](docs/images/app-preview-v0.9.2.png)](docs/images/app-preview-v0.9.2.png)
+[![PDF Auto Input v0.9.3 smart selection, highlighted PDF rows and extracted amounts](docs/images/app-preview-v0.9.3.png)](docs/images/app-preview-v0.9.3.png)
 
 *Actual Windows GUI; synthetic example data only.*
 
@@ -18,22 +18,28 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 | Scroll, zoom, page navigation and rotation-aware extraction | Single Enter, Double Enter, Tab, Down, Custom, None |
 | Append next page or batch a rectangle across a selected page range with preview | Adjustable character, row, inter-key and pre-input delays, countdown, start row |
 | Non-copyable line numbers, exact source-row navigation and run marks | Global configurable F1–F11 shortcuts |
-| Read-only review with explicit date / amount / text checks and source page numbers | Foreground target guard and immediate stop |
+| Read-only review with explicit date / amount / text checks and source page numbers | Foreground and text-field guard, immediate stop |
 | No automatic modification of raw data | Saved custom sequence and nonsensitive PDF templates |
 
 ## Quick start (Windows x64)
 
-1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.2/PDF_Auto_Input_v0.9.2_Windows_x64.exe) and double-click it. No other files or Python installation are required.
-2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.2/PDF_Auto_Input_v0.9.2_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
+1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.3/PDF_Auto_Input_v0.9.3_Windows_x64.exe) and double-click it. No other files or Python installation are required.
+2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.3/PDF_Auto_Input_v0.9.3_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
 3. Open a PDF (optionally use `samples/synthetic_statement.pdf` from the ZIP), drag a rectangle around a column and review extracted data.
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. With confirmation enabled (default), press F8 twice for each new run. The first press only shows the current action; the second starts the countdown. Manual next-row entry during a run remains one press.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
+
+## Selection-edge advisory
+
+An amber **Review selection edge** status flags possible clipping; it never corrects or blocks the extracted text. Adjust the selection or compare the source. Batch preview and templates also report possible edge issues.
+
+[![Actual Windows selection-edge advisory](docs/images/v0.9.3/selection-edge-en.png)](docs/images/v0.9.3/selection-edge-en.png)
 
 ## Offline user guide
 
 Click **User guide** in the top bar for eleven navigable, read-only illustrated chapters. The guide uses the current interface language, with separate actual Windows screenshots for English and Simplified Chinese. It follows the current theme, remains fully offline, and is bundled inside the single EXE and folder-portable build. Opening the guide never starts input.
 
-[![Built-in English guide](docs/images/v0.9.2/guide-en.png)](docs/images/v0.9.2/guide-en.png)
+[![Built-in English guide](docs/images/v0.9.3/guide-en.png)](docs/images/v0.9.3/guide-en.png)
 
 [中文图文指南](README.zh-CN.md#内置使用指南)
 
@@ -53,9 +59,9 @@ The guide is now a normal desktop window: resize, minimize or maximize it while 
 
 The compact header and responsive PDF/editor toolbars wrap with available width. Drag the divider between panes to favor PDF preview or text editing; the app remembers the chosen split. The row-action and mode controls remain directly visible, along with Start/Stop, current action and progress. Timing and range settings scroll independently; **Advanced settings…** reveals the inter-key delay, before-row delay and optional data cleanup settings without changing their values when collapsed.
 
-[![Actual compact Windows workspace](docs/images/v0.9.2/compact-window.png)](docs/images/v0.9.2/compact-window.png)
+[![Actual compact Windows workspace](docs/images/v0.9.3/compact-window.png)](docs/images/v0.9.3/compact-window.png)
 
-[![Actual advanced settings disclosure](docs/images/v0.9.2/advanced-settings.png)](docs/images/v0.9.2/advanced-settings.png)
+[![Actual advanced settings disclosure](docs/images/v0.9.3/advanced-settings.png)](docs/images/v0.9.3/advanced-settings.png)
 
 The selected source row is outlined in amber in the editor gutter; sent, next/current and uncertain partial rows retain their existing distinct colors and marks. A collapsed control never changes the underlying data or input configuration; any enabled blank-row/space cleanup or disabled final action is shown in the footer.
 
@@ -63,26 +69,26 @@ The selected source row is outlined in amber in the editor gutter; sent, next/cu
 
 Use the theme selector in the top bar to switch instantly between Default (light), Dark, Windows XP and Windows 7. The latter two are inspired palettes, not old Windows runtimes. The selected theme is remembered. PDF page colors, extraction, input and source links stay unchanged. System-native dialogs still follow Windows settings.
 
-[![Dark theme, actual Windows UI](docs/images/v0.9.2/theme-dark.png)](docs/images/v0.9.2/theme-dark.png)
+[![Dark theme, actual Windows UI](docs/images/v0.9.3/theme-dark.png)](docs/images/v0.9.3/theme-dark.png)
 
 <details>
 <summary>Windows XP and Windows 7-inspired themes, and dark review dialog</summary>
 
-[![XP-inspired theme](docs/images/v0.9.2/theme-xp.png)](docs/images/v0.9.2/theme-xp.png)
+[![XP-inspired theme](docs/images/v0.9.3/theme-xp.png)](docs/images/v0.9.3/theme-xp.png)
 
-[![Aero-inspired theme](docs/images/v0.9.2/theme-aero.png)](docs/images/v0.9.2/theme-aero.png)
+[![Aero-inspired theme](docs/images/v0.9.3/theme-aero.png)](docs/images/v0.9.3/theme-aero.png)
 
-[![Dark review window](docs/images/v0.9.2/theme-dark-review.png)](docs/images/v0.9.2/theme-dark-review.png)
+[![Dark review window](docs/images/v0.9.3/theme-dark-review.png)](docs/images/v0.9.3/theme-dark-review.png)
 
 </details>
 
 ## Optional software updates
 
-If v0.7.0 or a newer standalone version is already installed, use its **Updates… → Check now** to install v0.9.2 without manually downloading the EXE. Starting with v0.7.0, the application checks the public GitHub stable Release in the background at startup (no account or token required). If a newer verified release exists, the **Updates…** button changes to **Update available**; a dialog may appear only when the main application is idle and focused with no document or input. Click **Updates…** any time to check manually, disable startup checks, view release notes, skip a version or defer. From v0.8.2 the dialog selects the current language from publisher-authored bilingual notes and clearly labels a fallback to original notes if a translation is absent. From v0.9.1 a successful standalone update shows a one-time localized new-features notice on the new application; normal relaunches do not show it.
+If v0.7.0 or a newer standalone version is already installed, use its **Updates… → Check now** to install v0.9.3 without manually downloading the EXE. Starting with v0.7.0, the application checks the public GitHub stable Release in the background at startup (no account or token required). If a newer verified release exists, the **Updates…** button changes to **Update available**; a dialog may appear only when the main application is idle and focused with no document or input. Click **Updates…** any time to check manually, disable startup checks, view release notes, skip a version or defer. From v0.8.2 the dialog selects the current language from publisher-authored bilingual notes and clearly labels a fallback to original notes if a translation is absent. From v0.9.1 a successful standalone update shows a one-time localized new-features notice on the new application; normal relaunches do not show it.
 
-[![Successful upgrade notice](docs/images/v0.9.2/update-notice-en.png)](docs/images/v0.9.2/update-notice-en.png)
+[![Successful upgrade notice](docs/images/v0.9.3/update-notice-en.png)](docs/images/v0.9.3/update-notice-en.png)
 
-[![Actual update dialog showing synthetic release metadata](docs/images/v0.9.2/software-update.png)](docs/images/v0.9.2/software-update.png)
+[![Actual update dialog showing synthetic release metadata](docs/images/v0.9.3/software-update.png)](docs/images/v0.9.3/software-update.png)
 
 - Standalone EXE: explicitly choose **Update now**, approve download and restart. The complete replacement file is checked against the Release asset's SHA-256 digest and size before the old program exits. The helper keeps a backup until the new GUI acknowledges startup; if replacement or startup fails it attempts to restore the old file. If a file is locked or the directory is unwritable, it will not bypass permissions. Keep the old EXE or any backup and use the release page if needed.
 - Folder-portable or source build: use **Open release page** and replace the full folder manually. A onefile update preserves the existing EXE path/name and non-sensitive preferences; save/copy any unsaved text before restarting.
@@ -99,19 +105,19 @@ The screenshots below are from the actual Windows application using synthetic da
 3. Resize with eight handles or drag the rectangle interior to move. Releasing updates the captured rows. Zooming, scrolling and returning from another page preserve the confirmed rectangle. Click × to close without clearing text.
 4. Adjustment replaces the captured block, not an additional copy. Later appended rows are retained when safe; ambiguous manual edits require explicit confirmation (default cancel). Use **Undo** to restore the previous editor content.
 
-The [main window screenshot](docs/images/app-preview-v0.9.2.png) shows a selected amount column, highlighted source rows and the extracted values. The source gutter counts actual text rows including headers; at dense zooms some overlapping labels are omitted without changing their numbers. Irregular columns are not automatically numbered.
+The [main window screenshot](docs/images/app-preview-v0.9.3.png) shows a selected amount column, highlighted source rows and the extracted values. The source gutter counts actual text rows including headers; at dense zooms some overlapping labels are omitted without changing their numbers. Irregular columns are not automatically numbered.
 
 ### 2. Capture the same column across pages
 
 Draw a selection on a representative page, click **Apply selection to pages…**, and enter a range such as `1-5,8`. The preview shows page numbers, row counts, status and first/last values. Select only valid pages after checking layout consistency; pages with different dimensions or no selected text are skipped. Confirm to apply or cancel without changing input. Enable **Append selections** to keep earlier values; Undo reverses a committed batch.
 
-[![Real batch capture preview with selectable and skipped pages](docs/images/v0.9.2/batch-preview.png)](docs/images/v0.9.2/batch-preview.png)
+[![Real batch capture preview with selectable and skipped pages](docs/images/v0.9.3/batch-preview.png)](docs/images/v0.9.3/batch-preview.png)
 
 ### 3. Locate the original row and check input progress
 
 Click a line number on the left edge of the extracted-text editor (in the right-hand pane) to jump to its verified PDF page and highlight the original characters with an amber outline. This works for free, smart, template and batch captures. Editing or undoing text, or opening another document, discards the source links rather than guessing locations. The PDF and text remain unmodified.
 
-[![Actual source-row navigation in the Windows application](docs/images/v0.9.2/source-location.png)](docs/images/v0.9.2/source-location.png)
+[![Actual source-row navigation in the Windows application](docs/images/v0.9.3/source-location.png)](docs/images/v0.9.3/source-location.png)
 
 Choose **Append next page** to explicitly reuse the current committed rectangle on the following compatible page and append its values. No text or a different page size leaves the input unchanged. Same-sized layouts may differ; review each result. Use the batch preview for larger ranges.
 
@@ -121,19 +127,19 @@ During input, blue marks the next/current row, green with ✓ marks processed ro
 
 Open **Review**. Keep automatic detection or explicitly choose Dates, Amounts or Text. Source page numbers appear only for verified locations. Blank, repeated and invalid-format rows are informational; no correction or inferred missing value is inserted.
 
-[![Read-only review with explicit type selection and PDF source pages](docs/images/v0.9.2/explicit-review.png)](docs/images/v0.9.2/explicit-review.png)
+[![Read-only review with explicit type selection and PDF source pages](docs/images/v0.9.3/explicit-review.png)](docs/images/v0.9.3/explicit-review.png)
 
 ### 5. Generate numbers without a PDF
 
 Click **Generate numbers…**, enter a starting value, increment and row count (1–10,000), then **Generate and replace**. Values `1001 / 1 / 5` generate 1001 through 1005, one per line. Exact decimal and negative increments, including zero, are supported. This replaces the editor contents and resets the row range; Undo restores the old content. Generation never starts input automatically.
 
-[![Number generation with start, increment and row count](docs/images/v0.9.2/number-generator.png)](docs/images/v0.9.2/number-generator.png)
+[![Number generation with start, increment and row count](docs/images/v0.9.3/number-generator.png)](docs/images/v0.9.3/number-generator.png)
 
 ### 6. Build a custom row action
 
 Choose **Custom** under **After each row**, then **Edit sequence…**. Click **Add** and press one key, repeat for each additional key, then use **Move up**, **Move down** or **Remove** to adjust its order. Save the sequence and key gap. Example: `Enter → Tab → Down`. The sequence supports up to 20 standard keys. System keys, modifier chords and the active start/stop hotkeys are rejected; NumPad keys check Num Lock. Capture operates only in the focused editor, not through background key logging.
 
-[![Custom row-action sequence with reorder and key gap controls](docs/images/v0.9.2/custom-sequence.png)](docs/images/v0.9.2/custom-sequence.png)
+[![Custom row-action sequence with reorder and key gap controls](docs/images/v0.9.3/custom-sequence.png)](docs/images/v0.9.3/custom-sequence.png)
 
 ### 7. Confirm and start without losing target focus
 
@@ -141,7 +147,7 @@ Choose **Custom** under **After each row**, then **Edit sequence…**. Click **A
 2. Press **F8** again without moving the mouse to start the configured countdown. Moving the pointer, detectable focus change, text/settings change or F10 cancels confirmation. Manual next-row input during a run needs only one F8. **F10** immediately stops.
 3. Both **Auto Double Enter for date rows** and **Confirm start with two hotkey presses** are enabled independently by default; date-only inputs automatically select Double Enter. Disable the second checkbox for a one-press start. No F7 binding is reserved.
 
-[![Actual two-press start reminder above an isolated synthetic Windows target](docs/images/v0.9.2/start-confirmation.png)](docs/images/v0.9.2/start-confirmation.png)
+[![Actual two-press start reminder above an isolated synthetic Windows target](docs/images/v0.9.3/start-confirmation.png)](docs/images/v0.9.3/start-confirmation.png)
 
 ## Other controls
 
@@ -184,7 +190,7 @@ py -3.12-64 -m venv .venv-win
 
 ## Verification and limits
 
-v0.9.2: see the verified build and regression outcomes in the [test report](docs/TEST_REPORT.md). The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
+v0.9.3: see the verified build and regression outcomes in the [test report](docs/TEST_REPORT.md). The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
 
 The tool deliberately avoids automatic tax/accounting decisions. Review extracted amounts, duplicated values, page layouts and destination focus. It stops if the original target window changes, but cannot guarantee that the intended cell within the same window remains focused. No attempt is made to bypass Windows privilege restrictions.
 

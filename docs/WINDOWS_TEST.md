@@ -132,3 +132,9 @@
 ## v0.9.2 text-spacing regression
 - [ ] In the synthetic statement at 175%, select only descriptions 10–13 and verify 11 remains 11 (not 1 1); repeat with dates included, and in both free and smart selection.
 - [ ] Check explicit spaces, repeated narrow characters, neighboring columns, and the bilingual Alt hint at compact window sizes.
+
+## v0.9.3 focus and edge review
+- [ ] At 125–175% intentionally cut the first character of a synthetic description. Confirm the amber edge advisory appears without changing the extracted text; expand the rectangle and verify the warning clears.
+- [ ] Repeat in both languages and smart mode; intentionally snapped whole tokens should not warn. Review flagged batch pages before applying.
+- [ ] In a synthetic multi-field target, change to another editable control inside the same window during text entry; verify immediate stop and uncertain-row mark. Confirm deliberate Tab/Enter navigation and manual next-row still work.
+- [ ] Cancel a pending two-press confirmation; confirm the status no longer asks for a second start.
