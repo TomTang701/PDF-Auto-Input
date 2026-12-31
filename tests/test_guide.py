@@ -38,7 +38,17 @@ class GuideTests(unittest.TestCase):
                     app.language_var.set(display);app._change_language();root.update()
                     app.guide_btn.invoke();root.update()
                     g=app.guide
-                    self.assertTrue(app.modal_busy)
+                    self.assertFalse(app.modal_busy)
+                    self.assertEqual(str(g.panel.transient()),"")
+                    self.assertIsNone(root.grab_current())
+                    self.assertEqual(tuple(g.panel.resizable()),(True,True))
+                    if __import__("sys").platform=="win32":
+                        g.panel.state("zoomed");root.update()
+                        self.assertEqual(g.panel.state(),"zoomed")
+                        g.panel.state("normal");root.update()
+                        g.panel.iconify();root.update()
+                        self.assertEqual(g.panel.state(),"iconic")
+                        g.panel.deiconify();root.update()
                     self.assertEqual(g.language,lang)
                     self.assertEqual(g.chapter_keys, [x[0] for x in guide_chapters(lang)])
                     self.assertEqual(g.reader.cget("state"), "disabled")

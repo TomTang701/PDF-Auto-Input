@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.0 — 2026-12-30
+
+- Non-interactive 3× selection loupe with low-zoom automatic trigger, optional setting and Alt manual preview; original coordinates remain authoritative.
+- Case-insensitive native PDF text search across pages with result navigation, separate highlight, cancellation and explicit result cap.
+- User guide is a standard resizable/minimizable/maximizable window, with two new bilingual chapters and matching illustrations.
+
 ## v0.8.2 — 2026-12-30
 
 - Built-in offline English/Simplified Chinese guide with nine chapters, scrollable instructions, navigation and language-matched real Windows screenshots, bundled inside both release packages.

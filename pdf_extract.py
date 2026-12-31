@@ -55,6 +55,17 @@ class PDFDocument:
             raw.close()
             raise
         return self._page
+    def search_page(self,index,query,limit=10000):
+        """Search temporary page without changing the current rendered PageView."""
+        if not 0<=index<len(self):raise IndexError(index)
+        raw=self._doc[index]
+        view=None
+        try:
+            view=PageView(raw)
+            return view.find_text(query,limit)
+        finally:
+            if view is not None:view.close()
+            else:raw.close()
     def close(self):
         if self._page:
             self._page.close()
@@ -78,7 +89,7 @@ class PageView:
             dx,dy=x-a[0],y-a[1]
             return ((dx*vy-dy*vx)/det*self.width, (ux*dy-uy*dx)/det*self.height)
         textpage=page.get_textpage()
-        glyphs=[]
+        glyphs=[];indexed={}
         try:
             for i in range(textpage.count_chars()):
                 value=pdfium.raw.FPDFText_GetUnicode(textpage,i)
@@ -97,9 +108,9 @@ class PageView:
                 ok=pdfium.raw.FPDFText_GetCharOrigin(textpage,i,ox,oy)
                 baseline=project(ox.value,oy.value)[1] if ok else y1
                 if all(math.isfinite(z) for z in (x0,x1,y0,y1,baseline)):
-                    glyphs.append(Glyph(ch,x0,y0,x1,y1,baseline))
+                    g=Glyph(ch,x0,y0,x1,y1,baseline);glyphs.append(g);indexed[i]=g
         finally: textpage.close()
-        self.glyphs=glyphs
+        self.glyphs=glyphs;self._indexed=indexed
         self._smart_tokens=None
         self._row_positions=None
         self._visual_rows_cache=None
@@ -111,6 +122,30 @@ class PageView:
         bmp=self._page.render(scale=scale)
         try: return bmp.to_pil().copy()
         finally: bmp.close()
+    def find_text(self,query,limit=10000):
+        """Native case-insensitive PDF text search with geometry of exact matched characters."""
+        if not query or limit<=0 or not self.has_text:return ()
+        if "\x00" in query or len(query)>256:raise ValueError("Invalid search query")
+        textpage=self._page.get_textpage();searcher=None;matches=[]
+        try:
+            searcher=textpage.search(query)
+            while len(matches)<limit:
+                hit=searcher.get_next()
+                if hit is None:break
+                start,count=hit
+                glyphs=[self._indexed[i] for i in range(start,start+count) if i in self._indexed]
+                if not glyphs:continue
+                rows,_=self._rows(glyphs);rects=[]
+                for row in rows:
+                    l=max(0,min(g.x0 for g in row)/self.width);t=max(0,min(g.y0 for g in row)/self.height)
+                    r=min(1,max(g.x1 for g in row)/self.width);b=min(1,max(g.y1 for g in row)/self.height)
+                    if l<r and t<b:rects.append((l,t,r,b))
+                if rects:matches.append(tuple(rects))
+        finally:
+            if searcher is not None:searcher.close()
+            textpage.close()
+        # Visual page order, independent of the PDF's internal object order.
+        return tuple(sorted(matches,key=lambda r:(r[0][1],r[0][0])))
     def extract(self,rect):
         return self._format(self._free_glyphs(rect))
     def _free_glyphs(self,rect):

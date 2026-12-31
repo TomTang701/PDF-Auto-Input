@@ -2,6 +2,11 @@
 import re
 
 ZH={
+"Find…":"搜索…","Find":"搜索","Auto loupe":"自动放大镜",
+"Open a PDF and enter a search term":"请打开 PDF 并输入关键词","Finish the current action before searching":"请先完成当前操作",
+"Search term must contain 1–256 characters":"搜索词须为 1–256 个字符",
+"No matches found":"没有找到匹配内容","No matches found; some pages could not be read":"没有找到匹配内容；部分页面无法读取",
+"Result limit reached":"已达到结果上限","Some pages could not be read":"部分页面无法读取",
 "User guide":"使用指南","Contents":"目录","Previous chapter":"上一章","Next chapter":"下一章",
 "Actual interface with synthetic example data.":"真实软件界面，使用合成示例数据。",
 "Screenshot unavailable in this build.":"当前构建缺少截图。",
@@ -154,6 +159,9 @@ for nav,label in {"Insert":"插入","End":"行尾","Down":"向下","Page Down":"
     "Right":"向右","Home":"行首","Up":"向上","Page Up":"上一页","Delete":"删除"}.items():ZH[f"NumPad {nav}"]=f"小键盘{label}"
 
 PATTERNS=[
+(r"Searching page (\d+) of (\d+)","正在搜索第 {0}/{1} 页"),
+(r"Match (\d+) / (\d+) • page (\d+)","匹配 {0}/{1} • 第 {2} 页"),
+(r"(\d+) matches found","共找到 {0} 项"),
 (r"Source: page (\d+) • input row (\d+)","原文：第 {0} 页 • 输入第 {1} 行"),
 (r"Appended page (\d+): (\d+) rows • (.+)","已追加第 {0} 页：{1} 行 • {2}"),
 

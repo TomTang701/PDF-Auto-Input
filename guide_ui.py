@@ -54,6 +54,16 @@ CHAPTERS={
  "Updates… → Check now checks the official GitHub release. A verified newer release shows notes in your selected language when available. Updates are optional, and ordinary extraction works offline.\n\nFor standalone EXE, choose Update now and confirm. The downloaded file is verified; the old EXE is backed up until the replacement starts. Save any unsaved text first, because PDFs and input are cleared when the program restarts. Folder-portable and source builds use the release page.",
  "9. 软件更新",
  "「更新… → 立即检查」查询官方 GitHub 发布版本。若有经过验证的新版本，优先使用当前语言显示更新说明。更新是可选项，正常提取功能可离线使用。\n\n单文件 EXE 选择「立即更新」并确认；下载后校验文件，原文件备份至新程序成功启动。请先保存待输入内容，重启后 PDF 与暂存录入内容会清除。文件夹便携版和源码版通过发布页手动更新。"),
+ "loupe":(
+ "10. Selection magnifier",
+ "Auto loupe shows a magnified view beside the pointer only during selection or handle adjustment at zoom 100% or less. Hold Alt to preview before the first click or at higher zoom. The red crosshair marks the real pointer position.\n\nRelease Alt, finish the selection, press Esc, or move outside the PDF to hide it. The original PDF coordinates and extracted data never change. Turn off Auto loupe to disable automatic display.",
+ "10. 框选局部放大镜",
+ "勾选自动放大镜时，在缩放不超过 100% 正在框选或调整手柄的过程中，鼠标旁显示局部放大画面。按住 Alt 可在第一次点击前或在更高缩放比例手动预览。红色十字表示真实鼠标位置。\n\n松开 Alt、完成框选、按 Esc 或移出 PDF 即隐藏；原始 PDF 坐标及录入数据不变。取消自动放大镜后仍可按 Alt 手动使用。"),
+ "search":(
+ "11. Find text across pages",
+ "Choose Find… in the PDF toolbar (or Ctrl+F), enter a keyword, then press Enter or Find. The application searches the existing text layer across pages and outlines the current match in purple. Use the arrows or Enter/Shift+Enter to navigate.\n\nClose × to clear search highlights. No OCR, no automatic copying and no changes to the extracted input. A large document is searched one page at a time; rare unreadable pages or a result limit are indicated.",
+ "11. PDF 全文搜索",
+ "点击 PDF 工具栏的「搜索…」或按 Ctrl+F，输入关键词后回车或点击搜索。程序跨页匹配原始文字层，当前结果用紫色边框高亮。用左右箭头、回车或 Shift+回车切换结果。\n\n点击 × 清除搜索高亮，不使用 OCR，不自动复制或修改待录入文本。较大文档逐页搜索；若页面读取失败或达到结果上限，会显示提示。"),
 }
 def guide_chapters(lang):
     i=2 if lang=="zh" else 0
@@ -66,21 +76,23 @@ class GuideUI:
         self.current=0
     def tr(self,msg):return translate(self.language,msg)
     def open(self):
-        if self.panel is not None:return
+        if self.panel is not None:
+            self.panel.deiconify();self.panel.lift();self.panel.focus_set();return
         if self.app.closing or self.app.engine.active or self.app.modal_busy or self.app.start_confirmation.pending is not None:return
-        self.app.modal_busy=True
         self.language=self.app.language
         self.chapters=guide_chapters(self.language);self.chapter_keys=[x[0] for x in self.chapters]
         w=tk.Toplevel(self.root,name="user_guide");self.panel=w
-        w.title(self.tr("User guide")+f" · v{VERSION}");w.transient(self.root)
+        w.title(self.tr("User guide")+f" · v{VERSION}")
+        # Normal toplevel with native minimize/maximize controls; no grab.
+        w.resizable(True,True)
         ww=min(1020,max(650,self.root.winfo_screenwidth()-70));hh=min(750,max(490,self.root.winfo_screenheight()-100))
         x=max(0,(self.root.winfo_screenwidth()-ww)//2);y=max(0,(self.root.winfo_screenheight()-hh)//2)
         w.geometry(f"{ww}x{hh}+{x}+{y}");w.minsize(580,420);w.protocol("WM_DELETE_WINDOW",self.close)
         frame=ttk.Frame(w,padding=10);frame.pack(fill="both",expand=True)
-        ttk.Label(frame,text=self.tr("User guide")+f"  ·  v{VERSION}",style="Title.TLabel").pack(anchor="w",pady=(0,8))
+        self.heading=ttk.Label(frame,text=self.tr("User guide")+f"  ·  v{VERSION}",style="Title.TLabel");self.heading.pack(anchor="w",pady=(0,8))
         body=ttk.Frame(frame);body.pack(fill="both",expand=True)
         nav=ttk.Frame(body);nav.pack(side="left",fill="y",padx=(0,8))
-        ttk.Label(nav,text=self.tr("Contents"),style="Section.TLabel").pack(anchor="w",pady=(0,4))
+        self.contents_label=ttk.Label(nav,text=self.tr("Contents"),style="Section.TLabel");self.contents_label.pack(anchor="w",pady=(0,4))
         self.menu=tk.Listbox(nav,width=22 if self.language=="zh" else 31,height=12,exportselection=False,activestyle="dotbox",
                              font=("Segoe UI",10),borderwidth=1,highlightthickness=0)
         self.menu.pack(fill="y",expand=True)
@@ -100,10 +112,32 @@ class GuideUI:
         self.prev=ttk.Button(footer,text=self.tr("Previous chapter"),command=lambda:self.show_chapter(self.current-1));self.prev.pack(side="left")
         self.next=ttk.Button(footer,text=self.tr("Next chapter"),command=lambda:self.show_chapter(self.current+1));self.next.pack(side="left",padx=5)
         self.counter=ttk.Label(footer,text="");self.counter.pack(side="left",padx=10)
-        ttk.Button(footer,text=self.tr("Close"),command=self.close).pack(side="right")
+        self.close_btn=ttk.Button(footer,text=self.tr("Close"),command=self.close);self.close_btn.pack(side="right")
         w.bind("<Escape>",lambda _:self.close())
-        w.grab_set();w.update_idletasks()
-        self.show_chapter(0)
+        w.update_idletasks();w.lift()
+        self.show_chapter(0);self.refresh()
+    def refresh(self):
+        if self.panel is None:return
+        lang_changed=self.language!=self.app.language
+        self.language=self.app.language
+        p=self.app.palette
+        self.panel.configure(background=p["bg"])
+        self.reader.configure(background=p["field"],foreground=p["text"],
+                              selectbackground=p["select"],selectforeground=p["select_text"])
+        self.menu.configure(background=p["field"],foreground=p["text"],selectbackground=p["select"],selectforeground=p["select_text"])
+        self.reader.tag_configure("title",foreground=p["title"])
+        self.reader.tag_configure("caption",foreground=p["muted"])
+        self.panel.title(self.tr("User guide")+f" · v{VERSION}")
+        self.heading.configure(text=self.tr("User guide")+f"  ·  v{VERSION}")
+        self.contents_label.configure(text=self.tr("Contents"))
+        self.prev.configure(text=self.tr("Previous chapter"));self.next.configure(text=self.tr("Next chapter"))
+        self.close_btn.configure(text=self.tr("Close"))
+        if lang_changed:
+            self.chapters=guide_chapters(self.language)
+            self.menu.configure(width=22 if self.language=="zh" else 31)
+            self.menu.delete(0,"end")
+            for _,title,_ in self.chapters:self.menu.insert("end",title)
+            self.show_chapter(self.current)
     def _on_choice(self,_=None):
         selected=self.menu.curselection()
         if selected and selected[0]!=self.current:self.show_chapter(selected[0])
@@ -148,4 +182,3 @@ class GuideUI:
         w=self.panel;self.panel=None
         if w is not None and w.winfo_exists():w.destroy()
         self.photo=None;self.original=None
-        self.app.modal_busy=False

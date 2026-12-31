@@ -3,6 +3,8 @@ from pathlib import Path
 import os
 import sys
 import tempfile
+import time
+from types import SimpleNamespace
 import tkinter as tk
 from tkinter import ttk
 from unittest.mock import patch
@@ -61,7 +63,7 @@ def main():
                 app.theme_box.current(1);app._change_theme();root.update()
                 capture.screenshot(root,"appearance.png")
                 app.theme_box.current(0);app._change_theme();root.update()
-                app.updates.release=Release("v0.8.3",NOTES,"",123,"0"*64)
+                app.updates.release=Release("v0.9.1",NOTES,"",123,"0"*64)
                 with patch("update_ui.standalone",return_value=True):
                     app.updates.open(check=False)
                     text=app.updates.notes.get("1.0","end")
@@ -69,11 +71,27 @@ def main():
                     assert ("Example update notice" in text)==(lang=="en"),text
                     capture.screenshot(app.updates.panel,"update.png");app.updates.close()
                 app.updates.release=None;app.updates.refresh()
+                # Magnifier is a real canvas overlay during a low-zoom selection.
+                app.selection_mode_var.set("Free rectangle");app.set_zoom(50)
+                app.canvas.xview_moveto(0);app.canvas.yview_moveto(0);root.update()
+                def point(px,py):
+                    return SimpleNamespace(x=round(app.margin+px*app.image_size[0]-app.canvas.canvasx(0)),
+                        y=round(app.margin+py*app.image_size[1]-app.canvas.canvasy(0)),state=0)
+                app.select_begin(point(420/612,50/792));root.update()
+                app.select_move(point(545/612,140/792));app.loupe.render_now();root.update()
+                assert app.canvas.find_withtag("loupe")
+                capture.screenshot(root,"loupe.png");app.cancel_smart_gesture()
+                assert not app.canvas.find_withtag("loupe")
+                app.search.toggle();app.search.query.set("Example transaction");app.search.start()
+                deadline=time.monotonic()+6
+                while app.search.busy and time.monotonic()<deadline:root.update();time.sleep(.01)
+                assert len(app.search.results)==24 and app.canvas.find_withtag("search-match")
+                capture.screenshot(root,"search.png");app.search.hide()
                 capture.capture_prompt(app,root,"run.png")
                 root.deiconify();root.attributes("-topmost",True);root.lift();root.focus_force();root.update()
                 # Test all actual help assets, using the same reader linked from the toolbar.
                 assert set(p.stem for p in capture.OUT.glob("*.png"))==set(CHAPTERS)
-                app.guide.open();root.update()
+                root.attributes("-topmost",False);app.guide.open();app.guide.panel.lift();app.guide.panel.focus_force();root.update()
                 for key in app.guide.chapter_keys:
                     app.guide.show_chapter(key);root.update()
                     assert app.guide.photo is not None,(lang,key)

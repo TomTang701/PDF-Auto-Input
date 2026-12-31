@@ -20,6 +20,7 @@ from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, re
 from updater import VERSION, apply_update, acknowledge_start, cleanup_finished
 from update_ui import UpdateUI
 from guide_ui import GuideUI
+from pdf_tools import Loupe, PDFSearch
 from ui_layout import Flow, PaneSizer, THEMES, THEME_LABELS, theme_palette
 
 APP_TITLE=f"PDF Auto Input v{VERSION}"
@@ -104,6 +105,7 @@ class Application:
         self.index=0
         self.zoom=100
         self.image=None
+        self.preview_image=None;self.margin=MARGIN
         self.image_size=(0,0)
         self.selection=None
         self.selected_text=""
@@ -232,6 +234,7 @@ class Application:
         self.settings_canvas.configure(bg=p["bg"])
         self.menu.configure(bg=p["field"],fg=p["text"],activebackground=p["hover"],activeforeground=p["text"])
         self._schedule_gutter();self._schedule_pdf_gutter()
+        if hasattr(self,"guide"):self.guide.refresh()
         for flow in self.flows:flow.schedule()
     def _create_widgets(self):
         root=self.root
@@ -263,6 +266,8 @@ class Application:
         ttk.Label(pdf_heading,text="PDF preview",style="Section.TLabel").pack(side="left")
         self.open_btn=ttk.Button(pdf_heading,text="Open PDF…",command=self.open_dialog)
         self.open_btn.pack(side="right")
+        self.find_btn=ttk.Button(pdf_heading,text="Find…",command=lambda:self.search.toggle())
+        self.find_btn.pack(side="right",padx=(0,5))
         toolbar=ttk.Frame(left);toolbar.pack(fill="x",pady=(0,3))
         nav=ttk.Frame(toolbar);zoomtools=ttk.Frame(toolbar)
         self.prev_btn=ttk.Button(nav,text="‹",width=3,command=lambda:self.goto(self.index-1))
@@ -282,7 +287,7 @@ class Application:
         self.zoom_box.bind("<<ComboboxSelected>>",lambda _:self.set_zoom(int(self.zoom_var.get().rstrip("%"))))
         ttk.Button(zoomtools,text="+",width=3,command=lambda:self.change_zoom(1)).pack(side="left",padx=(2,0))
         self.flows.append(Flow(toolbar,(nav,zoomtools),gap=14))
-        capturebar=ttk.Frame(left);capturebar.pack(fill="x",pady=(0,6))
+        capturebar=ttk.Frame(left);self.capturebar=capturebar;capturebar.pack(fill="x",pady=(0,6))
         modes=ttk.Frame(capturebar);modes.pack(fill="x",pady=(0,4))
         ttk.Label(modes,text="Selection mode").pack(side="left",padx=(0,6))
         self.selection_mode_var=tk.StringVar(value=self.preferences.settings["selection_mode"])
@@ -294,7 +299,9 @@ class Application:
         self.append_var=tk.BooleanVar(value=self.preferences.settings["append"])
         self.append_btn=ttk.Checkbutton(select_tools,text="Append selections",variable=self.append_var)
         self.template_btn=ttk.Button(select_tools,text="Templates…",command=self.edit_templates)
-        self.flows.append(Flow(select_tools,(self.append_btn,self.template_btn)))
+        self.loupe_var=tk.BooleanVar(value=self.preferences.settings["auto_loupe"])
+        self.loupe_check=ttk.Checkbutton(select_tools,text="Auto loupe",variable=self.loupe_var,command=lambda:self.loupe.hide())
+        self.flows.append(Flow(select_tools,(self.append_btn,self.template_btn,self.loupe_check)))
         page_tools=ttk.Frame(capturebar);page_tools.pack(fill="x")
         self.next_capture_btn=ttk.Button(page_tools,text="Append next page",command=self.append_next_page)
         self.batch_btn=ttk.Button(page_tools,text="Apply selection to pages…",command=self.batch_apply)
@@ -315,11 +322,13 @@ class Application:
         self.pdf_gutter.bind("<Button-4>",lambda e:self.canvas.yview_scroll(-3,"units"))
         self.pdf_gutter.bind("<Button-5>",lambda e:self.canvas.yview_scroll(3,"units"))
         self.placeholder_id=self.canvas.create_text(32,36,text="Open or drop a PDF file here.",anchor="nw",fill="#374151",font=("Segoe UI",13))
+        self.loupe=Loupe(self);self.search=PDFSearch(self,left)
         self.canvas.bind("<ButtonPress-1>",self.select_begin)
         self.canvas.bind("<B1-Motion>",self.select_move)
         self.canvas.bind("<ButtonRelease-1>",self.select_end)
         self.canvas.bind("<Motion>",self.smart_motion)
         self.root.bind("<Escape>",self.cancel_smart_gesture,add="+")
+        self.root.bind("<Control-f>",self._find_shortcut,add="+")
         self.canvas.bind("<MouseWheel>",lambda e:self._wheel(e,False))
         self.canvas.bind("<Shift-MouseWheel>",lambda e:self._wheel(e,True))
         self.canvas.bind("<Button-4>",lambda e:self.canvas.yview_scroll(-3,"units"))
@@ -433,7 +442,7 @@ class Application:
         self.trim_var=tk.BooleanVar(value=self.preferences.settings["trim"])
         self.auto_date_var=tk.BooleanVar(value=self.preferences.settings["auto_date"])
         self.date_confirm_var=tk.BooleanVar(value=self.preferences.settings["double_start"])
-        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.guide_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.theme_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.find_btn,"normal"),(self.loupe_check,"normal"),(self.guide_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.theme_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
         def combo(parent,row,col,label,var,vals,width=12):
             field=ttk.Frame(parent);field.grid(row=row,column=col,sticky="ew",padx=(0,5))
             ttk.Label(field,text=label,style="Subtitle.TLabel").pack(side="left",anchor="w",padx=(0,3))
@@ -566,6 +575,7 @@ class Application:
             if widget.winfo_exists():widget.configure(text=tr(self,text))
         if self.doc:self.page_total.configure(text=f"/ {len(self.doc)}")
         self._refresh_theme_choices()
+        self.search.refresh();self.guide.refresh()
         for choice in self.localized_choices:choice.refresh()
         for flow in self.flows:flow.schedule()
         self.updates.refresh()
@@ -1113,6 +1123,12 @@ class Application:
         for widget in (self.root,self.canvas):
             widget.drop_target_register(DND_FILES)
             widget.dnd_bind("<<Drop>>",dropped)
+    def _find_shortcut(self,event=None):
+        if event is not None and event.widget.winfo_toplevel()!=self.root:return
+        if not self.engine.active and not self.modal_busy:
+            if not self.search.frame.winfo_ismapped():self.search.toggle()
+            else:self.search.entry.focus_set();self.search.entry.selection_range(0,"end")
+        return "break"
     def open_dialog(self):
         if self.engine.active: return
         path=filedialog.askopenfilename(filetypes=[(tr(self,"PDF files"),"*.pdf"),(tr(self,"All files"),"*.*")],parent=self.root)
@@ -1129,6 +1145,7 @@ class Application:
             if new_doc: new_doc.close()
             messagebox.showerror(APP_TITLE,tr(self,f"Could not open PDF: {exc}"),parent=self.root)
             return
+        self.search.reset();self.search.query.set("");self.loupe.reset()
         if self.doc: self.doc.close()
         self.doc,self.view=new_doc,new_view
         self.path=Path(path)
@@ -1145,6 +1162,7 @@ class Application:
         if not self.doc or self.engine.active: return
         if not 0<=index<len(self.doc):
             self.page_var.set(str(self.index+1)); return
+        self.loupe.reset()
         try:
             self.view=self.doc.page(index)
             image=self.view.render(self.zoom/100)
@@ -1177,6 +1195,7 @@ class Application:
         self.set_zoom(ZOOMS[max(0,min(len(ZOOMS)-1,pos+d))])
     def _display_image(self,image,reset):
         old_x,old_y=self.canvas.xview()[0],self.canvas.yview()[0]
+        self.loupe.reset();self.preview_image=image
         self.image=ImageTk.PhotoImage(image,master=self.root)
         self.canvas.delete("all")
         self.image_size=image.size
@@ -1192,6 +1211,7 @@ class Application:
         self.rect_id=None
         self._draw_selection()
         self._draw_source_location()
+        self.search.draw()
         self._schedule_pdf_gutter()
     def _schedule_pdf_gutter(self):
         if self.closing or self.pdf_gutter_pending is not None:return
@@ -1223,6 +1243,7 @@ class Application:
         self.selected_text=region[1].selected if region else ""
     def _clear_smart_gesture(self):
         self.smart_first=None;self.smart_edit=None;self.smart_preview=None
+        if hasattr(self,"loupe"):self.loupe.hide()
         if self.smart_redraw is not None:
             try:self.root.after_cancel(self.smart_redraw)
             except tk.TclError:pass
@@ -1233,6 +1254,9 @@ class Application:
         self._draw_selection()
         self._set_pdf_status(("Drag handles to adjust; × closes selection" if self.index in self.smart_regions else "Click two corners to select") if self._smart_mode() else "Drag over the text column")
     def cancel_smart_gesture(self,_=None):
+        self.loupe.hide()
+        if self.drag_start is not None:
+            self.drag_start=None;self.selection=None;self._draw_selection();return "break"
         if self.smart_first is None and self.smart_edit is None:return
         self._clear_smart_gesture();self._restore_smart_region();self._draw_selection()
         self._set_pdf_status("Selection adjustment cancelled")
@@ -1281,6 +1305,7 @@ class Application:
             x,y=self._close_xy(rect)
             self.canvas.create_rectangle(x-8,y-8,x+8,y+8,fill="#0d9488",outline="",tags=("selection-overlay","smart-close"))
             self.canvas.create_text(x,y,text="×",fill="white",font=("Segoe UI",11,"bold"),tags=("selection-overlay","smart-close"))
+        self.canvas.tag_raise("search-match");self.canvas.tag_raise("loupe")
     def _schedule_smart_redraw(self):
         if self.smart_redraw is None:
             def redraw():
@@ -1288,6 +1313,7 @@ class Application:
                 if not self.closing:self._draw_selection()
             self.smart_redraw=self.root.after(25,redraw)
     def smart_motion(self,event):
+        self.loupe.motion(event)
         if not self.view or self.engine.active or not self._smart_mode():return
         if self.smart_first is not None:
             p=self._norm_point(event);a=self.smart_first
@@ -1345,6 +1371,7 @@ class Application:
             a=self.smart_first
             self._commit_smart((min(a[0],point[0]),min(a[1],point[1]),max(a[0],point[0]),max(a[1],point[1])))
     def _wheel(self,event,horizontal):
+        self.loupe.hide()
         count=max(1,abs(event.delta)//120)
         direction=-count*3 if event.delta>0 else count*3
         if horizontal:self.canvas.xview_scroll(direction,"units")
@@ -1356,15 +1383,18 @@ class Application:
         if not self.view or self.engine.active or self.modal_busy: return
         self._clear_source_location()
         if self._smart_mode():
-            self.canvas.focus_set();self._smart_begin(e);return
-        self.drag_start=self._point(e)
+            self.canvas.focus_set();self._smart_begin(e)
+            if self.smart_first is not None or self.smart_edit is not None:self.loupe.motion(e)
+            else:self.loupe.hide()
+            return
+        self.canvas.focus_set();self.drag_start=self._point(e)
         self.selection=None
-        self._draw_selection()
+        self._draw_selection();self.loupe.motion(e)
     def select_move(self,e):
         if self._smart_mode():self.smart_motion(e);return
         if self.drag_start is None or self.engine.active: return
         self.selection=normalize_selection((*self.drag_start,*self._point(e)),(MARGIN,MARGIN),self.image_size)
-        self._draw_selection()
+        self._draw_selection();self.loupe.motion(e)
     def select_end(self,e):
         if self._smart_mode():
             if self.smart_edit is not None and not self.engine.active:
@@ -1374,7 +1404,7 @@ class Application:
                 else:self._commit_smart(updated)
             return
         if self.drag_start is None or self.engine.active: return
-        self.select_move(e); self.drag_start=None
+        self.select_move(e); self.drag_start=None;self.loupe.hide()
         if self.selection:
             l,t,r,b=self.selection
             if (r-l)*self.image_size[0]<3 or (b-t)*self.image_size[1]<3:
@@ -1576,7 +1606,7 @@ class Application:
         return sys.platform=="win32" and self.hotkeys.stop_ready
     def _start(self,target=None):
         if self.modal_busy:return
-        if self.smart_first is not None or self.smart_edit is not None:
+        if self.drag_start is not None or self.smart_first is not None or self.smart_edit is not None:
             self._cancel_date_prompt();self.engine.message="Finish or cancel the current selection before starting";self._refresh_status();return
         if self.input_needs_review:
             self._cancel_date_prompt()
@@ -1691,7 +1721,7 @@ class Application:
             self.start_btn.configure(state="disabled" if active or not self._can_inject() else "normal")
             self.stop_btn.configure(state="normal" if active or self.start_confirmation.pending is not None else "disabled")
     def _save_local_settings(self):
-        values={"split_percent":self.pane_sizer.percent,"advanced_open":self.advanced_var.get(),"mode":self.mode_var.get(),"last_key":self.last_var.get(),
+        values={"auto_loupe":self.loupe_var.get(),"split_percent":self.pane_sizer.percent,"advanced_open":self.advanced_var.get(),"mode":self.mode_var.get(),"last_key":self.last_var.get(),
             "ignore_blank":self.blank_var.get(),"trim":self.trim_var.get(),
             "auto_date":self.auto_date_var.get(),"double_start":self.date_confirm_var.get(),
             "append":self.append_var.get(),"zoom":self.zoom,"selection_mode":self.selection_mode_var.get()}
@@ -1706,6 +1736,7 @@ class Application:
     def close(self):
         self.closing=True
         self.updates.shutdown()
+        self.search.reset();self.loupe.reset()
         if self.guide.panel is not None:self.guide.close()
         self._cancel_gutter()
         if self.pdf_gutter_pending is not None:

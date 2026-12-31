@@ -72,7 +72,7 @@ def main():
             assert saved["hotkeys"]==prior["hotkeys"],saved
             assert all(saved["settings"][k]==v for k,v in prior["settings"].items()),saved
             assert saved["settings"]["theme"]=="dark",saved
-            print("Verified v0.8.1 settings and dark theme retained, and temporary staging cleaned",flush=True)
+            print("Verified v0.8.2 settings and dark theme retained, and temporary staging cleaned",flush=True)
         finally:
             if helper.poll() is None:helper.kill();helper.wait()
             if pid:close_window(pid)
