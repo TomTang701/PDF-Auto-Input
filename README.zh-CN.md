@@ -1,8 +1,8 @@
-# PDF Auto Input · Demo 0.3.1
+# PDF Auto Input · Demo 0.3.2
 
 Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户、无网络请求，不记录 PDF 或财务文本。
 
-![Windows 主程序截图（合成 PDF 与提取金额）](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.3.1/PDF_Auto_Input_preview.png)
+![Windows 主程序截图（合成 PDF 与提取金额）](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.3.2/PDF_Auto_Input_preview.png)
 
 ## 直接使用（不需要安装 Python）
 
@@ -37,6 +37,10 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 默认保留所有行和空格；可选择忽略空行或去除首尾空格。Unicode 用 SendInput 的 Unicode keyboard events 注入，不通过剪贴板粘贴；Copy 按钮只用于用户主动复制。Num Lock 状态不符时会终止，调整后核对起始行再按 F8。保持目标窗口和输入焦点不变；同一个窗口内切换活动单元格/控件并不一定会被检测。按 Stop 后检查目标中是否已输入半行。下次 F8 按当前 Start row 重新输入，不会自动续接半行。先检查目标，按需要设置起始行。0ms 表示不添加人为延时，依然有短事件循环开销。
 
 识别日期只用于建议换行键，支持常见年月日、月/日/年、月/日、英文月份与中文日期；严格检查日历有效性。数据原样保留。新框选替换或清空后可再次提示；编辑同一批数据、连续 F8 不重复弹窗。
+
+## v0.3.2 数字自动填充
+- 点击待输入框上方的“生成数字…”，输入起始值、递增值和行数（1–10000），点击“生成并替换”。例如 1001、1、5 将生成 1001 到 1005，每行一个数字。支持负数、小数、零步长，精确计算。
+- 生成内容替换右侧文本，可撤销，重置行范围及默认单回车；不会自动输出，核对后按 F8。
 
 ## v0.3.1 易用性优化
 - 换行仅显示单回车、双回车、Tab、向下、自定义、无操作。

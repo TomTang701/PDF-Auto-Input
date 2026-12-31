@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.2 — 2026-12-30
+
+- Add a bilingual, centered number generator to the input editor: initial value, increment, and row count. Exact decimal arithmetic supports zero and negative increments; result is editable, undoable, and never auto-types.
+- Retain all v0.3.1 controls and previously merged fixes; no major workflow changes.
+
 ## v0.3.1 — 2026-12-26
 
 - Simplify default row actions to Single Enter, Double Enter, Tab, Down, Custom and None. Legacy combinations still work in templates via Custom.

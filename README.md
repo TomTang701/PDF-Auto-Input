@@ -4,7 +4,7 @@
 
 Designed for repetitive financial and spreadsheet data entry, without sending documents to the cloud or relying on clipboard injection. It extracts the existing PDF text layer; it does not use OCR.
 
-![PDF Auto Input v0.3.1 main window with synthetic PDF and extracted amounts](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.3.1/PDF_Auto_Input_preview.png)
+![PDF Auto Input v0.3.2 main window with synthetic PDF and extracted amounts](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.3.2/PDF_Auto_Input_preview.png)
 
 *Actual Windows GUI; synthetic example data only.*
 
@@ -32,6 +32,10 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 By default the row action is Enter. When every non-empty input row is a valid calendar date, the two default-checked options **Auto Double Enter for date rows** and **Confirm before switching (date popup)** offer a concise, one-time choice of **Double Enter** or **Single Enter**. Closing the dialog keeps Single Enter. Uncheck only confirmation to select Double Enter automatically without a popup. Uncheck automatic detection to disable confirmation (grayed out) and use Enter as the default; manually selected row actions remain available. A fresh replacement selection or Clear starts a new batch; edits and repeated F8 runs do not re-open a decided prompt. Blank rows are not removed.
 
 Double Enter sends two distinct Enter events with a configurable key gap (default 200 ms); the configured row delay runs afterward. Set **Before row** if the destination needs more time to prepare a field. **Custom** supports 1–20 standard keyboard keys. Click Add, press one key, and it is appended immediately. Repeat only when you want to add another key; use Move up / Move down / Remove, then Save sequence. The focused editor does not monitor keys in the background. Modifier chords, system keys and the active Start/Stop hotkeys are rejected. NumPad digit/arrow keys check Num Lock. Save the sequence and inter-key delay for reuse. Unlike a blocking double-key burst, the engine checks stop requests and foreground focus between the two events.
+
+## v0.3.2: number generation
+
+Click **Generate numbers…** above the input editor. Enter a starting value, step and row count (1–10,000), then choose **Generate and replace**. For example, 1001 / 1 / 5 creates 1001 through 1005, one per line. Negative and decimal steps work without floating-point rounding. The replacement is undoable, resets the input range and defaults to Single Enter; it never starts keyboard output. Review the numbers before pressing F8.
 
 ## v0.3.1 usability improvements
 

@@ -84,6 +84,14 @@ ZH={
 "Keyboard injection is Windows-only":"仅 Windows 支持键盘模拟","Global hotkeys are Windows-only":"仅 Windows 支持全局快捷键",
 }
 ZH.update({
+"Generate numbers…":"生成数字…","Generate numbers":"生成数字",
+"Starting value":"起始数值","Increment":"每次递增数","Number of rows":"行数",
+"Generate and replace":"生成并替换",
+"Replaces input text. Undo restores the previous content.":"生成后替换输入文本；可通过撤销恢复原内容。",
+"Enter plain numbers (up to 30 characters), using a decimal point if needed.":"请输入普通数字（最多 30 个字符），如需小数请使用小数点。",
+"Row count must be a whole number from 1 to 10000.":"行数须为 1 至 10000 之间的整数。",
+})
+ZH.update({
 "Custom: click Add, then press one key. Key gap is between keys.":"自定义：点击添加，再按一个键。按键间隔作用于串联操作。",
 "Click Add, then press one key. Each click adds one key at the end.":"点击添加，再按一个键；每次只追加一个按键到末尾。",
 "Ready to add":"待添加","Cancel add":"取消添加","Press one key…":"请按一个键…",

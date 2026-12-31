@@ -13,9 +13,9 @@ from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequ
 from key_actions import DISPLAY_KEYS, SingleKeyCapture, validate_control_sequence
 from win_input import WindowsKeyboard, Hotkeys
 from i18n import translate, choice_labels
-from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows
+from workbench import combine_text, parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows
 
-APP_TITLE="PDF Auto Input v0.3.1"
+APP_TITLE="PDF Auto Input v0.3.2"
 MARGIN=16
 ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -206,7 +206,10 @@ class Application:
         right.rowconfigure(1,weight=3,minsize=74)
         right.rowconfigure(3,weight=2,minsize=100)
         textbar=ttk.Frame(right); textbar.grid(row=0,column=0,sticky="ew",pady=(0,5))
-        ttk.Label(textbar,text="Input text",style="Section.TLabel").pack(anchor="w")
+        textheading=ttk.Frame(textbar);textheading.pack(fill="x")
+        ttk.Label(textheading,text="Input text",style="Section.TLabel").pack(side="left")
+        self.number_btn=ttk.Button(textheading,text="Generate numbers…",command=self.generate_numbers)
+        self.number_btn.pack(side="right")
         texttools=ttk.Frame(textbar);texttools.pack(fill="x")
         self.clear_btn=ttk.Button(texttools,text="Clear",width=6,command=lambda:self.replace_text(""))
         self.clear_btn.pack(side="right")
@@ -280,7 +283,7 @@ class Application:
         self.trim_var=tk.BooleanVar(value=False)
         self.auto_date_var=tk.BooleanVar(value=True)
         self.date_confirm_var=tk.BooleanVar(value=True)
-        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly")]
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly")]
         def combo(row,col,label,var,vals,width=13):
             ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
             widget=ttk.Combobox(options,state="readonly",textvariable=var,values=vals,width=width)
@@ -926,6 +929,70 @@ class Application:
             self.editor.edit_separator()
         self.editor.edit_modified(False)
         self._update_lines()
+    def generate_numbers(self):
+        """Collect sequence parameters in a small in-window modal; never type automatically."""
+        if self.engine.active or self.modal_busy or self.closing:return
+        self.modal_busy=True
+        previous=self.root.focus_displayof()
+        panel=ttk.Frame(self.root,name="number_generator",padding=16,borderwidth=2,relief="ridge")
+        result=None
+        fields=[]
+        def cancel(_=None):
+            if panel.winfo_exists():panel.destroy()
+            return "break"
+        def generate(_=None):
+            nonlocal result
+            try:
+                result=generate_number_rows(*(field.get() for field in fields))
+            except ValueError as exc:
+                error.configure(text=tr(self,str(exc)))
+                return "break"
+            return cancel()
+        ttk.Label(panel,text="Generate numbers",style="Section.TLabel").grid(row=0,column=0,columnspan=2,sticky="w",pady=(0,8))
+        for row,(label,name,default) in enumerate((
+                ("Starting value","initial_value","1"),("Increment","step_value","1"),("Number of rows","row_count","10")),1):
+            ttk.Label(panel,text=label).grid(row=row,column=0,sticky="w",padx=(0,12),pady=4)
+            entry=ttk.Entry(panel,name=name,width=18)
+            entry.insert(0,default);entry.grid(row=row,column=1,sticky="ew",pady=4)
+            fields.append(entry)
+        ttk.Label(panel,text="Replaces input text. Undo restores the previous content.",wraplength=330,justify="left").grid(row=4,column=0,columnspan=2,sticky="w",pady=(8,4))
+        error=ttk.Label(panel,name="error_message",text="",foreground="#b91c1c",wraplength=330,justify="left")
+        error.grid(row=5,column=0,columnspan=2,sticky="w")
+        cancel_btn=ttk.Button(panel,name="cancel",text="Cancel",command=cancel)
+        cancel_btn.grid(row=6,column=0,sticky="ew",padx=(0,5),pady=(8,0))
+        generate_btn=ttk.Button(panel,name="generate",text="Generate and replace",command=generate)
+        generate_btn.grid(row=6,column=1,sticky="ew",pady=(8,0))
+        panel.columnconfigure(1,weight=1)
+        controls=fields+[cancel_btn,generate_btn]
+        for idx,widget in enumerate(controls):
+            def focus(target):
+                target.focus_set()
+                return "break"
+            widget.bind("<Tab>",lambda e,target=controls[(idx+1)%len(controls)]:focus(target))
+            widget.bind("<Shift-Tab>",lambda e,target=controls[(idx-1)%len(controls)]:focus(target))
+            widget.bind("<ISO_Left_Tab>",lambda e,target=controls[(idx-1)%len(controls)]:focus(target))
+            widget.bind("<Escape>",cancel)
+            widget.bind("<Return>",cancel if widget is cancel_btn else generate)
+        try:
+            translate_tree(self,panel)
+            panel.place(relx=.5,rely=.5,anchor="center")
+            panel.lift();panel.update_idletasks();panel.grab_set()
+            fields[0].focus_set();fields[0].selection_range(0,"end")
+            self.root.wait_window(panel)
+        except tk.TclError:
+            if not self.closing:raise
+        finally:
+            self.modal_busy=False
+            if not self.closing:
+                if panel.winfo_exists():panel.destroy()
+                if previous is not None and previous.winfo_exists() and self.root.focus_displayof() is not None:
+                    previous.focus_set()
+        if result is not None and not self.closing:
+            self._reset_row_action()
+            self.start_var.set("1");self.end_var.set("0")
+            self.replace_text(result)
+            self.editor.focus_set()
+
     def undo_input(self):
         if self.engine.active:return
         try:self.editor.edit_undo()

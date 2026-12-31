@@ -64,3 +64,8 @@
 - [ ] Run a complete selection. Focus the next desired target cell; press F8 again. New run starts without any modal dialog.
 - [ ] Ensure F9 behaves like a normal application key; the program only owns F8/F10 by default.
 - [ ] Stop during input; verify no auto continuation and manually adjust Start row before the next F8.
+
+## v0.3.2 数字填充
+- [ ] 输入 1001 / 1 / 5，生成 5 行；核对行号、行范围、单回车及 F8 不自动启动。
+- [ ] 输入 1.25 / -0.10 / 3，核对 1.25、1.15、1.05；零步长有效，非法行数不修改原文。
+- [ ] 取消与撤销保留原文本；中文界面文字正确，缩小窗口后仍可用。

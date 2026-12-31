@@ -48,6 +48,27 @@ def date_only_rows(text):
     rows=[row.strip() for row in text.replace("\r\n","\n").replace("\r","\n").split("\n") if row.strip()]
     return bool(rows) and all(_date_row(row) for row in rows)
 
+def generate_number_rows(initial,step,count):
+    """Build one exact decimal value per row without binary floating-point rounding."""
+    numbers=[initial.strip(),step.strip()]
+    if any(len(value)>30 or not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)",value) for value in numbers):
+        raise ValueError("Enter plain numbers (up to 30 characters), using a decimal point if needed.")
+    count=count.strip()
+    if not re.fullmatch(r"[0-9]{1,5}",count) or not 1<=int(count)<=10000:
+        raise ValueError("Row count must be a whole number from 1 to 10000.")
+    start,increment=map(Decimal,numbers)
+    places=max(0,-start.as_tuple().exponent,-increment.as_tuple().exponent)
+    # Two 30-character inputs and a 5-digit multiplier fit in this precision,
+    # including the fractional alignment when one value is entirely integral.
+    with localcontext() as context:
+        context.prec=70
+        values=[]
+        for index in range(int(count)):
+            value=start+increment*index
+            if not value:value=value.copy_abs()
+            values.append(format(value,f".{places}f"))
+    return "\n".join(values)
+
 def combine_text(old,new,append):
     if not append: return new
     if not new: return old
