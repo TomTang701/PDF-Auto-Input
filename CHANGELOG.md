@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.8.1 — 2026-12-30
+
+- Instant theme selection with four lightweight built-in palettes: default light, dark, Windows XP-inspired and Windows 7 Aero-inspired; saved locally without changing selected PDF or input.
+- Clarify that the clickable source-location row numbers are on the left edge of the input text editor.
+- Regression-test the actual v0.8.0 standalone updater, startup acknowledgement, staging cleanup and preference preservation.
+
 ## v0.8.0 — 2026-12-30
 
 - Refine the local Tk workspace with consistent surface colors, type hierarchy, primary/stop buttons, responsive toolbars and persistent adjustable split.

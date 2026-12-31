@@ -3,6 +3,7 @@ from pathlib import Path
 import ctypes as C
 from ctypes import wintypes as W
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -36,6 +37,10 @@ def main():
         digest=hashlib.sha256(exe.read_bytes()).hexdigest()
         parent=subprocess.Popen([sys.executable,"-c","pass"]);parent.wait()
         env=dict(os.environ,LOCALAPPDATA=str(root/"preferences"),PYINSTALLER_RESET_ENVIRONMENT="1")
+        prefs=Path(env["LOCALAPPDATA"])/"PDF Auto Input"/"preferences.json"
+        prefs.parent.mkdir(parents=True)
+        prior={"language":"zh","hotkeys":["F6","F11"],"settings":{"char_ms":53,"line_ms":337,"check_updates":False,"advanced_open":True,"split_percent":45}}
+        prefs.write_text(json.dumps(prior),encoding="utf-8")
         helper=subprocess.Popen([str(stage/"helper.exe"),"--apply-update",str(target),str(stage),digest,str(parent.pid)],env=env)
         pid=None;deadline=time.monotonic()+90
         try:
@@ -51,6 +56,10 @@ def main():
             assert hashlib.sha256(target.read_bytes()).hexdigest()==digest,"Replacement binary mismatch"
             assert not (stage/"backup.exe").exists(),"Backup not retired after successful startup"
             print("Packaged standalone update replaced the target and new GUI acknowledged startup",flush=True)
+            # Let the GUI retire the helper after the old bootloader releases it.
+            deadline=time.monotonic()+15
+            while stage.exists() and time.monotonic()<deadline:time.sleep(.1)
+            assert not stage.exists(),"Staged updater directory was not cleaned"
             close_window(pid)
             # Wait for new GUI and bootloader file handles to release.
             deadline=time.monotonic()+15
@@ -58,6 +67,12 @@ def main():
                 try:target.unlink();break
                 except PermissionError:time.sleep(.2)
             assert not target.exists(),"Updated GUI did not close"
+            saved=json.loads(prefs.read_text(encoding="utf-8"))
+            assert saved["language"]==prior["language"],saved
+            assert saved["hotkeys"]==prior["hotkeys"],saved
+            assert all(saved["settings"][k]==v for k,v in prior["settings"].items()),saved
+            assert saved["settings"]["theme"]=="default",saved
+            print("Verified v0.8.0 settings retained, default theme migrated, and temporary staging cleaned",flush=True)
         finally:
             if helper.poll() is None:helper.kill();helper.wait()
             if pid:close_window(pid)

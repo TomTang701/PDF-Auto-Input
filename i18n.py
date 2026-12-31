@@ -15,6 +15,7 @@ ZH={
 "Already at the last PDF page":"已是 PDF 最后一页",
 "Next page already has a smart selection; review it first":"下一页已有智能选区；请先核对",
 "No verified PDF source for this row":"此行没有可核实的 PDF 来源",
+"Default (light)":"默认（浅色）","Dark":"深色","Windows XP":"Windows XP","Windows 7":"Windows 7",
 "Click a row number to locate PDF source":"点击待输入框左侧行号定位 PDF 原文",
 "✓ Keys sent   •   Blue: next   •   ! Check partial row":"✓ 按键已发送  •  蓝色：下一行  •  ! 检查中断行",
 "Review type":"校对类型","Auto":"自动识别","Dates":"日期","Amounts":"金额","Text":"文本","PDF page":"PDF 页码",

@@ -19,7 +19,7 @@ from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, re
 
 from updater import VERSION, apply_update, acknowledge_start, cleanup_finished
 from update_ui import UpdateUI
-from ui_layout import Flow, PaneSizer
+from ui_layout import Flow, PaneSizer, THEMES, THEME_LABELS, theme_palette
 
 APP_TITLE=f"PDF Auto Input v{VERSION}"
 MARGIN=16
@@ -126,6 +126,8 @@ class Application:
         self.preferences=preferences if preferences is not None else Preferences()
         self.zoom=self.preferences.settings["zoom"]
         self.language=self.preferences.language
+        self.theme=self.preferences.settings["theme"]
+        self.palette=theme_palette(self.theme)
         self.hotkeys=Hotkeys(self.queue,self.preferences.hotkeys)
         self.modal_busy=False
         self.input_needs_review=False
@@ -141,6 +143,7 @@ class Application:
         self.dnd=bool(getattr(root,"_dnd_available",False))
         self._setup_style()
         self._create_widgets()
+        self._apply_theme_surfaces()
         self._static_labels=list(static_text_widgets(root))
         self._apply_language()
         self._register_drop()
@@ -149,32 +152,86 @@ class Application:
         self._poll()
     def _setup_style(self):
         style=ttk.Style(self.root)
-        # A restrained consistent light theme, using only built-in Tk widgets.
+        # One built-in toolkit theme with four deterministic palettes. PDF pages stay unmodified.
         if "clam" in style.theme_names():style.theme_use("clam")
-        self.root.configure(bg="#edf2f6")
-        style.configure(".",background="#edf2f6",foreground="#243746",font=("Segoe UI",10))
-        style.configure("TFrame",background="#edf2f6")
-        style.configure("TLabel",background="#edf2f6",foreground="#243746")
-        style.configure("TButton",padding=(7,3),background="#ffffff",foreground="#233746",borderwidth=1)
-        style.map("TButton",background=[("disabled","#e2e8ee"),("pressed","#d6e3e9"),("active","#e4eef3")],foreground=[("disabled","#8796a3")])
+        p=self.palette
+        self.root.configure(bg=p["bg"])
+        style.configure(".",background=p["bg"],foreground=p["text"],font=("Segoe UI",10),
+                        bordercolor=p["border"],darkcolor=p["border"],lightcolor=p["bg"],
+                        fieldbackground=p["field"],troughcolor=p["trough"],arrowcolor=p["text"],
+                        selectbackground=p["select"],selectforeground=p["select_text"],focuscolor=p["primary"])
+        style.configure("TFrame",background=p["bg"])
+        style.configure("TLabel",background=p["bg"],foreground=p["text"])
+        style.configure("TButton",padding=(7,3),background=p["field"],foreground=p["text"],borderwidth=1,relief=p["relief"])
+        style.map("TButton",background=[("disabled",p["disabled"]),("pressed",p["pressed"]),("active",p["hover"])],foreground=[("disabled",p["disabled_text"])])
         style.configure("Tool.TButton",padding=(4,2))
-        style.configure("Title.TLabel",font=("Segoe UI",17,"bold"),foreground="#163649")
-        style.configure("Subtitle.TLabel",font=("Segoe UI",9),foreground="#475569")
-        style.configure("State.TLabel",font=("Segoe UI",10,"bold"),foreground="#0f766e")
-        style.configure("Running.State.TLabel",foreground="#1d4ed8")
-        style.configure("Stopped.State.TLabel",foreground="#92400e")
-        style.configure("Section.TLabel",font=("Segoe UI",11,"bold"),foreground="#163649")
-        style.configure("TLabelframe",background="#edf2f6",bordercolor="#cbd5e1",relief="solid")
-        style.configure("TLabelframe.Label",background="#edf2f6",foreground="#36566c",font=("Segoe UI",10,"bold"))
-        style.configure("TCheckbutton",background="#edf2f6",padding=2)
-        style.configure("TCombobox",fieldbackground="#ffffff",padding=2)
-        style.configure("TSpinbox",fieldbackground="#ffffff",padding=2)
-        style.configure("Start.TButton",font=("Segoe UI",10,"bold"),background="#0f766e",foreground="white",padding=(8,6))
-        style.map("Start.TButton",background=[("disabled","#cbd5e1"),("pressed","#115e59"),("active","#0d9488")],foreground=[("disabled","#64748b"),("!disabled","white")])
-        style.configure("Stop.TButton",font=("Segoe UI",10,"bold"),background="#fff4f0",foreground="#9f3324",padding=(8,6))
-        style.map("Stop.TButton",background=[("disabled","#e2e8ee"),("pressed","#f4c7ba"),("active","#fee2d9")],foreground=[("disabled","#64748b")])
-        style.configure("Horizontal.TProgressbar",background="#0d9488",troughcolor="#dbe5ec",thickness=9)
+        style.configure("Title.TLabel",font=("Segoe UI",17,"bold"),foreground=p["title"])
+        style.configure("Subtitle.TLabel",font=("Segoe UI",9),foreground=p["muted"])
+        style.configure("State.TLabel",font=("Segoe UI",10,"bold"),foreground=p["success"])
+        style.configure("Running.State.TLabel",foreground=p["blue"])
+        style.configure("Stopped.State.TLabel",foreground=p["amber"])
+        style.configure("Section.TLabel",font=("Segoe UI",11,"bold"),foreground=p["title"])
+        style.configure("TLabelframe",background=p["bg"],bordercolor=p["border"],relief="solid")
+        style.configure("TLabelframe.Label",background=p["bg"],foreground=p["label"],font=("Segoe UI",10,"bold"))
+        style.configure("TCheckbutton",background=p["bg"],indicatorbackground=p["field"],padding=2)
+        style.map("TCheckbutton",background=[("active",p["hover"])],foreground=[("disabled",p["disabled_text"])],
+                  indicatorbackground=[("disabled",p["disabled"]),("selected",p["primary"])])
+        for widget in ("TEntry","TCombobox","TSpinbox"):
+            style.configure(widget,fieldbackground=p["field"],foreground=p["text"],insertcolor=p["text"],padding=2)
+            style.map(widget,fieldbackground=[("disabled",p["disabled"]),("readonly",p["field"])],
+                      foreground=[("disabled",p["disabled_text"]),("readonly",p["text"])],
+                      selectbackground=[("!disabled",p["select"])],selectforeground=[("!disabled",p["select_text"])])
+        style.configure("Treeview",background=p["field"],fieldbackground=p["field"],foreground=p["text"])
+        style.map("Treeview",background=[("selected",p["select"])],foreground=[("selected",p["select_text"])])
+        style.configure("Treeview.Heading",background=p["bg"],foreground=p["title"])
+        style.map("Treeview.Heading",background=[("active",p["hover"])])
+        style.configure("TScrollbar",background=p["border"],troughcolor=p["trough"],arrowcolor=p["text"])
+        style.map("TScrollbar",background=[("active",p["muted"])])
+        style.configure("Start.TButton",font=("Segoe UI",10,"bold"),background=p["primary"],foreground="white",padding=(8,6))
+        style.map("Start.TButton",background=[("disabled",p["border"]),("pressed",p["primary_pressed"]),("active",p["primary_hover"])],foreground=[("disabled",p["disabled_text"]),("!disabled","white")])
+        style.configure("Stop.TButton",font=("Segoe UI",10,"bold"),background=p["stop_bg"],foreground=p["stop_fg"],padding=(8,6))
+        style.map("Stop.TButton",background=[("disabled",p["disabled"]),("pressed",p["stop_pressed"]),("active",p["stop_hover"])],foreground=[("disabled",p["disabled_text"])])
+        style.configure("Horizontal.TProgressbar",background=p["primary"],troughcolor=p["trough"],thickness=9)
         style.configure("Sash",sashthickness=8,gripcount=1)
+        # Classic Tk widgets, including dialogs created after switching.
+        for cls in ("Text","Listbox","Entry","Menu"):
+            for opt,val in (("background",p["field"]),("foreground",p["text"]),
+                            ("selectBackground",p["select"]),("selectForeground",p["select_text"]),
+                            ("insertBackground",p["text"]),("activeBackground",p["hover"]),
+                            ("activeForeground",p["text"]),("highlightBackground",p["border"])):
+                self.root.option_add(f"*{cls}.{opt}",val,80)
+        self.root.option_add("*Toplevel.background",p["bg"],80)
+        self.root.option_add("*Dialog.background",p["bg"],80)
+    def _refresh_theme_choices(self):
+        self.theme_box.configure(values=tuple(tr(self,label) for label in THEME_LABELS))
+        self.theme_box.current(THEMES.index(self.theme))
+    def _change_theme(self,_=None):
+        if self.engine.active or self.modal_busy or self.start_confirmation.pending is not None:
+            self._refresh_theme_choices();return
+        index=self.theme_box.current()
+        if not 0<=index<len(THEMES):self._refresh_theme_choices();return
+        new=THEMES[index]
+        if new==self.theme:return
+        old=self.theme
+        self.preferences.set_settings({"theme":new})
+        try:self.preferences.save()
+        except OSError as exc:
+            self.preferences.set_settings({"theme":old});self._refresh_theme_choices()
+            messagebox.showerror(APP_TITLE,tr(self,str(exc)),parent=self.root);return
+        self.theme=new;self.palette=theme_palette(new)
+        self._setup_style();self._apply_theme_surfaces()
+        self._refresh_theme_choices()
+    def _apply_theme_surfaces(self):
+        p=self.palette
+        self.editor.configure(bg=p["field"],fg=p["text"],insertbackground=p["text"],
+            selectbackground=p["select"],selectforeground=p["select_text"],
+            highlightcolor=p["primary"],highlightbackground=p["border"])
+        self.gutter.configure(bg=p["gutter"]);self.pdf_gutter.configure(bg=p["gutter"])
+        self.canvas.configure(bg=p["canvas"]);self.canvas.itemconfigure(self.placeholder_id,fill=p["muted"])
+        self.settings_canvas.configure(bg=p["bg"])
+        self.menu.configure(bg=p["field"],fg=p["text"],activebackground=p["hover"],activeforeground=p["text"])
+        self._schedule_gutter();self._schedule_pdf_gutter()
+        for flow in self.flows:flow.schedule()
     def _create_widgets(self):
         root=self.root
         heading=ttk.Frame(root,padding=(14,7))
@@ -182,6 +239,9 @@ class Application:
         self.language_var=tk.StringVar(value="English" if self.language=="en" else "简体中文")
         self.language_box=ttk.Combobox(heading,textvariable=self.language_var,values=("English","简体中文"),state="readonly",width=9)
         self.language_box.pack(side="right",padx=(6,0));self.language_box.bind("<<ComboboxSelected>>",self._change_language)
+        self.theme_box=ttk.Combobox(heading,state="readonly",width=13)
+        self.theme_box.pack(side="right",padx=(6,0));self.theme_box.bind("<<ComboboxSelected>>",self._change_theme)
+        self._refresh_theme_choices()
         self.hotkey_btn=ttk.Button(heading,text="Hotkeys…",command=self.edit_hotkeys)
         self.hotkey_btn.pack(side="right")
         self.updates=UpdateUI(self,heading)
@@ -369,7 +429,7 @@ class Application:
         self.trim_var=tk.BooleanVar(value=self.preferences.settings["trim"])
         self.auto_date_var=tk.BooleanVar(value=self.preferences.settings["auto_date"])
         self.date_confirm_var=tk.BooleanVar(value=self.preferences.settings["double_start"])
-        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.theme_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
         def combo(parent,row,col,label,var,vals,width=12):
             field=ttk.Frame(parent);field.grid(row=row,column=col,sticky="ew",padx=(0,5))
             ttk.Label(field,text=label,style="Subtitle.TLabel").pack(side="left",anchor="w",padx=(0,3))
@@ -500,6 +560,7 @@ class Application:
     def _apply_language(self):
         for widget,text in self._static_labels:
             if widget.winfo_exists():widget.configure(text=tr(self,text))
+        self._refresh_theme_choices()
         for choice in self.localized_choices:choice.refresh()
         for flow in self.flows:flow.schedule()
         self.updates.refresh()
@@ -610,6 +671,7 @@ class Application:
         if int(float(self.gutter.cget("width")))!=width:self.gutter.configure(width=width)
         line=int(self.editor.index("@0,0").split(".")[0])
         end=int(self.editor.index("end-1c").split(".")[0])
+        p=self.palette
         completed,current,uncertain=self.engine.row_marks()
         completed=set(completed)
         if self.raw_total==0:return
@@ -617,17 +679,17 @@ class Application:
             info=self.editor.dlineinfo(f"{line}.0")
             if info is None:break
             y=info[1]+info[3]/2
-            color=("#fef3c7" if line==uncertain else "#dbeafe" if line==current else "#d0f0e9" if line in completed else "")
+            color=(p["partial_bg"] if line==uncertain else p["next_bg"] if line==current else p["done_bg"] if line in completed else "")
             if color:
                 self.gutter.create_rectangle(0,info[1],width,info[1]+info[3],fill=color,outline="",tags=("run-mark",))
             if line==self.source_row:
-                self.gutter.create_rectangle(1,info[1]+1,width-1,info[1]+info[3]-1,outline="#d97706",width=2,tags=("source-row",))
-            fg="#92400e" if line==uncertain or line==self.source_row else "#1d4ed8" if line==current else "#0f766e" if line in completed else "#475569"
+                self.gutter.create_rectangle(1,info[1]+1,width-1,info[1]+info[3]-1,outline=p["orange"],width=2,tags=("source-row",))
+            fg=p["amber"] if line==uncertain or line==self.source_row else p["blue"] if line==current else p["success"] if line in completed else p["muted"]
             self.gutter.create_text(width-7,y,text=str(line),anchor="e",font=("Consolas",10,"bold" if color or line==self.source_row else "normal"),fill=fg)
             if line==uncertain:
-                self.gutter.create_text(7,y,text="!",anchor="w",fill="#92400e",font=("Consolas",10,"bold"))
+                self.gutter.create_text(7,y,text="!",anchor="w",fill=p["amber"],font=("Consolas",10,"bold"))
             elif line in completed:
-                self.gutter.create_text(7,y,text="✓",anchor="w",fill="#0f766e",font=("Segoe UI",9))
+                self.gutter.create_text(7,y,text="✓",anchor="w",fill=p["success"],font=("Segoe UI",9))
             line+=1
     def append_next_page(self):
         if (self.engine.active or self.modal_busy or not self.doc or not self.selection
@@ -1135,6 +1197,7 @@ class Application:
     def _redraw_pdf_gutter(self):
         self.pdf_gutter.delete("all")
         if not self.view:return
+        p=self.palette
         positions=self.view.row_positions
         width=max(34,12+len(str(max(1,len(positions))))*8)
         if int(float(self.pdf_gutter.cget("width")))!=width:self.pdf_gutter.configure(width=width)
@@ -1146,8 +1209,8 @@ class Application:
         selected=set(self.last_selection_rows)
         for number,y in visible_row_labels(positions,self.image_size[1],MARGIN,self.canvas.canvasy(0),self.canvas.winfo_height()):
             active=number in selected
-            if active:self.pdf_gutter.create_rectangle(0,y-5,width,y+5,fill="#a7f3d0",outline="",tags=("pdf-row-highlight",))
-            self.pdf_gutter.create_text(width-6,y,text=str(number),anchor="e",fill="#065f46" if active else "#64748b",font=("Consolas",8,"bold" if active else "normal"),tags=("pdf-row",))
+            if active:self.pdf_gutter.create_rectangle(0,y-5,width,y+5,fill=p["pdf_row_bg"],outline="",tags=("pdf-row-highlight",))
+            self.pdf_gutter.create_text(width-6,y,text=str(number),anchor="e",fill=p["pdf_row_fg"] if active else p["muted"],font=("Consolas",8,"bold" if active else "normal"),tags=("pdf-row",))
     def _smart_mode(self):return self.selection_mode_var.get()==MODES[1]
     def _restore_smart_region(self):
         region=self.smart_regions.get(self.index) if self._smart_mode() else None
@@ -1368,7 +1431,7 @@ class Application:
             entry.insert(0,default);entry.grid(row=row,column=1,sticky="ew",pady=4)
             fields.append(entry)
         ttk.Label(panel,text="Replaces input text. Undo restores the previous content.",wraplength=330,justify="left").grid(row=4,column=0,columnspan=2,sticky="w",pady=(8,4))
-        error=ttk.Label(panel,name="error_message",text="",foreground="#b91c1c",wraplength=330,justify="left")
+        error=ttk.Label(panel,name="error_message",text="",foreground=self.palette["error"],wraplength=330,justify="left")
         error.grid(row=5,column=0,columnspan=2,sticky="w")
         cancel_btn=ttk.Button(panel,name="cancel",text="Cancel",command=cancel)
         cancel_btn.grid(row=6,column=0,sticky="ew",padx=(0,5),pady=(8,0))

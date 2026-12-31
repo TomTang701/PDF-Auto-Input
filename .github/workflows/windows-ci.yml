@@ -44,8 +44,8 @@ jobs:
       - name: Verify actual packaged updater transaction
         timeout-minutes: 3
         run: |
-          python -c "import urllib.request,hashlib; p='previous_v070.exe'; urllib.request.urlretrieve('https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.7.0/PDF_Auto_Input_v0.7.0_Windows_x64.exe',p); assert hashlib.sha256(open(p,'rb').read()).hexdigest()=='f4af81ebb35a2ba5cd0d54a408c79d950bbe27a1c1bcbf201d6b7a359668eec1'"
-          python scripts/test_packaged_update.py dist/PDF_Auto_Input.exe previous_v070.exe
+          python -c "import urllib.request,hashlib; p='previous_v080.exe'; urllib.request.urlretrieve('https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.8.0/PDF_Auto_Input_v0.8.0_Windows_x64.exe',p); assert hashlib.sha256(open(p,'rb').read()).hexdigest()=='375c0e71d54212e37d4a9a108c06430e164882b80a4145de233506d8194cd9b8'"
+          python scripts/test_packaged_update.py dist/PDF_Auto_Input.exe previous_v080.exe
       - uses: actions/upload-artifact@v6
         with:
           name: PDF-Auto-Input-Windows-x64

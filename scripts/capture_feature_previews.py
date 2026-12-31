@@ -150,7 +150,7 @@ def main():
             with patch('app.simpledialog.askstring',return_value='1-2'):
                 modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready)
             from updater import Release
-            app.updates.release=Release("v0.8.1","Example update preview (synthetic release).\n• Improvements and fixes.", "", 123, "0"*64)
+            app.updates.release=Release("v0.8.2","Example update preview (synthetic release).\n• Improvements and fixes.", "", 123, "0"*64)
             with patch("update_ui.standalone",return_value=True):
                 app.updates.open(check=False)
                 screenshot(app.updates.panel,"software-update.png")
@@ -166,6 +166,15 @@ def main():
             app.advanced_btn.invoke();root.geometry('880x600+18+18');root.update();app.language_var.set('简体中文');app._change_language();root.update()
             screenshot(root,'chinese-window.png')
             app.language_var.set('English');app._change_language()
+            # Identical synthetic PDF, selection and extracted values across all palettes.
+            root.geometry(f'{width}x{height}+18+18');root.update()
+            for idx,name in ((1,"dark"),(2,"xp"),(3,"aero")):
+                app.theme_box.current(idx);app._change_theme();root.update()
+                assert app.text_value().splitlines()==AMOUNTS
+                screenshot(root,f'theme-{name}.png')
+                if name=="dark":
+                    modal_capture(root,app.open_review,lambda:by_title(root,'Review input rows — read only'),'theme-dark-review.png')
+            app.theme_box.current(0);app._change_theme();root.update()
             capture_prompt(app,root)
         finally:
             if app:app.close()
