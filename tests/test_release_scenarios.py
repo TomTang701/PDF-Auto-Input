@@ -93,6 +93,8 @@ class ReleaseScenarios(unittest.TestCase):
         u.GetCursorPos.argtypes=[C.POINTER(W.POINT)];u.GetCursorPos.restype=W.BOOL
         u.keybd_event.argtypes=[W.BYTE,W.BYTE,W.DWORD,C.c_size_t]
         u.mouse_event.argtypes=[W.DWORD,W.DWORD,W.DWORD,W.DWORD,C.c_size_t]
+        u.GetKeyState.argtypes=[C.c_int];u.GetKeyState.restype=C.c_short
+        saved_num=bool(u.GetKeyState(0x90)&1)
         saved=W.POINT();u.GetCursorPos(C.byref(saved))
         with tempfile.TemporaryDirectory() as tmp:
             root,app=self.run_app(tmp)
@@ -108,6 +110,11 @@ class ReleaseScenarios(unittest.TestCase):
                 self.assertTrue(u.SetCursorPos(app.canvas.winfo_rootx()+x,app.canvas.winfo_rooty()+y))
                 root.update()
             def vis():return bool(app.canvas.find_withtag("loupe"))
+            def numlock(value):
+                if bool(u.GetKeyState(0x90)&1)!=value:
+                    self.assertTrue(own())
+                    u.keybd_event(0x90,0,1,0);u.keybd_event(0x90,0,3,0)
+                    self.assertTrue(pump(root,lambda:bool(u.GetKeyState(0x90)&1)==value),"NumLock did not toggle")
             try:
                 self.assertFalse(alt_physically_down())
                 # Actual selection drag with the automatic option off.
@@ -133,6 +140,31 @@ class ReleaseScenarios(unittest.TestCase):
                 self.assertTrue(pump(root,vis),"Two-point loupe missing")
                 u.mouse_event(0x0002,0,0,0,0);u.mouse_event(0x0004,0,0,0,0);root.update()
                 self.assertTrue(pump(root,lambda:not vis() and app.smart_first is None),"Loupe remained after second click")
+                # Click the actual checkbox (not just the Tk variable) and repeat on a
+                # real Win32 pointer with different zoom/NumLock states.
+                app.selection_mode_var.set("Free rectangle");root.update()
+                check=app.loupe_check
+                self.assertTrue(own() and check.winfo_ismapped())
+                u.SetCursorPos(check.winfo_rootx()+check.winfo_width()//2,check.winfo_rooty()+check.winfo_height()//2)
+                root.update();u.mouse_event(0x0002,0,0,0,0);u.mouse_event(0x0004,0,0,0,0);root.update()
+                self.assertFalse(app.loupe_var.get(),"Real checkbox click did not disable automatic magnifier")
+                for zoom,lock in ((50,False),(100,True),(150,True),(75,False)):
+                    numlock(lock);app.set_zoom(zoom);app.canvas.xview_moveto(0);app.canvas.yview_moveto(0);root.update()
+                    move(MARGIN+60,MARGIN+45);u.mouse_event(0x0002,0,0,0,0);root.update()
+                    move(MARGIN+105,MARGIN+75);root.update()
+                    self.assertFalse(vis(),("automatic opt-out",zoom,lock))
+                    u.mouse_event(0x0004,0,0,0,0);root.update()
+                    move(MARGIN+60,MARGIN+50);u.keybd_event(0x12,0,0,0)
+                    self.assertTrue(pump(root,lambda:alt_physically_down() and vis()),("manual start",zoom,lock))
+                    for x,y in ((MARGIN+98,MARGIN+85),(MARGIN+135,MARGIN+115),(MARGIN+170,MARGIN+145)):
+                        last=app.loupe.request[2];move(x,y)
+                        self.assertTrue(pump(root,lambda:vis() and app.loupe.request is not None and app.loupe.request[2]!=last),("manual follow",zoom,lock))
+                    u.keybd_event(0x12,0,2,0)
+                    self.assertTrue(pump(root,lambda:not alt_physically_down() and not vis()),("manual release",zoom,lock))
+                self.assertFalse(app.loupe_var.get())
             finally:
-                u.keybd_event(0x12,0,2,0);u.mouse_event(0x0004,0,0,0,0);u.SetCursorPos(saved.x,saved.y)
+                u.keybd_event(0x12,0,2,0);u.mouse_event(0x0004,0,0,0,0)
+                if bool(u.GetKeyState(0x90)&1)!=saved_num and own():
+                    u.keybd_event(0x90,0,1,0);u.keybd_event(0x90,0,3,0);root.update()
+                u.SetCursorPos(saved.x,saved.y)
                 app.close()

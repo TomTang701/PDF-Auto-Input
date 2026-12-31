@@ -64,7 +64,8 @@ jobs:
         timeout-minutes: 3
         run: |
           python -c "import urllib.request,hashlib; p='previous_v090.exe'; urllib.request.urlretrieve('https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.0/PDF_Auto_Input_v0.9.0_Windows_x64.exe',p); assert hashlib.sha256(open(p,'rb').read()).hexdigest()=='1c3524b4b68cec458ad894ea59ffd5f07c1b27f8077ad2669a47e6c2d404d80e'"
-          python scripts/test_packaged_update.py dist/PDF_Auto_Input.exe previous_v090.exe
+          python scripts/test_packaged_update.py dist/PDF_Auto_Input.exe previous_v090.exe zh
+          python scripts/test_packaged_update.py dist/PDF_Auto_Input.exe previous_v090.exe en
       - uses: actions/upload-artifact@v6
         with:
           name: PDF-Auto-Input-Windows-x64

@@ -46,6 +46,9 @@ def visible_windows(pid=None):
 def main():
     exe=Path(sys.argv[1]).resolve()
     previous=Path(sys.argv[2]).resolve() if len(sys.argv)>2 else exe
+    lang=sys.argv[3] if len(sys.argv)>3 else "zh"
+    assert lang in ("en","zh")
+    notice_title="版本更新内容" if lang=="zh" else "What's new"
     assert sys.platform=="win32" and os.environ.get("GITHUB_ACTIONS")=="true"
     with tempfile.TemporaryDirectory(prefix="PDF Auto Input integration ") as temp:
         root=Path(temp);stage=root/".pdf-auto-update-ci";stage.mkdir()
@@ -57,7 +60,7 @@ def main():
         env=dict(os.environ,LOCALAPPDATA=str(root/"preferences"),PYINSTALLER_RESET_ENVIRONMENT="1")
         prefs=Path(env["LOCALAPPDATA"])/"PDF Auto Input"/"preferences.json"
         prefs.parent.mkdir(parents=True)
-        prior={"language":"zh","hotkeys":["F6","F11"],"settings":{"char_ms":53,"line_ms":337,"check_updates":False,"advanced_open":True,"split_percent":45,"theme":"dark"}}
+        prior={"language":lang,"hotkeys":["F6","F11"],"settings":{"char_ms":53,"line_ms":337,"check_updates":False,"advanced_open":True,"split_percent":45,"theme":"dark"}}
         prefs.write_text(json.dumps(prior),encoding="utf-8")
         helper=subprocess.Popen([str(stage/"helper.exe"),"--apply-update",str(target),str(stage),digest,str(parent.pid)],env=env)
         pid=None;deadline=time.monotonic()+90
@@ -80,10 +83,10 @@ def main():
             assert not stage.exists(),"Staged updater directory was not cleaned"
             deadline=time.monotonic()+12
             while time.monotonic()<deadline:
-                if any("版本更新内容" in title and "v0.9.1" in title for _,title in visible_windows(pid)):break
+                if any(notice_title in title and "v0.9.1" in title for _,title in visible_windows(pid)):break
                 time.sleep(.1)
             else:raise AssertionError(("Localized post-update notice missing",visible_windows(pid)))
-            print("Verified actual Chinese new-features popup after successful replacement",flush=True)
+            print(f"Verified actual {lang} new-features popup after successful replacement",flush=True)
             close_window(pid)
             # Wait for new GUI and bootloader file handles to release.
             deadline=time.monotonic()+15
@@ -110,7 +113,7 @@ def main():
                     time.sleep(.1)
                 assert again_pid,"Normal relaunch GUI missing"
                 time.sleep(2)
-                assert not any("版本更新内容" in title for _,title in visible_windows(again_pid)),visible_windows(again_pid)
+                assert not any(notice_title in title for _,title in visible_windows(again_pid)),visible_windows(again_pid)
                 print("Verified normal relaunch does not repeat update notice",flush=True)
             finally:
                 if again_pid:close_window(again_pid)
