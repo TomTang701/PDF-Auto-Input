@@ -1,5 +1,10 @@
 # PDF Auto Input — 测试报告
 
+## v0.6.0
+- 本地 Linux：129 项检查，110 通过、19 个需要 GUI/Windows 环境的检查明确跳过。包含两个便携包静态检查。没有失败。
+- [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52910721797)：129 项，127 通过、2 个便携包专用检查跳过（本地已通过）。实际 Windows GUI 验证跨页定位、手工编辑后清除映射、下一页追加及空白页保护；其余回归测试包含原生热键与键盘输入。PyInstaller 独立 EXE 构建和打包后启动 smoke test 通过。真实 Windows 界面共七张截图，使用合成数据。
+- 原文映射仅在会话内，手工编辑、撤销及新文件后保守清除。录入进度只代表状态机处理的按键，不是业务软件确认。Sage 50 实际业务流程仍需用户实机验收。
+
 ## v0.5.0
 - Local Linux: 119 tests, 103 passed, 16 skipped (desktop and Windows-native checks unavailable); no failures. Portable folder static PE/bootstrap and source consistency checks passed. Smart extraction tests cover full financial tokens, adjacent columns, explicit spaces, rotation, blank pages, batch capture, adjustable geometry, append protection, preferences and source row label alignment and selected-row highlighting.
 - [Windows CI #26](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52904719747): 119 tests, 117 passed and 2 portable-only checks skipped (passed locally). PyInstaller single-file build and packaged launch passed. Windows CI tested interactive two-point selection, preview, resize, scrolling, row labels, manual-edit conflict, undo, page restoration, native hotkeys and packaged EXE startup. Actual Windows GUI screenshot was captured from the bundled synthetic PDF. The lightweight [documentation screenshot workflow](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52906113425) also captured the real number generator, custom sequence, batch preview, and non-activating F8 reminder in a synthetic native target. Real Sage 50 workflows still require user acceptance.

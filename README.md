@@ -4,7 +4,7 @@
 
 Designed for repetitive financial and spreadsheet data entry, without sending documents to the cloud or relying on clipboard injection. It extracts the existing PDF text layer; it does not use OCR.
 
-[![PDF Auto Input v0.5.0 smart selection, highlighted PDF rows and extracted amounts](docs/images/app-preview-v0.5.0.png)](docs/images/app-preview-v0.5.0.png)
+[![PDF Auto Input v0.6.0 smart selection, highlighted PDF rows and extracted amounts](docs/images/app-preview-v0.6.0.png)](docs/images/app-preview-v0.6.0.png)
 
 *Actual Windows GUI; synthetic example data only.*
 
@@ -16,15 +16,15 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 | --- | --- |
 | Free rectangle or editable two-point smart selection using PDF coordinates | Automatic or manual row-by-row input |
 | Scroll, zoom, page navigation and rotation-aware extraction | Single Enter, Double Enter, Tab, Down, Custom, None |
-| Append selections across pages or apply an existing rectangle to a page range with cancellable preview | Adjustable character, row, inter-key and pre-input delays, countdown, start row |
-| Non-copyable line-number gutter and active-row highlight | Global configurable F1–F11 shortcuts |
-| Read-only row review, amount subtotal, duplicate and non-amount alerts | Foreground target guard and immediate stop |
+| Append next page or batch a rectangle across a selected page range with preview | Adjustable character, row, inter-key and pre-input delays, countdown, start row |
+| Non-copyable line numbers, exact source-row navigation and run marks | Global configurable F1–F11 shortcuts |
+| Read-only review with explicit date / amount / text checks and source page numbers | Foreground target guard and immediate stop |
 | No automatic modification of raw data | Saved custom sequence and nonsensitive PDF templates |
 
 ## Quick start (Windows x64)
 
-1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.5.0/PDF_Auto_Input_v0.5.0_Windows_x64.exe) and double-click it. No other files or Python installation are required.
-2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.5.0/PDF_Auto_Input_v0.5.0_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
+1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.6.0/PDF_Auto_Input_v0.6.0_Windows_x64.exe) and double-click it. No other files or Python installation are required.
+2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.6.0/PDF_Auto_Input_v0.6.0_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
 3. Open a PDF (optionally use `samples/synthetic_statement.pdf` from the ZIP), drag a rectangle around a column and review extracted data.
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. With confirmation enabled (default), press F8 twice for each new run. The first press only shows the current action; the second starts the countdown. Manual next-row entry during a run remains one press.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
@@ -40,33 +40,49 @@ The screenshots below are from the actual Windows application using synthetic da
 3. Resize with eight handles or drag the rectangle interior to move. Releasing updates the captured rows. Zooming, scrolling and returning from another page preserve the confirmed rectangle. Click × to close without clearing text.
 4. Adjustment replaces the captured block, not an additional copy. Later appended rows are retained when safe; ambiguous manual edits require explicit confirmation (default cancel). Use **Undo** to restore the previous editor content.
 
-The [main window screenshot](docs/images/app-preview-v0.5.0.png) shows a selected amount column, highlighted source rows and the extracted values. The source gutter counts actual text rows including headers; at dense zooms some overlapping labels are omitted without changing their numbers. Irregular columns are not automatically numbered.
+The [main window screenshot](docs/images/app-preview-v0.6.0.png) shows a selected amount column, highlighted source rows and the extracted values. The source gutter counts actual text rows including headers; at dense zooms some overlapping labels are omitted without changing their numbers. Irregular columns are not automatically numbered.
 
 ### 2. Capture the same column across pages
 
 Draw a selection on a representative page, click **Apply selection to pages…**, and enter a range such as `1-5,8`. The preview shows page numbers, row counts, status and first/last values. Select only valid pages after checking layout consistency; pages with different dimensions or no selected text are skipped. Confirm to apply or cancel without changing input. Enable **Append selections** to keep earlier values; Undo reverses a committed batch.
 
-[![Real batch capture preview with selectable and skipped pages](docs/images/v0.5.0/batch-preview.png)](docs/images/v0.5.0/batch-preview.png)
+[![Real batch capture preview with selectable and skipped pages](docs/images/v0.6.0/batch-preview.png)](docs/images/v0.6.0/batch-preview.png)
 
-### 3. Generate numbers without a PDF
+### 3. Locate the original row and check input progress
+
+Click a number in the right-hand input gutter to jump to its verified PDF page and highlight the original characters with an amber outline. This works for free, smart, template and batch captures. Editing or undoing text, or opening another document, discards the source links rather than guessing locations. The PDF and text remain unmodified.
+
+[![Actual source-row navigation in the Windows application](docs/images/v0.6.0/source-location.png)](docs/images/v0.6.0/source-location.png)
+
+Choose **Append next page** to explicitly reuse the current committed rectangle on the following compatible page and append its values. No text or a different page size leaves the input unchanged. Same-sized layouts may differ; review each result. Use the batch preview for larger ranges.
+
+During input, blue marks the next/current row, green with ✓ marks processed rows, and amber with ! identifies a stopped row where some keys may have been sent. The marks are not proof of acceptance by Sage 50 or Excel. Check the target and manually set Start row before restarting. Editing resets run marks.
+
+### 4. Review dates, amounts or text
+
+Open **Review**. Keep automatic detection or explicitly choose Dates, Amounts or Text. Source page numbers appear only for verified locations. Blank, repeated and invalid-format rows are informational; no correction or inferred missing value is inserted.
+
+[![Read-only review with explicit type selection and PDF source pages](docs/images/v0.6.0/explicit-review.png)](docs/images/v0.6.0/explicit-review.png)
+
+### 5. Generate numbers without a PDF
 
 Click **Generate numbers…**, enter a starting value, increment and row count (1–10,000), then **Generate and replace**. Values `1001 / 1 / 5` generate 1001 through 1005, one per line. Exact decimal and negative increments, including zero, are supported. This replaces the editor contents and resets the row range; Undo restores the old content. Generation never starts input automatically.
 
-[![Number generation with start, increment and row count](docs/images/v0.5.0/number-generator.png)](docs/images/v0.5.0/number-generator.png)
+[![Number generation with start, increment and row count](docs/images/v0.6.0/number-generator.png)](docs/images/v0.6.0/number-generator.png)
 
-### 4. Build a custom row action
+### 6. Build a custom row action
 
 Choose **Custom** under **After each row**, then **Edit sequence…**. Click **Add** and press one key, repeat for each additional key, then use **Move up**, **Move down** or **Remove** to adjust its order. Save the sequence and key gap. Example: `Enter → Tab → Down`. The sequence supports up to 20 standard keys. System keys, modifier chords and the active start/stop hotkeys are rejected; NumPad keys check Num Lock. Capture operates only in the focused editor, not through background key logging.
 
-[![Custom row-action sequence with reorder and key gap controls](docs/images/v0.5.0/custom-sequence.png)](docs/images/v0.5.0/custom-sequence.png)
+[![Custom row-action sequence with reorder and key gap controls](docs/images/v0.6.0/custom-sequence.png)](docs/images/v0.6.0/custom-sequence.png)
 
-### 5. Confirm and start without losing target focus
+### 7. Confirm and start without losing target focus
 
 1. Select the destination field in the other application. Press **F8** once. The non-interactive reminder next to the mouse shows the actual row action, without taking focus.
 2. Press **F8** again without moving the mouse to start the configured countdown. Moving the pointer, detectable focus change, text/settings change or F10 cancels confirmation. Manual next-row input during a run needs only one F8. **F10** immediately stops.
 3. Both **Auto Double Enter for date rows** and **Confirm start with two hotkey presses** are enabled independently by default; date-only inputs automatically select Double Enter. Disable the second checkbox for a one-press start. No F7 binding is reserved.
 
-[![Actual two-press start reminder above an isolated synthetic Windows target](docs/images/v0.5.0/start-confirmation.png)](docs/images/v0.5.0/start-confirmation.png)
+[![Actual two-press start reminder above an isolated synthetic Windows target](docs/images/v0.6.0/start-confirmation.png)](docs/images/v0.6.0/start-confirmation.png)
 
 ## Other controls
 
@@ -93,6 +109,7 @@ py -3.12-64 -m venv .venv-win
 - `pdf_extract.py`: PDFium geometry and original text selection.
 - `smart_selection.py`: guarded editable selection geometry, capture replacement and visual row labels.
 - `workbench.py`: multi-page capture, numeric review and local preferences.
+- `source_tracking.py`: session-only exact source links for captured input rows.
 - `i18n.py`: independent English / Simplified Chinese UI catalog.
 - `input_engine.py`: nonblocking, testable row/character/action state machine.
 - `win_input.py`: Win32 SendInput and RegisterHotKey adapter.
@@ -108,7 +125,7 @@ py -3.12-64 -m venv .venv-win
 
 ## Verification and limits
 
-v0.5.0: [Windows CI #26](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52904719747) passed 117 tests; two portable-only checks passed locally. Real GUI interactions, native keyboard injection, PyInstaller build and packaged launch passed. See the [test report](docs/TEST_REPORT.md) for details. The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
+v0.6.0: see the verified build and regression outcomes in the [test report](docs/TEST_REPORT.md). The CI workflow tests release-candidate branches and PRs to main; direct main promotion uses the same verified commit without duplicate builds. Local tests run before candidate commits. See the [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions) and release notes for native GUI, PyInstaller build and packaged-launch verification. Real SendInput behavior and Excel/Sage integration still require user acceptance.
 
 The tool deliberately avoids automatic tax/accounting decisions. Review extracted amounts, duplicated values, page layouts and destination focus. It stops if the original target window changes, but cannot guarantee that the intended cell within the same window remains focused. No attempt is made to bypass Windows privilege restrictions.
 
