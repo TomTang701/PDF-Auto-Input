@@ -128,3 +128,7 @@
 - Find repeated text across pages, navigate forward/back, search an absent string, cancel a pending search, replace the PDF while searching, confirm unchanged editor and no saved query.
 - Upgrade an isolated published v0.9.0 EXE using its actual helper. Verify checksum, target path, GUI-ready ACK, cleanup, actual localized new-features dialog, retained preferences and one-time marker. Close/relaunch normally and confirm the notice does not repeat.
 - No release on failed gate. Use real native CI for physical pointer/input checks; never inject events into a user's live financial data. Local tests and statically checked folder distribution supplement the Windows-native suite.
+
+## v0.9.2 text-spacing regression
+- [ ] In the synthetic statement at 175%, select only descriptions 10–13 and verify 11 remains 11 (not 1 1); repeat with dates included, and in both free and smart selection.
+- [ ] Check explicit spaces, repeated narrow characters, neighboring columns, and the bilingual Alt hint at compact window sizes.

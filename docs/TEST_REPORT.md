@@ -1,5 +1,10 @@
 # PDF Auto Input — 测试报告
 
+## v0.9.2
+- Local Linux: 165 tests, 134 passed, 31 Windows/GUI skipped. Both portable static checks passed. Additional PDFium probe covered 5 font styles × 5 sizes × 2 modes.
+- [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52930286679): 165 tests, 163 passed, 2 portable-only skipped (passed locally). Regression reproduces the user-reported single-column 11 → 1 1 error, both selection modes at 175% in actual GUI, adjacent columns and genuine spaces, zoom/scroll independence and the bilingual Alt hint. Existing native input, layout, search and magnifier regressions passed.
+- Actual published v0.9.1 standalone helper verified by SHA-256 and exercised in Chinese and English; replacement, startup, localized one-time notice, persisted settings, normal relaunch and staging cleanup passed. Real Windows guide assets, PyInstaller build, EXE launch and bundled guide smoke test passed. User-specific Sage 50 acceptance remains unverified.
+
 ## v0.9.1
 - Linux: 161 tests, 131 passed, 30 native/GUI skipped. Both portable-only PE/bootstrap, exact source and guide asset tests passed.
 - [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52927767337): 161 tests, 159 passed and 2 portable-only skipped (locally passed). Additional release gate checks used physical Windows mouse dragging, actual checkbox clicks, Alt key down/up, real pointer movement at 50/75/100/150% and switched NumLock states; repeated sequences verified opt-out, following and cleanup. Both selection modes, query cancellation, cross-page navigation and settings persisted. No real user data or foreground target used.

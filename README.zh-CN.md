@@ -1,13 +1,13 @@
-# PDF Auto Input · 0.9.1
+# PDF Auto Input · 0.9.2
 
-Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户；PDF 与键盘录入完全本地，只有可关闭的更新检查/主动下载会连接 GitHub，不记录或上传 PDF 与财务文本。
+Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户；按字符实际占位宽度判断间距，避免将连续数字（如 11）误拆为 1 1。PDF 与键盘录入完全本地，只有可关闭的更新检查/主动下载会连接 GitHub，不记录或上传 PDF 与财务文本。
 
 [![Windows 主程序截图（合成 PDF 与提取金额）](guide_assets/zh/quick.png)](guide_assets/zh/quick.png)
 
 ## 直接使用（不需要安装 Python）
 
-1. **推荐：[下载独立 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.1/PDF_Auto_Input_v0.9.1_Windows_x64.exe)，直接双击运行。** 无需安装 Python 或下载其他文件。
-2. **备用方式：[下载便携 ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.1/PDF_Auto_Input_v0.9.1_Windows_x64.zip)**，完整解压后双击 `dist\PDF_Auto_Input.exe`。仅此文件夹版需要保留相邻的 `python/` 和 `app/`。
+1. **推荐：[下载独立 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.2/PDF_Auto_Input_v0.9.2_Windows_x64.exe)，直接双击运行。** 无需安装 Python 或下载其他文件。
+2. **备用方式：[下载便携 ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.2/PDF_Auto_Input_v0.9.2_Windows_x64.zip)**，完整解压后双击 `dist\PDF_Auto_Input.exe`。仅此文件夹版需要保留相邻的 `python/` 和 `app/`。
 3. 点击 Open PDF 打开自己的 PDF；也可使用 ZIP 中的 `samples\synthetic_statement.pdf` 测试。
 4. 在第 1 页从金额列第一行上方到最后一行下方拖出矩形；右侧应出现 24 行，例如第一行 `$1,234.56`、最后一行 `$12.05`。先核对文本，必要时编辑。第二页空白，用于测试无文字层提示。
 5. 直接打开记事本或执行 `run_test_window.bat`，聚焦一个测试输入框。
@@ -19,11 +19,11 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 点击顶部「使用指南」，通过目录、上一章/下一章和可滚动的阅读窗查看十一个图文章节。中文与英文各使用真实本地化 Windows 界面截图；指南跟随当前主题，无需联网或打开额外软件，直接包含在独立 EXE 和便携版中。查阅指南不会触发自动录入。
 
-[![实际中文图文使用指南](docs/images/v0.9.1/guide-zh.png)](docs/images/v0.9.1/guide-zh.png)
+[![实际中文图文使用指南](docs/images/v0.9.2/guide-zh.png)](docs/images/v0.9.2/guide-zh.png)
 
 ## 精准框选与 PDF 搜索
 
-**自动放大镜**：缩放不超过 100% 时，框选或调整手柄会在鼠标旁显示局部放大；也可按住 Alt，在点击前或较高缩放倍率手动预览。红色十字表示真实指针位置，放大画面不抢焦点、不拦截点击、不改变原始框选坐标。完成/取消选择、松开 Alt 或离开 PDF 后隐藏；取消自动放大镜仍可按住 Alt 手动使用。手动预览实时跟随物理鼠标，不会因 Num Lock 等其他修饰键误触发。
+**自动放大镜（按住 Alt 亦可）**：缩放不超过 100% 时，框选或调整手柄会在鼠标旁显示局部放大；也可按住 Alt，在点击前或较高缩放倍率手动预览。红色十字表示真实指针位置，放大画面不抢焦点、不拦截点击、不改变原始框选坐标。完成/取消选择、松开 Alt 或离开 PDF 后隐藏；取消自动放大镜仍可按住 Alt 手动使用。手动预览实时跟随物理鼠标，不会因 Num Lock 等其他修饰键误触发。
 
 [![实际中文局部放大镜](guide_assets/zh/loupe.png)](guide_assets/zh/loupe.png)
 
@@ -37,7 +37,7 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 顶部工具栏精简，PDF 和待录入区的按钮会根据宽度调整排列。拖动左右分栏的分隔条可改变比例，关闭后记忆。换行方式、录入模式、开始、终止和进度直接可见；间隔与行范围区域独立滚动。「高级设置…」展开按键间隔、行首等待和原有数据清理选项，收起不会更改数值。
 
-[![实际中文紧凑窗口](docs/images/v0.9.1/chinese-window.png)](docs/images/v0.9.1/chinese-window.png)
+[![实际中文紧凑窗口](docs/images/v0.9.2/chinese-window.png)](docs/images/v0.9.2/chinese-window.png)
 
 右侧原文定位行用橙色边框区分；绿色、蓝色及橙色提示仍代表已发送、下一行/当前行和可能中断的行。保留原有录入逻辑，不会自动修改内容。高级设置即便收起，也会在底部显示已启用的空行/空格清理或关闭末行换行等非默认行为。
 
@@ -51,9 +51,9 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 ## 自动检查更新（可选）
 
-若已使用 0.7.0 或更新的独立 EXE，可在其「更新… → 立即检查」中直接更新到 0.9.1，不必手动下载。 从 0.7.0 起，启动时后台检查 GitHub 正式 Release，默认开启，不需登录或 API 密钥。发现新版本时，顶部「更新…」显示「有新版本」；仅在主程序空闲、前台且没有打开文档或输入时可能弹窗。随时点击「更新…」可主动检查、查看版本说明、跳过版本或取消启动检查。自 0.8.2 起，窗口优先显示当前语言的正式双语说明；若某版本缺少对应翻译，将明确提示并显示原文。自 0.9.1 起，成功原位更新并重启后首次显示当前语言的更新摘要，正常再次启动不会重复提示。
+若已使用 0.7.0 或更新的独立 EXE，可在其「更新… → 立即检查」中直接更新到 0.9.2，不必手动下载。 从 0.7.0 起，启动时后台检查 GitHub 正式 Release，默认开启，不需登录或 API 密钥。发现新版本时，顶部「更新…」显示「有新版本」；仅在主程序空闲、前台且没有打开文档或输入时可能弹窗。随时点击「更新…」可主动检查、查看版本说明、跳过版本或取消启动检查。自 0.8.2 起，窗口优先显示当前语言的正式双语说明；若某版本缺少对应翻译，将明确提示并显示原文。自 0.9.1 起，成功原位更新并重启后首次显示当前语言的更新摘要，正常再次启动不会重复提示。
 
-[![实际中文更新成功提示](docs/images/v0.9.1/update-notice-zh.png)](docs/images/v0.9.1/update-notice-zh.png)
+[![实际中文更新成功提示](docs/images/v0.9.2/update-notice-zh.png)](docs/images/v0.9.2/update-notice-zh.png)
 
 [![实际更新窗口（合成版本数据演示）](guide_assets/zh/update.png)](guide_assets/zh/update.png)
 
