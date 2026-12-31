@@ -24,7 +24,7 @@ class PortableTests(unittest.TestCase):
         digest=hashlib.sha256(data).hexdigest()
         self.assertIn(digest,(DIST/"MANIFEST.txt").read_text())
     def test_bundled_runtime_and_sources(self):
-        for name in ("app.py","pdf_extract.py","input_engine.py","win_input.py","workbench.py","i18n.py","key_actions.py","smart_selection.py","source_tracking.py","updater.py","update_ui.py"):
+        for name in ("app.py","pdf_extract.py","input_engine.py","win_input.py","workbench.py","i18n.py","key_actions.py","smart_selection.py","source_tracking.py","updater.py","update_ui.py","ui_layout.py"):
             self.assertEqual((ROOT/name).read_bytes(),(DIST/"app"/name).read_bytes())
         for rel in ("python/pythonw.exe","python/python312.dll","python/vcruntime140.dll",
                     "python/DLLs/_tkinter.pyd","python/DLLs/tcl86t.dll","python/DLLs/tk86t.dll",

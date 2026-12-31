@@ -26,12 +26,13 @@ def close_window(pid):
 
 def main():
     exe=Path(sys.argv[1]).resolve()
+    previous=Path(sys.argv[2]).resolve() if len(sys.argv)>2 else exe
     assert sys.platform=="win32" and os.environ.get("GITHUB_ACTIONS")=="true"
     with tempfile.TemporaryDirectory(prefix="PDF Auto Input integration ") as temp:
         root=Path(temp);stage=root/".pdf-auto-update-ci";stage.mkdir()
         target=root/"PDF Auto Input original.exe"
-        target.write_bytes(b"old synthetic target")
-        shutil.copy2(exe,stage/"helper.exe");shutil.copy2(exe,stage/"new.exe")
+        shutil.copy2(previous,target)
+        shutil.copy2(previous,stage/"helper.exe");shutil.copy2(exe,stage/"new.exe")
         digest=hashlib.sha256(exe.read_bytes()).hexdigest()
         parent=subprocess.Popen([sys.executable,"-c","pass"]);parent.wait()
         env=dict(os.environ,LOCALAPPDATA=str(root/"preferences"),PYINSTALLER_RESET_ENVIRONMENT="1")

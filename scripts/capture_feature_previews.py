@@ -150,11 +150,21 @@ def main():
             with patch('app.simpledialog.askstring',return_value='1-2'):
                 modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready)
             from updater import Release
-            app.updates.release=Release("v0.7.1","Example update preview (synthetic release).\n• Improvements and fixes.", "", 123, "0"*64)
+            app.updates.release=Release("v0.8.1","Example update preview (synthetic release).\n• Improvements and fixes.", "", 123, "0"*64)
             with patch("update_ui.standalone",return_value=True):
                 app.updates.open(check=False)
                 screenshot(app.updates.panel,"software-update.png")
                 app.updates.close()
+            # Actual compact layout, advanced disclosure and Chinese translation.
+            app.open_pdf(ROOT/'samples'/'synthetic_statement.pdf')
+            app.set_zoom(50);app.selection_mode_var.set('Two-point smart')
+            app._commit_smart((420/612,50/792,560/612,650/792))
+            root.geometry('880x600+18+18');root.update()
+            screenshot(root,'compact-window.png')
+            app.advanced_btn.invoke();root.update();screenshot(root,'advanced-settings.png')
+            app.advanced_btn.invoke();app.language_var.set('简体中文');app._change_language();root.update()
+            screenshot(root,'chinese-window.png')
+            app.language_var.set('English');app._change_language()
             capture_prompt(app,root)
         finally:
             if app:app.close()

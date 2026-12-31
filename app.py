@@ -19,6 +19,7 @@ from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, re
 
 from updater import VERSION, apply_update, acknowledge_start, cleanup_finished
 from update_ui import UpdateUI
+from ui_layout import Flow, PaneSizer
 
 APP_TITLE=f"PDF Auto Input v{VERSION}"
 MARGIN=16
@@ -110,6 +111,7 @@ class Application:
         self.smart_regions={}
         self.source_map=SourceMap()
         self.source_focus=None
+        self.source_row=None
         self.last_run_mark=None
         self.last_selection_cache=None
         self.last_selection_rows=()
@@ -147,14 +149,34 @@ class Application:
         self._poll()
     def _setup_style(self):
         style=ttk.Style(self.root)
-        if "vista" in style.theme_names(): style.theme_use("vista")
-        style.configure("Title.TLabel",font=("Segoe UI",17,"bold"))
-        style.configure("Subtitle.TLabel",foreground="#4b5563")
+        # A restrained consistent light theme, using only built-in Tk widgets.
+        if "clam" in style.theme_names():style.theme_use("clam")
+        self.root.configure(bg="#edf2f6")
+        style.configure(".",background="#edf2f6",foreground="#243746",font=("Segoe UI",10))
+        style.configure("TFrame",background="#edf2f6")
+        style.configure("TLabel",background="#edf2f6",foreground="#243746")
+        style.configure("TButton",padding=(7,3),background="#ffffff",foreground="#233746",borderwidth=1)
+        style.map("TButton",background=[("disabled","#e2e8ee"),("pressed","#d6e3e9"),("active","#e4eef3")],foreground=[("disabled","#8796a3")])
+        style.configure("Title.TLabel",font=("Segoe UI",17,"bold"),foreground="#163649")
+        style.configure("Subtitle.TLabel",font=("Segoe UI",9),foreground="#475569")
         style.configure("State.TLabel",font=("Segoe UI",10,"bold"),foreground="#0f766e")
-        style.configure("Section.TLabel",font=("Segoe UI",11,"bold"))
+        style.configure("Running.State.TLabel",foreground="#1d4ed8")
+        style.configure("Stopped.State.TLabel",foreground="#92400e")
+        style.configure("Section.TLabel",font=("Segoe UI",11,"bold"),foreground="#163649")
+        style.configure("TLabelframe",background="#edf2f6",bordercolor="#cbd5e1",relief="solid")
+        style.configure("TLabelframe.Label",background="#edf2f6",foreground="#36566c",font=("Segoe UI",10,"bold"))
+        style.configure("TCheckbutton",background="#edf2f6",padding=2)
+        style.configure("TCombobox",fieldbackground="#ffffff",padding=2)
+        style.configure("TSpinbox",fieldbackground="#ffffff",padding=2)
+        style.configure("Start.TButton",font=("Segoe UI",10,"bold"),background="#0f766e",foreground="white",padding=(8,6))
+        style.map("Start.TButton",background=[("disabled","#cbd5e1"),("pressed","#115e59"),("active","#0d9488")],foreground=[("disabled","#64748b"),("!disabled","white")])
+        style.configure("Stop.TButton",font=("Segoe UI",10,"bold"),background="#fff4f0",foreground="#9f3324",padding=(8,6))
+        style.map("Stop.TButton",background=[("disabled","#e2e8ee"),("pressed","#f4c7ba"),("active","#fee2d9")],foreground=[("disabled","#64748b")])
+        style.configure("Horizontal.TProgressbar",background="#0d9488",troughcolor="#dbe5ec",thickness=9)
+        style.configure("Sash",sashthickness=8,gripcount=1)
     def _create_widgets(self):
         root=self.root
-        heading=ttk.Frame(root,padding=(14,10))
+        heading=ttk.Frame(root,padding=(14,7))
         heading.pack(fill="x")
         self.language_var=tk.StringVar(value="English" if self.language=="en" else "简体中文")
         self.language_box=ttk.Combobox(heading,textvariable=self.language_var,values=("English","简体中文"),state="readonly",width=9)
@@ -163,56 +185,60 @@ class Application:
         self.hotkey_btn.pack(side="right")
         self.updates=UpdateUI(self,heading)
         ttk.Label(heading,text=APP_TITLE,style="Title.TLabel").pack(side="left")
-        ttk.Label(heading,text="  •  Select PDF text, review, then type into another app",style="Subtitle.TLabel").pack(side="left",padx=(6,0),fill="x",expand=True)
         self.localized_choices=[]
-        pane=ttk.Panedwindow(root,orient="horizontal")
+        self.flows=[]
+        pane=ttk.Panedwindow(root,orient="horizontal");self.workspace_pane=pane
         pane.pack(fill="both",expand=True,padx=12,pady=(0,8))
         left=ttk.Frame(pane,padding=(0,0,6,0))
         right=ttk.Frame(pane,padding=(6,0,0,0))
-        pane.add(left,weight=3)
-        pane.add(right,weight=2)
-        toolbar=ttk.Frame(left); toolbar.pack(fill="x",pady=(0,6))
-        self.open_btn=ttk.Button(toolbar,text="Open PDF…",command=self.open_dialog)
-        self.open_btn.pack(side="left")
-        self.prev_btn=ttk.Button(toolbar,text="‹",width=3,command=lambda:self.goto(self.index-1))
-        self.prev_btn.pack(side="left",padx=(8,2))
+        pane.add(left,weight=1)
+        pane.add(right,weight=1)
+        self.pane_sizer=PaneSizer(pane,self.preferences.settings["split_percent"])
+        pdf_heading=ttk.Frame(left);pdf_heading.pack(fill="x",pady=(0,5))
+        ttk.Label(pdf_heading,text="PDF preview",style="Section.TLabel").pack(side="left")
+        self.open_btn=ttk.Button(pdf_heading,text="Open PDF…",command=self.open_dialog)
+        self.open_btn.pack(side="right")
+        toolbar=ttk.Frame(left);toolbar.pack(fill="x",pady=(0,3))
+        nav=ttk.Frame(toolbar);zoomtools=ttk.Frame(toolbar)
+        self.prev_btn=ttk.Button(nav,text="‹",width=3,command=lambda:self.goto(self.index-1))
+        self.prev_btn.pack(side="left",padx=(0,3))
         self.page_var=tk.StringVar(value="1")
-        self.page_entry=ttk.Entry(toolbar,textvariable=self.page_var,width=5,justify="center")
+        self.page_entry=ttk.Entry(nav,textvariable=self.page_var,width=5,justify="center")
         self.page_entry.pack(side="left")
         self.page_entry.bind("<Return>",self.go_page)
-        self.page_total=ttk.Label(toolbar,text="/ 0")
-        self.page_total.pack(side="left",padx=3)
-        self.next_btn=ttk.Button(toolbar,text="›",width=3,command=lambda:self.goto(self.index+1))
+        self.page_total=ttk.Label(nav,text="/ 0")
+        self.page_total.pack(side="left",padx=(3,5))
+        self.next_btn=ttk.Button(nav,text="›",width=3,command=lambda:self.goto(self.index+1))
         self.next_btn.pack(side="left")
-        ttk.Button(toolbar,text="−",width=3,command=lambda:self.change_zoom(-1)).pack(side="left",padx=(12,2))
+        ttk.Button(zoomtools,text="−",width=3,command=lambda:self.change_zoom(-1)).pack(side="left",padx=(0,2))
         self.zoom_var=tk.StringVar(value=f"{self.zoom}%")
-        self.zoom_box=ttk.Combobox(toolbar,textvariable=self.zoom_var,values=[f"{z}%" for z in ZOOMS],state="readonly",width=6)
+        self.zoom_box=ttk.Combobox(zoomtools,textvariable=self.zoom_var,values=[f"{z}%" for z in ZOOMS],state="readonly",width=6)
         self.zoom_box.pack(side="left")
         self.zoom_box.bind("<<ComboboxSelected>>",lambda _:self.set_zoom(int(self.zoom_var.get().rstrip("%"))))
-        ttk.Button(toolbar,text="+",width=3,command=lambda:self.change_zoom(1)).pack(side="left",padx=(2,0))
-        capturebar=ttk.Frame(left); capturebar.pack(fill="x",pady=(0,6))
-        self.append_var=tk.BooleanVar(value=self.preferences.settings["append"])
-        self.append_btn=ttk.Checkbutton(capturebar,text="Append selections",variable=self.append_var)
-        capturebar.columnconfigure(0,weight=1)
-        self.append_btn.grid(row=0,column=0,sticky="w")
-        self.batch_btn=ttk.Button(capturebar,text="Apply selection to pages…",command=self.batch_apply)
-        self.batch_btn.grid(row=1,column=0,sticky="ew",pady=(3,0))
-        self.next_capture_btn=ttk.Button(capturebar,text="Append next page",command=self.append_next_page)
-        self.next_capture_btn.grid(row=1,column=1,sticky="ew",padx=(5,0),pady=(3,0))
-        self.template_btn=ttk.Button(capturebar,text="Templates…",command=self.edit_templates)
-        self.template_btn.grid(row=0,column=1,sticky="e",padx=(5,0))
-        modes=ttk.Frame(capturebar);modes.grid(row=2,column=0,columnspan=2,sticky="ew",pady=(4,0))
+        ttk.Button(zoomtools,text="+",width=3,command=lambda:self.change_zoom(1)).pack(side="left",padx=(2,0))
+        self.flows.append(Flow(toolbar,(nav,zoomtools),gap=14))
+        capturebar=ttk.Frame(left);capturebar.pack(fill="x",pady=(0,6))
+        modes=ttk.Frame(capturebar);modes.pack(fill="x",pady=(0,4))
         ttk.Label(modes,text="Selection mode").pack(side="left",padx=(0,6))
         self.selection_mode_var=tk.StringVar(value=self.preferences.settings["selection_mode"])
-        self.selection_mode_box=ttk.Combobox(modes,state="readonly",width=19)
+        self.selection_mode_box=ttk.Combobox(modes,state="readonly",width=15)
         self.selection_mode_box.pack(side="left",fill="x",expand=True)
         self.localized_choices.append(LocalChoice(self,self.selection_mode_box,self.selection_mode_var,MODES))
         self.selection_mode_var.trace_add("write",lambda *_:self._selection_mode_changed())
+        select_tools=ttk.Frame(capturebar);select_tools.pack(fill="x")
+        self.append_var=tk.BooleanVar(value=self.preferences.settings["append"])
+        self.append_btn=ttk.Checkbutton(select_tools,text="Append selections",variable=self.append_var)
+        self.template_btn=ttk.Button(select_tools,text="Templates…",command=self.edit_templates)
+        self.flows.append(Flow(select_tools,(self.append_btn,self.template_btn)))
+        page_tools=ttk.Frame(capturebar);page_tools.pack(fill="x")
+        self.next_capture_btn=ttk.Button(page_tools,text="Append next page",command=self.append_next_page)
+        self.batch_btn=ttk.Button(page_tools,text="Apply selection to pages…",command=self.batch_apply)
+        self.flows.append(Flow(page_tools,(self.next_capture_btn,self.batch_btn)))
         prev_frame=ttk.Frame(left); prev_frame.pack(fill="both",expand=True)
         prev_frame.rowconfigure(0,weight=1); prev_frame.columnconfigure(1,weight=1)
-        self.pdf_gutter=tk.Canvas(prev_frame,width=34,bg="#eef2f6",highlightthickness=0,takefocus=False)
+        self.pdf_gutter=tk.Canvas(prev_frame,width=38,bg="#e7eef4",highlightthickness=0,takefocus=False)
         self.pdf_gutter.grid(row=0,column=0,sticky="ns")
-        self.canvas=tk.Canvas(prev_frame,bg="#dfe4ea",highlightthickness=0,cursor="crosshair")
+        self.canvas=tk.Canvas(prev_frame,bg="#dce5ed",highlightthickness=0,cursor="crosshair")
         self.canvas.grid(row=0,column=1,sticky="nsew")
         ys=ttk.Scrollbar(prev_frame,orient="vertical",command=self.canvas.yview); ys.grid(row=0,column=2,sticky="ns")
         xs=ttk.Scrollbar(prev_frame,orient="horizontal",command=self.canvas.xview); xs.grid(row=1,column=1,sticky="ew")
@@ -236,31 +262,31 @@ class Application:
         leftfooter=ttk.Frame(left); leftfooter.pack(fill="x",pady=(7,0))
         self.pdf_status_source="No document • Drag a rectangle over a text column"
         self.pdf_status=tk.StringVar(value=self.pdf_status_source)
-        ttk.Label(leftfooter,textvariable=self.pdf_status,wraplength=490).pack(side="left",fill="x",expand=True)
+        self.pdf_status_label=ttk.Label(leftfooter,textvariable=self.pdf_status,style="Subtitle.TLabel",wraplength=250)
+        self.pdf_status_label.pack(side="left",fill="x",expand=True)
+        leftfooter.bind("<Configure>",lambda e:self.pdf_status_label.configure(wraplength=max(95,e.width-self.copy_selection_btn.winfo_reqwidth()-10)))
         self.copy_selection_btn=ttk.Button(leftfooter,text="Copy selection",command=self.copy_selection)
         self.copy_selection_btn.pack(side="right")
 
         right.columnconfigure(0,weight=1)
-        right.rowconfigure(1,weight=3,minsize=74)
-        right.rowconfigure(3,weight=2,minsize=100)
+        right.rowconfigure(1,weight=3,minsize=62)
+        right.rowconfigure(4,weight=2,minsize=65)
         textbar=ttk.Frame(right); textbar.grid(row=0,column=0,sticky="ew",pady=(0,5))
         textheading=ttk.Frame(textbar);textheading.pack(fill="x")
         ttk.Label(textheading,text="Input text",style="Section.TLabel").pack(side="left")
         self.number_btn=ttk.Button(textheading,text="Generate numbers…",command=self.generate_numbers)
         self.number_btn.pack(side="right")
-        texttools=ttk.Frame(textbar);texttools.pack(fill="x")
-        self.clear_btn=ttk.Button(texttools,text="Clear",width=6,command=lambda:self.replace_text(""))
-        self.clear_btn.pack(side="right")
-        ttk.Button(texttools,text="Copy",width=6,command=self.copy_all).pack(side="right",padx=(0,4))
-        ttk.Button(texttools,text="Select all",width=9,command=self.select_all).pack(side="right",padx=(0,4))
+        texttools=ttk.Frame(textbar);texttools.pack(fill="x",pady=(3,0))
+        self.undo_btn=ttk.Button(texttools,text="Undo",command=self.undo_input)
         self.review_btn=ttk.Button(texttools,text="Review",command=self.open_review)
-        self.review_btn.pack(side="right",padx=(0,4))
-        self.undo_btn=ttk.Button(texttools,text="Undo",width=6,command=self.undo_input)
-        self.undo_btn.pack(side="right",padx=(0,4))
+        all_btn=ttk.Button(texttools,text="Select all",command=self.select_all)
+        copy_btn=ttk.Button(texttools,text="Copy",command=self.copy_all)
+        self.clear_btn=ttk.Button(texttools,text="Clear",command=lambda:self.replace_text(""))
+        self.flows.append(Flow(texttools,(self.review_btn,self.undo_btn,all_btn,copy_btn,self.clear_btn),gap=4))
         text_frame=ttk.Frame(right); text_frame.grid(row=1,column=0,sticky="nsew")
         text_frame.rowconfigure(0,weight=1); text_frame.columnconfigure(1,weight=1)
-        self.editor=tk.Text(text_frame,width=24,height=8,wrap="none",font=("Consolas",11),undo=True,bg="#ffffff",fg="#1f2937",insertbackground="#111827",padx=8,pady=8)
-        self.gutter=tk.Canvas(text_frame,width=48,bg="#f1f5f9",highlightthickness=0)
+        self.editor=tk.Text(text_frame,width=15,height=5,wrap="none",font=("Consolas",11),undo=True,bg="#ffffff",fg="#1f2937",insertbackground="#111827",selectbackground="#cfe5fa",selectforeground="#102a43",padx=8,pady=6,relief="flat",borderwidth=0,highlightthickness=1,highlightcolor="#0d9488",highlightbackground="#cbd5e1")
+        self.gutter=tk.Canvas(text_frame,width=48,bg="#e7eef4",highlightthickness=0)
         self.gutter.grid(row=0,column=0,sticky="ns")
         self.editor.grid(row=0,column=1,sticky="nsew")
         ty=ttk.Scrollbar(text_frame,orient="vertical",command=self.editor.yview); ty.grid(row=0,column=2,sticky="ns")
@@ -284,20 +310,31 @@ class Application:
         self.menu.add_separator(); self.menu.add_command(label="Select all",command=self.select_all)
         self.line_var=tk.StringVar(value="0 rows")
         linebar=ttk.Frame(right);linebar.grid(row=2,column=0,sticky="ew",pady=(4,5))
-        ttk.Label(linebar,textvariable=self.line_var,style="Subtitle.TLabel").pack(anchor="w")
+        ttk.Label(linebar,textvariable=self.line_var,style="Section.TLabel").pack(anchor="w")
         self.run_legend=tk.StringVar(value="")
-        ttk.Label(linebar,textvariable=self.run_legend,style="Subtitle.TLabel").pack(anchor="w")
-        settings=ttk.Frame(right);settings.grid(row=3,column=0,sticky="nsew")
-        settings.columnconfigure(0,weight=1);settings.rowconfigure(0,weight=1)
+        self.legend_label=ttk.Label(linebar,textvariable=self.run_legend,style="Subtitle.TLabel",wraplength=350)
+        self.legend_label.pack(anchor="w",fill="x")
+        linebar.bind("<Configure>",lambda e:self.legend_label.configure(wraplength=max(100,e.width-5)))
+        primary=ttk.Labelframe(right,text="Input settings",padding=(7,4));primary.grid(row=3,column=0,sticky="ew",pady=(0,5))
+        self.primary_settings=primary
+        primary.columnconfigure(0,weight=1);primary.columnconfigure(1,weight=1)
+        settings=ttk.Frame(right);settings.grid(row=4,column=0,sticky="nsew")
+        settings.columnconfigure(0,weight=1);settings.rowconfigure(1,weight=1)
+        setting_heading=ttk.Frame(settings);setting_heading.grid(row=0,column=0,columnspan=2,sticky="ew",pady=(0,3))
+        ttk.Label(setting_heading,text="Timing & range",style="Section.TLabel").pack(side="left")
+        self.advanced_var=tk.BooleanVar(value=self.preferences.settings["advanced_open"])
+        self.advanced_label=tk.StringVar()
+        self.advanced_btn=ttk.Button(setting_heading,textvariable=self.advanced_label,command=self._toggle_advanced)
+        self.advanced_btn.pack(side="right")
         background=ttk.Style(root).lookup("TFrame","background") or "#f0f0f0"
-        self.settings_canvas=tk.Canvas(settings,height=215,width=1,highlightthickness=0,bg=background)
-        self.settings_canvas.grid(row=0,column=0,sticky="nsew")
+        self.settings_canvas=tk.Canvas(settings,height=145,width=1,highlightthickness=0,bg=background)
+        self.settings_canvas.grid(row=1,column=0,sticky="nsew")
         settings_y=ttk.Scrollbar(settings,orient="vertical",command=self.settings_canvas.yview)
         settings_x=ttk.Scrollbar(settings,orient="horizontal",command=self.settings_canvas.xview)
-        settings_y.grid(row=0,column=1,sticky="ns")
-        settings_x.grid(row=1,column=0,sticky="ew")
+        settings_y.grid(row=1,column=1,sticky="ns")
+        settings_x.grid(row=2,column=0,sticky="ew")
         self.settings_canvas.configure(yscrollcommand=settings_y.set,xscrollcommand=settings_x.set)
-        options=ttk.Labelframe(self.settings_canvas,text="Input settings",padding=9)
+        options=ttk.Frame(self.settings_canvas,padding=(4,2))
         self.settings_options=options
         self.settings_window=self.settings_canvas.create_window(0,0,anchor="nw",window=options)
         def resize_settings(_=None):
@@ -325,49 +362,55 @@ class Application:
         self.trim_var=tk.BooleanVar(value=self.preferences.settings["trim"])
         self.auto_date_var=tk.BooleanVar(value=self.preferences.settings["auto_date"])
         self.date_confirm_var=tk.BooleanVar(value=self.preferences.settings["double_start"])
-        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.selection_mode_box,"readonly")]
-        def combo(row,col,label,var,vals,width=13):
-            ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
-            widget=ttk.Combobox(options,state="readonly",textvariable=var,values=vals,width=width)
-            widget.grid(row=row,column=col+1,sticky="ew",pady=4,padx=(0,8))
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
+        def combo(parent,row,col,label,var,vals,width=12):
+            field=ttk.Frame(parent);field.grid(row=row,column=col,sticky="ew",padx=(0,5))
+            ttk.Label(field,text=label,style="Subtitle.TLabel").pack(anchor="w")
+            widget=ttk.Combobox(field,state="readonly",textvariable=var,values=vals,width=width)
+            widget.pack(fill="x",expand=True,pady=(1,2))
             self.setting_widgets.append((widget,"readonly"))
             self.localized_choices.append(LocalChoice(self,widget,var,vals))
             return widget
-        def spin(row,col,label,var,lo,hi):
-            ttk.Label(options,text=label).grid(row=row,column=col,sticky="w",padx=(0,6),pady=4)
-            w=ttk.Spinbox(options,textvariable=var,from_=lo,to=hi,width=8)
-            w.grid(row=row,column=col+1,sticky="ew",pady=4,padx=(0,8))
+        def spin(parent,row,col,label,var,lo,hi):
+            field=ttk.Frame(parent);field.grid(row=row,column=col,sticky="ew",padx=(0,6),pady=(0,3))
+            ttk.Label(field,text=label,style="Subtitle.TLabel").pack(anchor="w")
+            w=ttk.Spinbox(field,textvariable=var,from_=lo,to=hi,width=7)
+            w.pack(fill="x",expand=True,pady=(1,0))
             self.setting_widgets.append((w,"normal"))
-        self.row_action_box=combo(0,0,"After each row",self.key_var,DISPLAY_KEYS)
+            return w
+        self.row_action_box=combo(primary,0,0,"After each row",self.key_var,DISPLAY_KEYS)
         self.row_action_box.bind("<<ComboboxSelected>>",self._row_action_selected,add="+")
-        combo(0,2,"Mode",self.mode_var,("Automatic","Manual"),10)
-        spin(1,0,"Char delay (ms)",self.char_var,0,1000)
-        spin(1,2,"Row delay (ms)",self.delay_var,0,5000)
-        spin(2,0,"Start row",self.start_var,1,1000000)
-        spin(2,2,"End row (0=all)",self.end_var,0,1000000)
-        spin(4,0,"Countdown (s)",self.count_var,0,10)
-        spin(3,0,"Key gap (ms)",self.action_var,0,5000)
-        spin(3,2,"Before row (ms)",self.pre_var,0,5000)
-        self.seq_label=ttk.Label(options,text="Custom keys")
-        self.seq_label.grid(row=5,column=0,sticky="w",pady=3)
-        self.seq_entry=ttk.Entry(options,textvariable=self.sequence_display,state="readonly",width=15)
-        self.seq_entry.grid(row=5,column=1,columnspan=2,sticky="ew",pady=3,padx=(0,4))
-        self.seq_edit_btn=ttk.Button(options,text="Edit sequence…",command=self.edit_sequence)
-        self.seq_edit_btn.grid(row=5,column=3,sticky="ew",pady=3,padx=(0,8))
+        self.mode_box=combo(primary,0,1,"Mode",self.mode_var,("Automatic","Manual"),10)
+        self.seq_label=ttk.Label(primary,text="Custom keys",style="Subtitle.TLabel")
+        self.seq_label.grid(row=1,column=0,columnspan=2,sticky="w",pady=(2,0))
+        self.seq_entry=ttk.Entry(primary,textvariable=self.sequence_display,state="readonly",width=10)
+        self.seq_entry.grid(row=2,column=0,sticky="ew",pady=(1,0),padx=(0,4))
+        self.seq_edit_btn=ttk.Button(primary,text="Edit sequence…",command=self.edit_sequence)
+        self.seq_edit_btn.grid(row=2,column=1,sticky="ew",pady=(1,0))
         self.key_var.trace_add("write",lambda *_:self._sequence_visibility())
         self._sequence_visibility()
-        for row,var,label in [(6,self.last_var,"Apply row action after final row"),(7,self.blank_var,"Ignore blank rows"),(8,self.trim_var,"Trim leading and trailing whitespace")]:
-            widget=ttk.Checkbutton(options,text=label,variable=var)
-            widget.grid(row=row,column=0,columnspan=4,sticky="w",pady=2)
+        options.columnconfigure(0,weight=1);options.columnconfigure(1,weight=1)
+        spin(options,0,0,"Char delay (ms)",self.char_var,0,1000)
+        spin(options,0,1,"Row delay (ms)",self.delay_var,0,5000)
+        spin(options,1,0,"Start row",self.start_var,1,1000000)
+        spin(options,1,1,"End row (0=all)",self.end_var,0,1000000)
+        spin(options,2,0,"Countdown (s)",self.count_var,0,10)
+        self.advanced_frame=ttk.Labelframe(options,text="Advanced settings",padding=(6,4))
+        self.advanced_frame.grid(row=5,column=0,columnspan=2,sticky="ew",pady=(3,4))
+        self.advanced_frame.columnconfigure(0,weight=1);self.advanced_frame.columnconfigure(1,weight=1)
+        spin(self.advanced_frame,0,0,"Key gap (ms)",self.action_var,0,5000)
+        spin(self.advanced_frame,0,1,"Before row (ms)",self.pre_var,0,5000)
+        for row,var,label in [(1,self.last_var,"Apply row action after final row"),(2,self.blank_var,"Ignore blank rows"),(3,self.trim_var,"Trim leading and trailing whitespace")]:
+            widget=ttk.Checkbutton(self.advanced_frame,text=label,variable=var)
+            widget.grid(row=row,column=0,columnspan=2,sticky="w",pady=1)
             self.setting_widgets.append((widget,"normal"))
         self.auto_date_check=ttk.Checkbutton(options,text="Auto Double Enter for date rows",variable=self.auto_date_var,command=self._toggle_date_suggestion)
-        self.auto_date_check.grid(row=9,column=0,columnspan=4,sticky="w",pady=2)
+        self.auto_date_check.grid(row=3,column=0,columnspan=2,sticky="w",pady=1)
         self.setting_widgets.append((self.auto_date_check,"normal"))
         self.date_confirm_check=ttk.Checkbutton(options,text="Confirm start with two hotkey presses",variable=self.date_confirm_var,command=self._cancel_date_prompt)
-        self.date_confirm_check.grid(row=10,column=0,columnspan=4,sticky="w",pady=2)
+        self.date_confirm_check.grid(row=4,column=0,columnspan=2,sticky="w",pady=1)
         self._sync_date_checkbox()
-        options.columnconfigure(1,weight=1); options.columnconfigure(3,weight=1)
-        ttk.Label(options,text="Custom: click Add, then press one key. Key gap is between keys.",wraplength=320,style="Subtitle.TLabel").grid(row=11,column=0,columnspan=4,sticky="w",pady=(6,0))
+        self._refresh_advanced()
         def scroll_settings(e):
             delta=-3 if getattr(e,"num",0)==4 or getattr(e,"delta",0)>0 else 3
             self.settings_canvas.yview_scroll(delta,"units")
@@ -390,26 +433,50 @@ class Application:
             for child in widget.winfo_children():bind_settings(child)
         bind_settings(options)
         for event in ("<MouseWheel>","<Button-4>","<Button-5>"):self.settings_canvas.bind(event,scroll_settings,add="+")
-        footer=ttk.Frame(right);footer.grid(row=4,column=0,sticky="ew",pady=(4,0))
-        actions=ttk.Frame(footer); actions.pack(fill="x",pady=(4,4))
-        self.start_btn=ttk.Button(actions,text="Start  F8",command=self.start_button)
-        self.stop_btn=ttk.Button(actions,text="Stop  F10",command=self.stop_button)
+        footer=ttk.Frame(right);self.footer=footer;footer.grid(row=5,column=0,sticky="ew",pady=(4,0))
+        self.action_summary=tk.StringVar()
+        ttk.Label(footer,textvariable=self.action_summary,style="Subtitle.TLabel").pack(anchor="w")
+        self.key_var.trace_add("write",lambda *_:self._refresh_action_summary())
+        self.mode_var.trace_add("write",lambda *_:self._refresh_action_summary())
+        self._refresh_action_summary()
+        actions=ttk.Frame(footer); actions.pack(fill="x",pady=(2,3))
+        self.start_btn=ttk.Button(actions,text="Start  F8",command=self.start_button,style="Start.TButton")
+        self.stop_btn=ttk.Button(actions,text="Stop  F10",command=self.stop_button,style="Stop.TButton")
         for w in (self.start_btn,self.stop_btn): w.pack(side="left",fill="x",expand=True,padx=(0,5))
         self.progress=ttk.Progressbar(footer,mode="determinate",maximum=1)
         self.progress.pack(fill="x",pady=(4,0))
-        status=ttk.Frame(root,padding=(12,6))
+        status=ttk.Frame(root,padding=(12,3))
         self.status_var=tk.StringVar(value="Ready")
         self.progress_var=tk.StringVar(value="Row 0 / 0")
         ttk.Label(status,textvariable=self.progress_var).pack(side="right")
-        ttk.Label(status,textvariable=self.status_var,style="State.TLabel",wraplength=430).pack(side="left",fill="x",expand=True)
+        self.status_label=ttk.Label(status,textvariable=self.status_var,style="State.TLabel",wraplength=430)
+        self.status_label.pack(side="left",fill="x",expand=True)
         self.help_var=tk.StringVar(value="F8 Start / Next   •   F10 Stop   •   Review synthetic data first")
         # Allocate fixed header and status before the expandable pane at small sizes.
         pane.pack_forget()
-        ttk.Label(root,textvariable=self.help_var,padding=(12,0,12,8),style="Subtitle.TLabel",wraplength=800).pack(side="bottom",fill="x")
+        ttk.Label(root,textvariable=self.help_var,padding=(12,0,12,5),style="Subtitle.TLabel",wraplength=800).pack(side="bottom",fill="x")
         status.pack(side="bottom",fill="x")
         pane.pack(fill="both",expand=True,padx=12,pady=(0,8))
         self._update_hotkey_labels()
         self._schedule_gutter()
+    def _refresh_advanced(self):
+        if self.advanced_var.get():
+            self.advanced_frame.grid()
+            self.advanced_label.set(tr(self,"Hide advanced"))
+        else:
+            self.advanced_frame.grid_remove()
+            self.advanced_label.set(tr(self,"Advanced settings…"))
+    def _toggle_advanced(self):
+        if self.engine.active or self.modal_busy:return
+        self.advanced_var.set(not self.advanced_var.get())
+        self._refresh_advanced()
+        if self.advanced_var.get():
+            self.root.update_idletasks()
+            self.settings_canvas.yview_moveto(1)
+        else:self.settings_canvas.yview_moveto(0)
+    def _refresh_action_summary(self):
+        if hasattr(self,"action_summary"):
+            self.action_summary.set(f"{tr(self,self.key_var.get())}  ·  {tr(self,self.mode_var.get())}")
     def _set_pdf_status(self,text):
         self.pdf_status_source=text
         self.pdf_status.set(tr(self,text))
@@ -419,13 +486,16 @@ class Application:
         for widget,text in self._static_labels:
             if widget.winfo_exists():widget.configure(text=tr(self,text))
         for choice in self.localized_choices:choice.refresh()
+        for flow in self.flows:flow.schedule()
         self.updates.refresh()
+        self._refresh_advanced()
+        self._refresh_action_summary()
         self._update_sequence_display()
         for index,label in ((0,"Cut"),(1,"Copy"),(2,"Paste"),(4,"Select all")):
             self.menu.entryconfigure(index,label=tr(self,label))
         if not self.doc:self.canvas.itemconfigure(self.placeholder_id,text=tr(self,"Open or drop a PDF file here."))
         self.pdf_status.set(tr(self,self.pdf_status_source))
-        self.line_var.set(tr(self,f"{self.raw_total} rows • Data remains unchanged unless you enable a cleanup option"))
+        self.line_var.set(tr(self,f"{self.raw_total} rows"))
         self._update_hotkey_labels()
     def _change_language(self,_=None):
         if self.engine.active or self.modal_busy:return
@@ -485,6 +555,8 @@ class Application:
             self.goto(location.page)
             if self.index!=location.page:return False
         self.source_focus=location
+        self.source_row=line
+        self._schedule_gutter()
         self._draw_source_location()
         x,y=self._canvas_xy(((location.rect[0]+location.rect[2])/2,(location.rect[1]+location.rect[3])/2))
         w,h=self.image_size
@@ -500,6 +572,8 @@ class Application:
             self.canvas.create_rectangle(l-2,t-2,r+2,b+2,outline="#d97706",width=3,tags=("source-location",))
     def _clear_source_location(self):
         self.source_focus=None
+        self.source_row=None
+        self._schedule_gutter()
         self.canvas.delete("source-location")
     def _reset_run_marks(self):
         # Prior send marks must never describe a different editor buffer.
@@ -531,7 +605,10 @@ class Application:
             color=("#fef3c7" if line==uncertain else "#dbeafe" if line==current else "#d0f0e9" if line in completed else "")
             if color:
                 self.gutter.create_rectangle(0,info[1],width,info[1]+info[3],fill=color,outline="",tags=("run-mark",))
-            self.gutter.create_text(width-7,y,text=str(line),anchor="e",font=("Consolas",10),fill="#92400e" if line==uncertain else "#0f766e" if color else "#64748b")
+            if line==self.source_row:
+                self.gutter.create_rectangle(1,info[1]+1,width-1,info[1]+info[3]-1,outline="#d97706",width=2,tags=("source-row",))
+            fg="#92400e" if line==uncertain or line==self.source_row else "#1d4ed8" if line==current else "#0f766e" if line in completed else "#475569"
+            self.gutter.create_text(width-7,y,text=str(line),anchor="e",font=("Consolas",10,"bold" if color or line==self.source_row else "normal"),fill=fg)
             if line==uncertain:
                 self.gutter.create_text(7,y,text="!",anchor="w",fill="#92400e",font=("Consolas",10,"bold"))
             elif line in completed:
@@ -1387,7 +1464,7 @@ class Application:
         value=self.text_value()
         row_count=len(value.split("\n")) if value else 0
         self.raw_total=row_count
-        self.line_var.set(tr(self,f"{row_count} rows • Data remains unchanged unless you enable a cleanup option"))
+        self.line_var.set(tr(self,f"{row_count} rows"))
         self._schedule_gutter()
         if self.closing:return
         if not value:
@@ -1520,6 +1597,7 @@ class Application:
             self._schedule_gutter()
         if self.last_state!=e.state:
             self.last_state=e.state
+            self.status_label.configure(style="Running.State.TLabel" if active else "Stopped.State.TLabel" if e.state=="Stopped" else "State.TLabel")
             self._update_hotkey_labels()
             self._sequence_visibility()
             for widget,normal in self.setting_widgets: widget.configure(state="disabled" if active else normal)
@@ -1530,7 +1608,7 @@ class Application:
             self.start_btn.configure(state="disabled" if active or not self._can_inject() else "normal")
             self.stop_btn.configure(state="normal" if active or self.start_confirmation.pending is not None else "disabled")
     def _save_local_settings(self):
-        values={"mode":self.mode_var.get(),"last_key":self.last_var.get(),
+        values={"split_percent":self.pane_sizer.percent,"advanced_open":self.advanced_var.get(),"mode":self.mode_var.get(),"last_key":self.last_var.get(),
             "ignore_blank":self.blank_var.get(),"trim":self.trim_var.get(),
             "auto_date":self.auto_date_var.get(),"double_start":self.date_confirm_var.get(),
             "append":self.append_var.get(),"zoom":self.zoom,"selection_mode":self.selection_mode_var.get()}

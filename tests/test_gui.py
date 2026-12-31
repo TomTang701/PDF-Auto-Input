@@ -188,7 +188,7 @@ class GuiTest(unittest.TestCase):
                 self.assertTrue(within(app.date_confirm_check,app.settings_canvas))
                 self.assertTrue(within(app.start_btn,root))
                 app.settings_canvas.yview_moveto(0);root.update()
-                self.assertTrue(within(app.row_action_box,app.settings_canvas))
+                self.assertTrue(within(app.row_action_box,app.primary_settings))
                 root.geometry("1280x900+30+30");root.update()
                 def walk(w):
                     for child in w.winfo_children():

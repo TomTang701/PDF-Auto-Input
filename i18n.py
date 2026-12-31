@@ -2,6 +2,7 @@
 import re
 
 ZH={
+"PDF preview":"PDF 预览","Timing & range":"间隔与范围","Advanced settings…":"高级设置…","Advanced settings":"高级设置","Hide advanced":"收起高级设置",
 "Updates…":"更新…","Update available":"有新版本","Software update":"软件更新","Checking for updates…":"正在检查更新…",
 "Check for updates at startup":"启动时检查更新","Updated program did not start":"新版本启动失败","Update now":"立即更新","Open release page":"打开发布页面",
 "Skip this version":"跳过此版本","Check now":"立即检查","Later":"稍后","Could not save update preference":"无法保存更新设置",
