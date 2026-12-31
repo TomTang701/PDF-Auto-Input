@@ -1,5 +1,11 @@
 # PDF Auto Input — 测试报告
 
+## v0.9.1
+- Linux: 161 tests, 131 passed, 30 native/GUI skipped. Both portable-only PE/bootstrap, exact source and guide asset tests passed.
+- [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52927767337): 161 tests, 159 passed and 2 portable-only skipped (locally passed). Additional release gate checks used physical Windows mouse dragging, actual checkbox clicks, Alt key down/up, real pointer movement at 50/75/100/150% and switched NumLock states; repeated sequences verified opt-out, following and cleanup. Both selection modes, query cancellation, cross-page navigation and settings persisted. No real user data or foreground target used.
+- Actual published v0.9.0 helper verified against SHA-256 and exercised twice with both locale preferences. Both real new EXEs displayed the corresponding post-update notice, retained settings/dark theme and cleaned stage; both normal relaunches did not repeat the notice. Native keyboard, GUI, build, launch and all 22 bundled help illustrations verified.
+- CI pip dependency cache restored on second verification; docs-only PR changes are excluded and superseded candidate runs cancelled. Old v0.9.0 superseded, not overwritten.
+
 ## v0.9.0
 - Local Linux: 155 tests, 129 passed, 26 native/GUI skipped; portable PE/bootstrap, source and all bundled guide asset checks passed.
 - [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52925402101): 155 tests, 153 passed, 2 portable-only skipped (passed locally). Verified case-insensitive native PDF search, independent page access and visual match order across multiple pages; actual search highlight/navigation, no input/selection changes, automatic and high-zoom Alt magnifier, pointer containment and cleanup, plus native resizable/minimizable/maximizable guide. Reviewed screenshots in both languages and improved overlay edge clearance and guide sizing.

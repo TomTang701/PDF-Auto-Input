@@ -120,3 +120,11 @@
 - At 50–100% zoom, drag or start a two-point selection; verify the magnifier is offset from the pointer, follows the exact point and disappears when complete/cancelled. Check manual Alt above 100%, Auto loupe opt-out, viewport edges, scrolled/rotated pages and unaltered extraction coordinates.
 - Find a keyword across pages: current result highlighted independently; next/previous navigation, no-result state, close/cancellation and opening another PDF. Existing extracted data remains unchanged. Verify empty image-only pages are not OCR-processed.
 - Open guide as a normal desktop window: minimize, restore, maximize and close; verify current language, screenshots and original input are preserved.
+
+## v0.9.1 pre-release gate
+
+- Real disposable Windows mouse/Alt input: turn Auto loupe off, physically drag the mouse and check no overlay. Hold Alt and move between distinct pointer coordinates; verify crosshair sample changes and release hides it. Check real two-point selection and both click stages.
+- Exercise free rectangle and two-point modes at 50%, 100% and 125%, with the auto option on and off; other modifier masks must not trigger a manual overlay. Confirm Escape and completing a gesture clear overlay and settings survive restart.
+- Find repeated text across pages, navigate forward/back, search an absent string, cancel a pending search, replace the PDF while searching, confirm unchanged editor and no saved query.
+- Upgrade an isolated published v0.9.0 EXE using its actual helper. Verify checksum, target path, GUI-ready ACK, cleanup, actual localized new-features dialog, retained preferences and one-time marker. Close/relaunch normally and confirm the notice does not repeat.
+- No release on failed gate. Use real native CI for physical pointer/input checks; never inject events into a user's live financial data. Local tests and statically checked folder distribution supplement the Windows-native suite.
