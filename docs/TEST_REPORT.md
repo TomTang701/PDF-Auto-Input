@@ -1,5 +1,10 @@
 # PDF Auto Input — 测试报告
 
+## v0.8.2
+- Local Linux: 149 tests, 124 passed, 25 native/GUI skipped; portable PE/bootstrap, exact bundled guide assets and source consistency passed.
+- [Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52922125758): 149 tests, 147 passed and 2 portable-only skipped (passed locally). Verified nine localized chapters, navigation without altering input, plain-text bilingual release-note selection and original-note fallback. Captured all 18 real English/Chinese guide screenshots and verified the guide inside the actual standalone executable, both locales and all nine chapters. 17 actual Windows documentation screenshots including the two language-matched reader views. No OCR or network dependency for reading.
+- Verified actual published v0.8.1 helper against its SHA-256 and performed replacement with new GUI-ready acknowledgement, prior settings (including dark theme) retained and staging directory removed. Native keyboard tests, packaged EXE launch and existing safety regression passed. Real Sage 50 use remains user-side acceptance.
+
 ## v0.8.1
 - Local Linux: 146 tests, 122 passed, 24 native/GUI skipped; portable PE/bootstrap and source consistency passed.
 - [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52920449942): 146 tests, 144 passed, 2 portable-only skipped (passed locally). Verified four themes across an existing PDF and captured rows, preference persistence, language switch preserving page count, dark dialog colors, existing GUI/native keyboard regression, PyInstaller build and smoke startup. Fifteen actual Windows screenshots with synthetic data; reviewed visual layout and readability.

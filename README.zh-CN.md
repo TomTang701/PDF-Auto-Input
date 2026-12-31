@@ -1,13 +1,13 @@
-# PDF Auto Input · 0.8.1
+# PDF Auto Input · 0.8.2
 
 Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OCR、无账户；PDF 与键盘录入完全本地，只有可关闭的更新检查/主动下载会连接 GitHub，不记录或上传 PDF 与财务文本。
 
-[![Windows 主程序截图（合成 PDF 与提取金额）](docs/images/app-preview-v0.8.1.png)](docs/images/app-preview-v0.8.1.png)
+[![Windows 主程序截图（合成 PDF 与提取金额）](guide_assets/zh/quick.png)](guide_assets/zh/quick.png)
 
 ## 直接使用（不需要安装 Python）
 
-1. **推荐：[下载独立 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.8.1/PDF_Auto_Input_v0.8.1_Windows_x64.exe)，直接双击运行。** 无需安装 Python 或下载其他文件。
-2. **备用方式：[下载便携 ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.8.1/PDF_Auto_Input_v0.8.1_Windows_x64.zip)**，完整解压后双击 `dist\PDF_Auto_Input.exe`。仅此文件夹版需要保留相邻的 `python/` 和 `app/`。
+1. **推荐：[下载独立 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.8.2/PDF_Auto_Input_v0.8.2_Windows_x64.exe)，直接双击运行。** 无需安装 Python 或下载其他文件。
+2. **备用方式：[下载便携 ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.8.2/PDF_Auto_Input_v0.8.2_Windows_x64.zip)**，完整解压后双击 `dist\PDF_Auto_Input.exe`。仅此文件夹版需要保留相邻的 `python/` 和 `app/`。
 3. 点击 Open PDF 打开自己的 PDF；也可使用 ZIP 中的 `samples\synthetic_statement.pdf` 测试。
 4. 在第 1 页从金额列第一行上方到最后一行下方拖出矩形；右侧应出现 24 行，例如第一行 `$1,234.56`、最后一行 `$12.05`。先核对文本，必要时编辑。第二页空白，用于测试无文字层提示。
 5. 直接打开记事本或执行 `run_test_window.bat`，聚焦一个测试输入框。
@@ -15,13 +15,17 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 7. 默认 F8 开始/下一行，F10 终止（Hotkeys 可自定义）。无暂停或续输操作；默认每次新运行需双 F8，取消勾选恢复单 F8。切换目标窗口会终止。
 8. 先用测试数据验证，之后才使用 Excel / Sage 50。输入本身可能改变目标应用中的数据，本工具不会自动保存或撤销其他应用中的输入。
 
+## 内置使用指南
+
+点击顶部「使用指南」，通过目录、上一章/下一章和可滚动的阅读窗查看九个图文章节。中文与英文各使用真实本地化 Windows 界面截图；指南跟随当前主题，无需联网或打开额外软件，直接包含在独立 EXE 和便携版中。查阅指南不会触发自动录入。
+
+[![实际中文图文使用指南](docs/images/v0.8.2/guide-zh.png)](docs/images/v0.8.2/guide-zh.png)
+
 ## 界面与紧凑窗口
 
 顶部工具栏精简，PDF 和待录入区的按钮会根据宽度调整排列。拖动左右分栏的分隔条可改变比例，关闭后记忆。换行方式、录入模式、开始、终止和进度直接可见；间隔与行范围区域独立滚动。「高级设置…」展开按键间隔、行首等待和原有数据清理选项，收起不会更改数值。
 
-[![实际中文紧凑窗口](docs/images/v0.8.1/chinese-window.png)](docs/images/v0.8.1/chinese-window.png)
-
-[![实际高级设置界面](docs/images/v0.8.1/advanced-settings.png)](docs/images/v0.8.1/advanced-settings.png)
+[![实际中文紧凑窗口](docs/images/v0.8.2/chinese-window.png)](docs/images/v0.8.2/chinese-window.png)
 
 右侧原文定位行用橙色边框区分；绿色、蓝色及橙色提示仍代表已发送、下一行/当前行和可能中断的行。保留原有录入逻辑，不会自动修改内容。高级设置即便收起，也会在底部显示已启用的空行/空格清理或关闭末行换行等非默认行为。
 
@@ -29,24 +33,15 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 顶部主题选择器支持默认（浅色）、深色、Windows XP 复古风格和 Windows 7 Aero 风格。即时切换，下次启动沿用；经典主题为现代 Windows 下的模拟配色，不代表支持旧系统。PDF 原始颜色及数据、框选、定位均保持不变；系统原生对话框遵循系统外观。
 
-[![实际深色界面](docs/images/v0.8.1/theme-dark.png)](docs/images/v0.8.1/theme-dark.png)
+[![实际深色界面](guide_assets/zh/appearance.png)](guide_assets/zh/appearance.png)
 
-<details>
-<summary>Windows XP、Windows 7 主题和深色校对窗口</summary>
 
-[![XP 主题](docs/images/v0.8.1/theme-xp.png)](docs/images/v0.8.1/theme-xp.png)
-
-[![Windows 7 主题](docs/images/v0.8.1/theme-aero.png)](docs/images/v0.8.1/theme-aero.png)
-
-[![深色校对](docs/images/v0.8.1/theme-dark-review.png)](docs/images/v0.8.1/theme-dark-review.png)
-
-</details>
 
 ## 自动检查更新（可选）
 
-若已使用 0.7.0 或 0.8.0，可在其「更新… → 立即检查」中直接更新到 0.8.1，不必手动下载。 从 0.7.0 起，启动时后台检查 GitHub 正式 Release，默认开启，不需登录或 API 密钥。发现新版本时，顶部「更新…」显示「有新版本」；仅在主程序空闲、前台且没有打开文档或输入时可能弹窗。随时点击「更新…」可主动检查、查看版本说明、跳过版本或取消启动检查。
+若已使用 0.7.0 或更新的独立 EXE，可在其「更新… → 立即检查」中直接更新到 0.8.2，不必手动下载。 从 0.7.0 起，启动时后台检查 GitHub 正式 Release，默认开启，不需登录或 API 密钥。发现新版本时，顶部「更新…」显示「有新版本」；仅在主程序空闲、前台且没有打开文档或输入时可能弹窗。随时点击「更新…」可主动检查、查看版本说明、跳过版本或取消启动检查。自 0.8.2 起，窗口优先显示当前语言的正式双语说明；若某版本缺少对应翻译，将明确提示并显示原文。
 
-[![实际更新窗口（合成版本数据演示）](docs/images/v0.8.1/software-update.png)](docs/images/v0.8.1/software-update.png)
+[![实际更新窗口（合成版本数据演示）](guide_assets/zh/update.png)](guide_assets/zh/update.png)
 
 - 独立 EXE 选择「立即更新」，确认后后台下载并校验大小与 SHA-256，完成后退出并由临时进程替换。新界面确认启动后才删除备份；失败尽量恢复旧 EXE。若文件被占用或没有写入权限，不绕过权限；保留旧文件或备份，必要时从发布页面手动下载。
 - 便携文件夹版及源码只提供发布页链接，不强行替换文件。独立 EXE 更新保留现有文件名及非敏感设置，打开的 PDF 和未保存的文本不保留，请先复制/保存。
@@ -86,19 +81,19 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 3. 框选完成后，拖动 8 个边角手柄调整范围，拖动内部整体移动。松开即更新数据，右上角 × 关闭框但保留文字。滚动、缩放、翻页再返回时保持已确认坐标。
 4. 调整只替换本次提取的内容，不重复追加。若手工修改后无法安全定位原内容，会提示确认且默认取消。可撤销恢复之前的编辑文本。
 
-[主程序截图](docs/images/app-preview-v0.8.1.png)展示选中金额列、PDF 原文行号高亮及右侧提取值。两个行号栏均不可复制；源 PDF 行号包括表头。低倍率时自动省略相互重叠的行号但不重新编号，避免错误推断不规则的列。
+[主程序截图](guide_assets/zh/quick.png)展示选中金额列、PDF 原文行号高亮及右侧提取值。两个行号栏均不可复制；源 PDF 行号包括表头。低倍率时自动省略相互重叠的行号但不重新编号，避免错误推断不规则的列。
 
 ### 2. 同一选区跨页批量提取
 
 先框选一页上的目标列，再点击**批量应用选区…**，输入 `1-5,8` 等页码范围。预览逐页显示行数、状态和首末项；自动跳过页面尺寸不一致或无选区文字的页。核对布局后选择需要的有效页面并确认；取消不改变原有数据。勾选追加选区后保留原有值，撤销可恢复提交前文本。
 
-[![批量提取逐页校对（真实 Windows 界面）](docs/images/v0.8.1/batch-preview.png)](docs/images/v0.8.1/batch-preview.png)
+[![批量提取逐页校对（真实 Windows 界面）](guide_assets/zh/batch.png)](guide_assets/zh/batch.png)
 
 ### 3. 定位 PDF 原文及查看录入进度
 
 点击待输入文本框左侧的行号（位于右侧面板内），即可跳转到已知的 PDF 原始页，并用橙色边框高亮该行实际提取文字。自由框选、智能框选、模板与批量提取均支持。手动编辑、撤销、打开其他 PDF 后清除来源映射，不会猜测文字来自何处；原始内容不变。
 
-[![在实际 Windows 界面定位 PDF 原文](docs/images/v0.8.1/source-location.png)](docs/images/v0.8.1/source-location.png)
+[![在实际 Windows 界面定位 PDF 原文](guide_assets/zh/selection.png)](guide_assets/zh/selection.png)
 
 点击**追加下一页**可显式复用当前已完成的矩形，在相同尺寸的下一页提取并追加；空白页或尺寸不符时不改变输入。同尺寸也可能布局不同，务必核对；多页仍可使用批量预览。
 
@@ -108,19 +103,19 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 打开**校对**，可以自动识别或指定日期、金额、文本；已知来源的行显示 PDF 页码。空行、重复值和无效格式仅提示，不修改任何内容，也不猜测漏掉的值。
 
-[![真实 Windows 校对界面及类型选择](docs/images/v0.8.1/explicit-review.png)](docs/images/v0.8.1/explicit-review.png)
+[![真实 Windows 校对界面及类型选择](guide_assets/zh/review.png)](guide_assets/zh/review.png)
 
 ### 5. 自动填充数字
 
 点击待输入框上方的**生成数字…**，输入起始值、递增值和行数（1–10000），点击生成并替换。示例 `1001 / 1 / 5` 生成 1001 到 1005，每行一个数字；支持负递增、小数和零步长，精确计算。生成会替换右侧文本，重置行范围及默认单回车，可撤销，不会自动开始输入。
 
-[![数字序列生成参数](docs/images/v0.8.1/number-generator.png)](docs/images/v0.8.1/number-generator.png)
+[![数字序列生成参数](guide_assets/zh/numbers.png)](guide_assets/zh/numbers.png)
 
 ### 6. 自定义换行按键序列
 
 在换行操作选**自定义**，打开**编辑序列…**，每点击一次添加后按一个键，最多 20 个标准键；支持上移、下移、删除、保存及按键间隔设置。示例 `Enter → Tab → Down`。不在后台监听键盘，拒绝组合键、系统键及开始/终止热键，小键盘按键检查 Num Lock。
 
-[![自定义按键顺序及间隔](docs/images/v0.8.1/custom-sequence.png)](docs/images/v0.8.1/custom-sequence.png)
+[![自定义按键顺序及间隔](guide_assets/zh/custom.png)](guide_assets/zh/custom.png)
 
 ### 7. 双 F8 高效确认并录入
 
@@ -128,7 +123,7 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 2. 不移动鼠标，再按 **F8** 确认开始。鼠标移动、可检测的目标焦点变化、文本或设置变化、F10 均取消首次确认。运行中手动下一行只需一次 F8；**F10** 随时终止。
 3. 日期自动双回车与双 F8 确认独立配置，默认开启；纯日期自动选择双回车，关闭双 F8 选项则一次 F8 开始。不占用 F7。
 
-[![真实双 F8 确认提示，在合成测试窗口内显示](docs/images/v0.8.1/start-confirmation.png)](docs/images/v0.8.1/start-confirmation.png)
+[![真实双 F8 确认提示，在合成测试窗口内显示](guide_assets/zh/run.png)](guide_assets/zh/run.png)
 
 ## 其他功能与注意事项
 

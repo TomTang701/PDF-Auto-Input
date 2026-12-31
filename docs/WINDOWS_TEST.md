@@ -108,3 +108,9 @@
 - Switch all four visual themes on the same open synthetic PDF. Verify the editor, selection, source row, input settings and scroll positions remain intact. Close/reopen to verify persisted theme.
 - Confirm theme switching in both UI languages, compact window, and dark review/update dialogs. PDF graphics remain original.
 - On a disposable copy of the v0.8.0 standalone EXE, select Updates → Check now → Update now. Verify checksum, existing filename, title v0.8.1, retained settings and successful startup. Do not use production financial data.
+
+## v0.8.2 guide and localized update notes
+
+- Open User guide from the top bar; navigate every chapter in English and Simplified Chinese. Pictures must show the corresponding real UI language and use synthetic example data. Verify scrolling and resizing, dark theme readability and that closing guide leaves the PDF and input unchanged.
+- Check a release with publisher-maintained English/Chinese note blocks. The dialog displays only the active language, falling back clearly to original notes when that language is unavailable.
+- Upgrade an isolated v0.8.1 standalone EXE. Verify the new guide works without any additional files and previous dark theme and preferences are retained.
