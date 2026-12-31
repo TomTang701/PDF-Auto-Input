@@ -17,7 +17,7 @@ import unittest
 
 ENABLED=sys.platform=="win32" and os.environ.get("PDF_AUTO_NATIVE_CI")=="1"
 
-def receiver():
+def receiver(two_fields=False):
     import tkinter as tk
     u=C.WinDLL("user32",use_last_error=True)
     u.GetAncestor.argtypes=[W.HWND,W.UINT];u.GetAncestor.restype=W.HWND
@@ -27,6 +27,10 @@ def receiver():
     root.attributes("-topmost",True)
     text=tk.Text(root)
     text.pack(fill="both",expand=True)
+    other=None
+    if two_fields:
+        other=tk.Entry(root);other.pack(fill="x")
+        text.bind("<F6>",lambda _:other.focus_set())
     root.update()
     hwnd=int(u.GetAncestor(text.winfo_id(),2))
     def focus():
@@ -43,6 +47,7 @@ def receiver():
         if current!=last:
             print(json.dumps({"text":current},ensure_ascii=True),flush=True)
             last=current
+        if other is not None:print(json.dumps({"other":other.get(),"focused":str(root.focus_get())}),flush=True)
         root.after(40,snapshot)
     root.after(40,snapshot)
     root.mainloop()
@@ -53,7 +58,8 @@ class NativeWindows(unittest.TestCase):
         from win_input import WindowsKeyboard
         self.keyboard=WindowsKeyboard()
         self.events=Queue()
-        self.process=subprocess.Popen([sys.executable,"-u",str(Path(__file__).resolve()),"--receiver"],
+        arg="--receiver-focus" if self._testMethodName=="test_native_same_window_child_focus_guard" else "--receiver"
+        self.process=subprocess.Popen([sys.executable,"-u",str(Path(__file__).resolve()),arg],
             stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding="utf-8",errors="replace")
         self.addCleanup(self._cleanup)
         self.reader=threading.Thread(target=self._read,daemon=True)
@@ -91,6 +97,26 @@ class NativeWindows(unittest.TestCase):
                 continue
             if predicate(m):return m
         self.fail("Timed out waiting for synthetic target event")
+    def test_native_same_window_child_focus_guard(self):
+        from input_engine import Controller,Config
+        self._safe()
+        c=Controller(self.keyboard)
+        now=time.monotonic()
+        original=self.keyboard.focus_identity(self.hwnd)
+        self.assertTrue(original and original[1])
+        c.start("ABC",Config(key="None",countdown=0,char_ms=1000),now,self.hwnd,expected_focus=original)
+        c.tick(now);c.tick(now+.01)
+        self._wait(lambda m:m.get("text")=="A")
+        # Actual user-style F6 switches child widgets inside this isolated test window.
+        self._safe();self.keyboard._send([(0x40,0x0008)])
+        deadline=time.monotonic()+3
+        while time.monotonic()<deadline and self.keyboard.focus_identity(self.hwnd)==original:time.sleep(.02)
+        self._safe();self.assertNotEqual(self.keyboard.focus_identity(self.hwnd),original)
+        c.tick(time.monotonic())
+        self.assertEqual(c.state,"Stopped")
+        c.tick(time.monotonic()+5)
+        self.assertEqual(c.row_marks(),((),None,1))
+        self._wait(lambda m:m.get("focused","").endswith(".!entry") and m.get("other")=="")
     def test_native_text_double_enter_and_order(self):
         from input_engine import Controller,Config
         self._safe()
@@ -267,5 +293,6 @@ class NativeWindows(unittest.TestCase):
             else:root.destroy()
 
 if __name__=="__main__":
-    if "--receiver" in sys.argv:receiver()
+    if "--receiver-focus" in sys.argv:receiver(True)
+    elif "--receiver" in sys.argv:receiver()
     else:unittest.main()

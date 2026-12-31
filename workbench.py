@@ -120,7 +120,9 @@ class BatchSession:
         if abs(page.width-self.source_size[0])>2 or abs(page.height-self.source_size[1])>2:
             return BatchPage(index+1,"","Different page size — skipped")
         text,locations=page.extract_with_locations(self.rect,self.smart)
-        return BatchPage(index+1,text,"Ready for review" if text else "No selected text — skipped",locations)
+        status="Review selection edge" if text and page.edge_warning_count(self.rect,self.smart) else (
+            "Ready for review" if text else "No selected text — skipped")
+        return BatchPage(index+1,text,status,locations)
     def close(self):self.doc.close()
 
 def batch_extract(path,indices,rect,source_size):

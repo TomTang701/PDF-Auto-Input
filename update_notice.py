@@ -5,12 +5,12 @@ from i18n import translate
 from updater import VERSION,version_tuple
 
 NOTES={
- "en":("Correct PDF text spacing: adjacent narrow glyphs such as 11 are preserved without inserted spaces.",
-       "The automatic magnifier label now explains that holding Alt also activates the preview.",
-       "Expanded regression tests cover repeated digits, real spaces, adjacent columns, and multiple zoom levels."),
- "zh":("修复 PDF 字符间距：连续的窄字符（如 11）不再被误插入空格。",
-       "自动放大镜旁新增提示，说明也可按住 Alt 手动触发。",
-       "增加重复数字、真实空格、相邻列及多种缩放比例的回归测试。"),
+ "en":("A non-blocking selection edge advisory helps identify partially cut PDF text; captured data stays unchanged.",
+       "Stronger keyboard focus protection stops an active text row if the destination field changes unexpectedly.",
+       "Faster search of nonmatching pages and indexed scrolling labels; expanded PDF and native Windows regression tests."),
+ "zh":("新增选区边缘提示，帮助发现可能截断的文字；不自动修改提取数据。",
+       "加强录入焦点保护：正在输入的一行若意外切换输入框，将立即终止。",
+       "优化无匹配页面搜索与行号滚动性能，增加 PDF 和 Windows 原生回归测试。"),
 }
 def notice_text(language):
     return "\n\n".join("• "+line for line in NOTES["zh" if language=="zh" else "en"])

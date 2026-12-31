@@ -4,6 +4,11 @@ from key_actions import PRIMITIVE_KEYS, MAX_SEQUENCE, DISPLAY_KEYS
 KEYS=("Enter","Double Enter","Down","NumPad Down","NumPad 2","Tab","Enter → Tab","Down → Enter","Custom","None")
 ACTIVE=("Countdown","Running","Waiting")
 
+def choose_hotkey_event(events):
+    """Stop always wins; do not replay queued start events through confirmation."""
+    return next((event for event in events if event[0]==10),
+                next((event for event in events if event[0]==8),None))
+
 def validate_sequence(keys):
     if not isinstance(keys,(tuple,list)) or not 1<=len(keys)<=MAX_SEQUENCE or any(k not in PRIMITIVE_KEYS for k in keys):
         raise ValueError(f"Custom sequence needs 1–{MAX_SEQUENCE} supported keys")
@@ -121,6 +126,13 @@ class Controller:
     def _bind_target(self,hwnd):
         self.target=hwnd
         self.target_identity=self._identity(hwnd)
+    def _arm_control_guard(self):
+        # Record a known child control at the start of each uninterrupted text segment.
+        # Some applications expose no child control; retain the top-level guard there.
+        if self.expected_initial_focus is not None:return
+        identify=getattr(self.keyboard,"focus_identity",None)
+        focus=identify(self.target) if identify and self.target is not None else None
+        if focus and focus[1]:self.expected_initial_focus=focus
     def _focus_ok(self):
         h=self.keyboard.foreground()
         if not (self.keyboard.is_target(h) and (self.target is None or (h==self.target and self._identity(h)==self.target_identity))):
@@ -134,6 +146,7 @@ class Controller:
         if not self._focus_ok():
             self.stop(now,message="Target window changed; stopped. Check target and choose Start row before starting again")
             return
+        self._arm_control_guard()
         self.state="Running"
         self.due=max(self.due,now)
         self.message="Running"
@@ -144,7 +157,7 @@ class Controller:
     def tick(self,now):
         if not self.active:return
         if self.target is not None and not self._focus_ok():
-            self.stop(now,message="Target window changed; stopped. Check target and Start row before starting again")
+            self.stop(now,message="Focus changed; stopped. Check target and Start row before starting again")
             return
         if self.state=="Waiting":return
         if self.state=="Countdown":
@@ -154,6 +167,7 @@ class Controller:
                 self.stop(now,message="No external target; focus the target and press Start again")
                 return
             self._bind_target(self.keyboard.foreground())
+            self._arm_control_guard()
             self.state="Running"
             self.message="Running"
             return
@@ -165,6 +179,7 @@ class Controller:
         try:
             # Pre-input wait applies once per row; Stop always ends the run.
             if not self.row_prepared:
+                self._arm_control_guard()
                 self.row_prepared=True
                 if self.config.pre_ms:
                     self.due=now+self.config.pre_ms/1000
@@ -173,7 +188,6 @@ class Controller:
             if self.char_index<len(line):
                 self.send_attempted=True
                 self.keyboard.send_char(line[self.char_index])
-                self.expected_initial_focus=None
                 self.char_index+=1
                 self.due=now+self.config.char_ms/1000
                 return
@@ -196,6 +210,7 @@ class Controller:
                 self.state="Completed"
                 self.message="All selected rows entered"
             elif self.config.mode=="Manual":
+                self.expected_initial_focus=None # The next manual hotkey explicitly chooses the next control.
                 self.state="Waiting"
                 self.message="Manual mode: Start/Next hotkey sends next row"
         except InterruptedError as exc:

@@ -16,10 +16,10 @@ class NoticeTests(unittest.TestCase):
             self.assertTrue(claim_once(Preferences(p.path),"0.9.2"))
             self.assertFalse(claim_once(Preferences(p.path),"0.9.2"))
     def test_localized_notice(self):
-        self.assertIn("放大镜",notice_text("zh"))
-        self.assertNotIn("magnifier",notice_text("zh"))
-        self.assertIn("magnifier",notice_text("en"))
-        self.assertNotIn("放大镜",notice_text("en"))
+        self.assertIn("选区边缘",notice_text("zh"))
+        self.assertNotIn("selection edge",notice_text("zh"))
+        self.assertIn("selection edge",notice_text("en"))
+        self.assertNotIn("选区边缘",notice_text("en"))
     def test_notice_open_guide_and_once(self):
         from app import Application,create_root
         try:root=create_root()

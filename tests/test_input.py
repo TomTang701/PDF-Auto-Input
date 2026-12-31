@@ -80,11 +80,36 @@ class InputTests(unittest.TestCase):
         self.k.control=102;self.c.tick(.15)
         self.assertEqual(self.c.state,"Stopped")
         self.assertEqual(self.k.events,[])
-    def test_confirmed_control_guard_releases_after_first_event(self):
+    def test_confirmed_control_guard_stops_mid_text_in_same_window(self):
+        self.k.control=101
+        self.k.focus_identity=lambda hwnd:(hwnd,self.k.control)
+        self.c.start("XY",Config(countdown=0,char_ms=0,line_ms=0,key="Tab"),0,21,expected_focus=(21,101))
+        self.c.tick(0);self.c.tick(.01);self.k.control=102;self.c.tick(.02)
+        self.run_ticks(.03)
+        self.assertEqual(self.c.state,"Stopped")
+        self.assertEqual(self.k.events,[("char","X")])
+        self.assertEqual(self.c.row_marks(),((),None,1))
+    def test_button_start_binds_control_and_stops_mid_row(self):
+        self.k.control=101
+        self.k.focus_identity=lambda hwnd:(hwnd,self.k.control)
+        self.c.start("12",Config(countdown=0,char_ms=0,line_ms=0,key="None"),0,None)
+        self.c.tick(0);self.c.tick(.01);self.k.control=102;self.c.tick(.02)
+        self.assertEqual(self.c.state,"Stopped")
+        self.assertEqual(self.k.events,[("char","1")])
+    def test_manual_can_intentionally_focus_next_cell_after_completed_action(self):
+        self.k.control=101
+        self.k.focus_identity=lambda hwnd:(hwnd,self.k.control)
+        self.c.start("X\nY",Config(countdown=0,char_ms=0,line_ms=0,key="Tab",mode="Manual"),0,21,expected_focus=(21,101))
+        self.run_ticks()
+        self.assertEqual(self.c.state,"Waiting")
+        self.k.control=102;self.c.next_manual(6);self.run_ticks(6)
+        self.assertEqual(self.c.state,"Completed")
+        self.assertEqual(self.k.events,[("char","X"),("key","Tab"),("char","Y"),("key","Tab")])
+    def test_confirmed_control_guard_releases_after_intentional_navigation(self):
         self.k.control=101
         self.k.focus_identity=lambda hwnd: (hwnd,self.k.control)
         self.c.start("X\nY",Config(countdown=0,char_ms=0,line_ms=0,key="Tab"),0,21,expected_focus=(21,101))
-        self.c.tick(0);self.c.tick(.01);self.k.control=102;self.run_ticks(.02)
+        self.c.tick(0);self.c.tick(.01);self.c.tick(.02);self.k.control=102;self.run_ticks(.03)
         self.assertEqual(self.c.state,"Completed")
         self.assertEqual(self.k.events,[("char","X"),("key","Tab"),("char","Y"),("key","Tab")])
     def test_countdown_and_focus(self):

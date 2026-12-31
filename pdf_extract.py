@@ -72,9 +72,19 @@ class PDFDocument:
     def search_page(self,index,query,limit=10000):
         """Search temporary page without changing the current rendered PageView."""
         if not 0<=index<len(self):raise IndexError(index)
+        if not query or limit<=0:return ()
+        if "\x00" in query or len(query)>256:raise ValueError("Invalid search query")
         raw=self._doc[index]
         view=None
         try:
+            # The native search can reject a nonmatching page without enumerating every glyph.
+            textpage=raw.get_textpage();searcher=None
+            try:
+                searcher=textpage.search(query)
+                if searcher.get_next() is None:return ()
+            finally:
+                if searcher is not None:searcher.close()
+                textpage.close()
             view=PageView(raw)
             return view.find_text(query,limit)
         finally:
@@ -242,6 +252,29 @@ class PageView:
             span=x1-x0
             if span<=0 or max(0,min(r,x1)-max(l,x0))<span*.55:continue
             yield row_id,group,(x0,y0,x1,y1)
+    def edge_warning_count(self,rect,smart=False):
+        """Advisory only: count materially cut glyphs or excluded smart tokens.
+
+        Ignore whitespace, mere touches and tiny slivers. Smart selections snap
+        included tokens whole, so only a materially intersected, excluded
+        token is ambiguous. Never modify the picked text or selected geometry.
+        """
+        l,t,r,b=rect;l*=self.width;r*=self.width;t*=self.height;b*=self.height
+        if l>=r or t>=b:return 0
+        boxes=(box for _,_,box in self._tokens()) if smart else (
+            (g.x0,g.y0,g.x1,g.y1) for g in self.glyphs if g.text.strip())
+        count=0
+        for x0,y0,x1,y1 in boxes:
+            w,h=x1-x0,y1-y0
+            if w<=0 or h<=0:continue
+            hx=max(0,min(r,x1)-max(l,x0))/w
+            hy=max(0,min(b,y1)-max(t,y0))/h
+            if hx*hy<.12:continue
+            if smart:
+                if t<=(y0+y1)/2<=b and hx>=.55:continue
+            elif hx*hy>=.88:continue
+            count+=1
+        return count
     def selected_rows(self,rect,smart=False):
         """Source-row numbers with actually selected nonspace glyphs/tokens."""
         if smart:return tuple(sorted({row_id+1 for row_id,_,_ in self._picked_tokens(rect)}))

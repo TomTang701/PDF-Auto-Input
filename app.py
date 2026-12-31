@@ -10,8 +10,8 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from PIL import ImageTk
 from pdf_extract import PDFDocument, normalize_selection
 from source_tracking import SourceMap, SourceLocation
-from smart_selection import MODES, Capture, edit_rect, handle_points, visible_row_labels
-from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequence, StartConfirmation
+from smart_selection import MODES, Capture, edit_rect, handle_points, RowLabelIndex
+from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequence, StartConfirmation, choose_hotkey_event
 from key_actions import DISPLAY_KEYS, SingleKeyCapture, validate_control_sequence
 from win_input import WindowsKeyboard, Hotkeys
 from i18n import translate, choice_labels
@@ -118,7 +118,9 @@ class Application:
         self.source_row=None
         self.last_run_mark=None
         self.last_selection_cache=None
-        self.last_selection_rows=()
+        self.last_selection_rows=set()
+        self.row_label_index=None
+        self.row_label_key=None
         self.smart_first=None
         self.smart_edit=None
         self.smart_preview=None
@@ -171,6 +173,7 @@ class Application:
         style.configure("Tool.TButton",padding=(4,2))
         style.configure("Title.TLabel",font=("Segoe UI",17,"bold"),foreground=p["title"])
         style.configure("Subtitle.TLabel",font=("Segoe UI",9),foreground=p["muted"])
+        style.configure("EdgeWarning.TLabel",font=("Segoe UI",9,"bold"),foreground=p["amber"])
         style.configure("State.TLabel",font=("Segoe UI",10,"bold"),foreground=p["success"])
         style.configure("Running.State.TLabel",foreground=p["blue"])
         style.configure("Stopped.State.TLabel",foreground=p["amber"])
@@ -575,6 +578,14 @@ class Application:
     def _set_pdf_status(self,text):
         self.pdf_status_source=text
         self.pdf_status.set(tr(self,text))
+        warning=any(marker in text.lower() for marker in ("review selection edge","check selection edge","need edge review"))
+        self.pdf_status_label.configure(style="EdgeWarning.TLabel" if warning else "Subtitle.TLabel")
+    def _selection_feedback(self,count,rect,smart):
+        warning=self.view and self.view.edge_warning_count(rect,smart)
+        detail=("Review selection edge" if count else "No text in this rectangle; check selection edge") if warning else (
+            "Review extracted values on the right" if count else "No text in this rectangle; existing input retained")
+        self._set_pdf_status(f"Selection: {count} rows • "+detail)
+
     def _update_sequence_display(self):
         self.sequence_display.set(" → ".join(tr(self,key.strip()) for key in self.sequence_var.get().split(",")))
     def _apply_language(self):
@@ -743,7 +754,8 @@ class Application:
         if self._smart_mode():self.smart_regions[index]=(rect,Capture.create(self.text_value(),result.text,True))
         self._source_capture(result.text,self._page_locations(result.locations),True)
         self._draw_selection()
-        self._set_pdf_status(f"Appended page {index+1}: {result.rows} rows • Review extracted values on the right")
+        detail="Review selection edge" if result.status=="Review selection edge" else "Review extracted values on the right"
+        self._set_pdf_status(f"Appended page {index+1}: {result.rows} rows • "+detail)
         return True
     def batch_apply(self):
         if self.engine.active or self.modal_busy or self.smart_first is not None or self.smart_edit is not None or not self.doc or not self.selection:
@@ -828,7 +840,9 @@ class Application:
                 locations=tuple(loc for page in details if page.page in chosen and page.text
                                 for loc in self._page_locations(page.locations,page.page-1))
                 self._source_capture(text,locations,self.append_var.get())
-                self._set_pdf_status(f"Batch: {len(text.splitlines())} rows from {sum(p.page in chosen and bool(p.text) for p in details)} pages; Undo restores prior text")
+                warnings=sum(p.page in chosen and p.status=="Review selection edge" for p in details)
+                if warnings:self._set_pdf_status(f"Batch: {warnings} pages need edge review")
+                else:self._set_pdf_status(f"Batch: {len(text.splitlines())} rows from {sum(p.page in chosen and bool(p.text) for p in details)} pages; Undo restores prior text")
             else:self._set_pdf_status("Batch cancelled; original input unchanged")
         except Exception as exc:
             if self.root.winfo_exists():messagebox.showerror(APP_TITLE,tr(self,str(exc)),parent=self.root)
@@ -1019,7 +1033,7 @@ class Application:
         self.count_var.set(str(settings["countdown"]));self.mode_var.set(settings["mode"])
         self.last_var.set(settings["last_key"]);self.blank_var.set(settings["ignore_blank"]);self.trim_var.set(settings["trim"])
         self.start_var.set("1");self.end_var.set("0")
-        self._set_pdf_status("Template applied. Review extracted text before starting.")
+        self._set_pdf_status("Template applied; review selection edge" if self.view.edge_warning_count(rect,self._smart_mode()) else "Template applied. Review extracted text before starting.")
         return True
     def edit_templates(self):
         if self.engine.active or self.modal_busy:return
@@ -1189,7 +1203,7 @@ class Application:
     def set_zoom(self,zoom):
         if self.engine.active:
             self.zoom_var.set(f"{self.zoom}%"); return
-        if not self.view:
+        if not self.view or zoom==self.zoom:
             self.zoom=zoom; self.zoom_var.set(f"{zoom}%"); return
         try: image=self.view.render(zoom/100)
         except Exception as exc:
@@ -1215,6 +1229,10 @@ class Application:
         if self._smart_mode() and self.index in self.smart_regions:hint="Drag handles to adjust; × closes selection"
         elif self.smart_first is not None:hint="Click the second corner (Esc to cancel)"
         self._set_pdf_status(f"{self.path.name} • "+(hint if self.view.has_text else "No selectable text layer on this page. OCR is not used."))
+        if self.selection and self.selected_text and not self.drag_start and self.smart_first is None and self.smart_edit is None:
+            if self.view.edge_warning_count(self.selection,self._smart_mode()):
+                self._selection_feedback(len(self.selected_text.splitlines()),self.selection,self._smart_mode())
+
         self.rect_id=None
         self._draw_selection()
         self._draw_source_location()
@@ -1237,9 +1255,13 @@ class Application:
         key=(self.view,rect,self._smart_mode())
         if self.last_selection_cache!=key:
             self.last_selection_cache=key
-            self.last_selection_rows=self.view.selected_rows(rect,smart=self._smart_mode()) if rect else ()
-        selected=set(self.last_selection_rows)
-        for number,y in visible_row_labels(positions,self.image_size[1],MARGIN,self.canvas.canvasy(0),self.canvas.winfo_height()):
+            self.last_selection_rows=set(self.view.selected_rows(rect,smart=self._smart_mode())) if rect else set()
+        selected=self.last_selection_rows
+        label_key=(self.view,self.image_size[1])
+        if self.row_label_key!=label_key:
+            self.row_label_key=label_key
+            self.row_label_index=RowLabelIndex(positions,self.image_size[1],MARGIN)
+        for number,y in self.row_label_index.visible(self.canvas.canvasy(0),self.canvas.winfo_height()):
             active=number in selected
             if active:self.pdf_gutter.create_rectangle(0,y-5,width,y+5,fill=p["pdf_row_bg"],outline="",tags=("pdf-row-highlight",))
             self.pdf_gutter.create_text(width-6,y,text=str(number),anchor="e",fill=p["pdf_row_fg"] if active else p["muted"],font=("Consolas",8,"bold" if active else "normal"),tags=("pdf-row",))
@@ -1338,7 +1360,7 @@ class Application:
         text,locations=self.view.extract_with_locations(rect,True)
         if not text:
             self._restore_smart_region();self._draw_selection()
-            self._set_pdf_status("No text in this rectangle; existing input retained");return
+            self._selection_feedback(0,rect,True);return
         current=self.text_value()
         capture=old[1].adjust(current,text) if old else Capture.create(current,text,self.append_var.get())
         if capture is None:
@@ -1359,7 +1381,7 @@ class Application:
             self.source_map.replace(capture.result,refs)
         self.replace_text(capture.result,new_batch=bool(old) or not self.append_var.get(),source_links=self.source_map.locations)
         self._draw_selection()
-        self._set_pdf_status(f"Selection: {len(text.splitlines())} rows • Review extracted values on the right")
+        self._selection_feedback(len(text.splitlines()),rect,True)
     def _smart_begin(self,event):
         self._cancel_date_prompt()
         region=self.smart_regions.get(self.index)
@@ -1421,7 +1443,7 @@ class Application:
                 messagebox.showerror(APP_TITLE,tr(self,str(exc)),parent=self.root); return
             if self.selected_text:self._source_capture(self.selected_text,self._page_locations(locations),self.append_var.get())
             count=len(self.selected_text.split("\n")) if self.selected_text else 0
-            self._set_pdf_status(f"Selection: {count} rows • "+("Review extracted values on the right" if count else "No text in this rectangle; existing input retained"))
+            self._selection_feedback(count,self.selection,False)
     def text_value(self): return self.editor.get("1.0","end-1c")
     def replace_text(self,value,new_batch=True,source_links=None):
         if self.engine.active:return
@@ -1683,10 +1705,8 @@ class Application:
         try:
             while True: events.append(self.queue.get_nowait())
         except Empty: pass
-        if any(key==10 for key,_ in events):
-            self.stop_button()
-        else:
-            for key,window in events: self._handle_hotkey(key,window)
+        event=choose_hotkey_event(events)
+        if event is not None:self._handle_hotkey(*event)
         if self.engine.active and not self._can_inject():
             self.engine.stop(time.monotonic())
             self.engine.message="Emergency stop hotkey lost; run stopped"

@@ -1,5 +1,6 @@
 """Geometry and guarded editor updates for editable two-point selections."""
 from dataclasses import dataclass
+from bisect import bisect_left,bisect_right
 
 MODES=('Free rectangle','Two-point smart')
 HANDLES=('nw','n','ne','w','e','sw','s','se')
@@ -52,3 +53,18 @@ def visible_row_labels(rows,page_height,margin,scroll_y,viewport_height,minimum_
         relative=y-scroll_y
         if 5<=relative<=viewport_height-5:labels.append((number,relative))
     return tuple(labels)
+
+
+class RowLabelIndex:
+    """Precompute stable non-overlapping source labels once per page/zoom."""
+    def __init__(self,rows,page_height,margin,minimum_gap=10):
+        positions=[];numbers=[];last=float("-inf")
+        for number,center in enumerate(rows,1):
+            y=margin+center*page_height
+            if y-last+1e-7<minimum_gap:continue
+            positions.append(y);numbers.append(number);last=y
+        self.positions=tuple(positions);self.numbers=tuple(numbers)
+    def visible(self,scroll_y,viewport_height):
+        lo=bisect_left(self.positions,scroll_y+5)
+        hi=bisect_right(self.positions,scroll_y+viewport_height-5)
+        return tuple((self.numbers[i],self.positions[i]-scroll_y) for i in range(lo,hi))

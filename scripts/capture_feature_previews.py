@@ -150,7 +150,7 @@ def main():
             with patch('app.simpledialog.askstring',return_value='1-2'):
                 modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready)
             from updater import Release
-            app.updates.release=Release("v0.9.3","<!-- pai:en -->\nExample update preview (synthetic release).\n• Improvements and fixes.\n<!-- pai:end -->\n<!-- pai:zh -->\n示例更新说明（模拟版本）。\n• 功能改进与修复。\n<!-- pai:end -->", "", 123, "0"*64)
+            app.updates.release=Release("v0.9.4","<!-- pai:en -->\nExample update preview (synthetic release).\n• Improvements and fixes.\n<!-- pai:end -->\n<!-- pai:zh -->\n示例更新说明（模拟版本）。\n• 功能改进与修复。\n<!-- pai:end -->", "", 123, "0"*64)
             with patch("update_ui.standalone",return_value=True):
                 app.updates.open(check=False)
                 screenshot(app.updates.panel,"software-update.png")
@@ -176,6 +176,22 @@ def main():
                     modal_capture(root,app.open_review,lambda:by_title(root,'Review input rows — read only'),'theme-dark-review.png')
             app.theme_box.current(0);app._change_theme();root.update()
             capture_prompt(app,root)
+            root.deiconify();root.attributes("-topmost",True);root.lift();root.focus_force();root.update()
+            app.selection_mode_var.set("Free rectangle");app.loupe_var.set(False);app.set_zoom(125);root.update()
+            app.canvas.xview_moveto(0);app.canvas.yview_moveto(0);root.update()
+            g=next(g for g in app.view.glyphs if g.text=="E")
+            from types import SimpleNamespace
+            def edge_point(x,y):
+                return SimpleNamespace(x=app.margin+x*app.image_size[0]/app.view.width-app.canvas.canvasx(0),
+                    y=app.margin+y*app.image_size[1]/app.view.height-app.canvas.canvasy(0))
+            a,b=edge_point(g.x0+.65*(g.x1-g.x0),45),edge_point(310,70)
+            app.select_begin(a);app.select_move(b);app.select_end(b);root.update()
+            assert app.text_value()=="xample transaction 01",app.text_value()
+            assert app.pdf_status_label.cget("style")=="EdgeWarning.TLabel"
+            screenshot(root,"selection-edge-en.png")
+            app.language_var.set("简体中文");app._change_language();root.update()
+            assert "检查选区边缘" in app.pdf_status.get()
+            screenshot(root,"selection-edge-zh.png")
         finally:
             if app:app.close()
             else:root.destroy()

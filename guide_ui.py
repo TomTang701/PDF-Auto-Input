@@ -16,9 +16,9 @@ CHAPTERS={
  "打开带有文字层的 PDF，框选单列，在待输入区核对每一行。也可以直接粘贴多行文字。\n\n录入前选择换行操作和录入模式。建议先用合成数据在记事本测试；程序不会上传 PDF 或录入内容。"),
 "selection":(
  "2. Select and locate",
- "Free rectangle: drag around a column. Two-point smart: click the two opposite corners; drag handles or the interior to refine it. The × closes the selection, not the extracted text.\n\nClick a row number on the LEFT edge of the input editor (right pane) to locate and highlight that exact PDF source. Editing or undoing text clears the source links instead of guessing.",
+ "Free rectangle: drag around a column. Two-point smart: click the two opposite corners; drag handles or the interior to refine it. The × closes the selection, not the extracted text. An amber edge advisory means a character or excluded smart token may have been cut; refine the rectangle or review the original. It is not an error and never inserts or removes text.\n\nClick a row number on the LEFT edge of the input editor (right pane) to locate and highlight that exact PDF source. Editing or undoing text clears the source links instead of guessing.",
  "2. 框选与原文定位",
- "自由框选：拖动矩形覆盖目标列。两点智能框选：点击两个对角点；拖动手柄或矩形内部调整，× 关闭选区但保留已提取文字。\n\n点击待输入框左侧的行号，跳转并高亮 PDF 对应原文。手工编辑或撤销后清除来源映射，避免错误定位。"),
+ "自由框选：拖动矩形覆盖目标列。两点智能框选：点击两个对角点；拖动手柄或矩形内部调整，× 关闭选区但保留已提取文字。琥珀色边缘提示意味着字符或未选中的智能词组可能被截断，请调整选区或核对原文；不会自动修改文字。\n\n点击待输入框左侧的行号，跳转并高亮 PDF 对应原文。手工编辑或撤销后清除来源映射，避免错误定位。"),
 "batch":(
  "3. Multiple pages and templates",
  "Select a column on a representative page. Apply selection to pages… accepts a range such as 1-5,8. Review the page preview and select only valid pages before applying. Different page sizes and empty captures are skipped.\n\nAppend next page reuses the current rectangle on the next compatible page. Templates save geometry and input settings, not document data. Check that each page really has the same layout.",
@@ -41,9 +41,9 @@ CHAPTERS={
  "可选单回车、双回车、Tab、向下、无操作或自定义。选择自定义后点击「编辑序列…」，每点击添加后按一个键，重复添加；可上下移动或删除已有操作，最后保存。\n\n连续按键可设间隔；终止快捷键可中断录入。启用日期列自动双回车后，日期内容自动选择双回车，仍可手动修改。"),
 "run":(
  "7. Start, confirm and stop",
- "Focus the target application's first editable field. Default F8: first press shows the actual row action next to the pointer; press again without moving the mouse to start. Move the pointer or press F10 to cancel. The start and stop hotkeys can be changed.\n\nAutomatic mode sends all rows; manual mode sends one next row per start press during the run. Switching the target window stops input. After an interrupted row, inspect the destination before choosing Start row.",
+ "Focus the target application's first editable field. Default F8: first press shows the actual row action next to the pointer; press again without moving the mouse to start. Move the pointer or press F10 to cancel. The start and stop hotkeys can be changed.\n\nAutomatic mode sends all rows; manual mode sends one next row per start press during the run. Switching the target window or unexpectedly changing the destination field during a text row stops input. Deliberate row-action navigation may change focus. After an interrupted row, inspect the destination before choosing Start row.",
  "7. 开始、确认与终止",
- "点击目标程序的第一个录入位置。默认按 F8 第一次显示鼠标旁的当前换行方式，保持鼠标不动再次按 F8 开始。移动鼠标或按 F10 可取消。快捷键可自行修改。\n\n自动模式连续录入；手动模式运行中每按一次开始键录入下一行。切换目标窗口会停止；中断后检查目标程序，手动设置正确起始行。"),
+ "点击目标程序的第一个录入位置。默认按 F8 第一次显示鼠标旁的当前换行方式，保持鼠标不动再次按 F8 开始。移动鼠标或按 F10 可取消。快捷键可自行修改。\n\n自动模式连续录入；手动模式运行中每按一次开始键录入下一行。切换目标窗口或一行输入途中意外切换输入框会终止；主动换行按键仍可切换焦点。中断后检查目标程序，手动设置正确起始行。"),
 "appearance":(
  "8. Appearance and preferences",
  "Choose Default (light), Dark, Windows XP or Windows 7 from the top bar. The classic palettes are inspired by those systems, not actual old Windows runtimes. Only the application's appearance changes, not PDF colors or captured data.\n\nDrag the pane divider; Advanced settings reveals timing and cleanup options. Language, theme, split and validated settings are remembered. PDF paths and input text are not stored.",
