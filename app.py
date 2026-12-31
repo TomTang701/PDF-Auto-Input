@@ -17,7 +17,10 @@ from win_input import WindowsKeyboard, Hotkeys
 from i18n import translate, choice_labels
 from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows
 
-APP_TITLE="PDF Auto Input v0.6.0"
+from updater import VERSION, apply_update, acknowledge_start, cleanup_finished
+from update_ui import UpdateUI
+
+APP_TITLE=f"PDF Auto Input v{VERSION}"
 MARGIN=16
 ZOOMS=(50,75,100,125,150,175,200,250,300)
 
@@ -158,6 +161,7 @@ class Application:
         self.language_box.pack(side="right",padx=(6,0));self.language_box.bind("<<ComboboxSelected>>",self._change_language)
         self.hotkey_btn=ttk.Button(heading,text="Hotkeys…",command=self.edit_hotkeys)
         self.hotkey_btn.pack(side="right")
+        self.updates=UpdateUI(self,heading)
         ttk.Label(heading,text=APP_TITLE,style="Title.TLabel").pack(side="left")
         ttk.Label(heading,text="  •  Select PDF text, review, then type into another app",style="Subtitle.TLabel").pack(side="left",padx=(6,0),fill="x",expand=True)
         self.localized_choices=[]
@@ -415,6 +419,7 @@ class Application:
         for widget,text in self._static_labels:
             if widget.winfo_exists():widget.configure(text=tr(self,text))
         for choice in self.localized_choices:choice.refresh()
+        self.updates.refresh()
         self._update_sequence_display()
         for index,label in ((0,"Cut"),(1,"Copy"),(2,"Paste"),(4,"Select all")):
             self.menu.entryconfigure(index,label=tr(self,label))
@@ -1539,6 +1544,7 @@ class Application:
         self.preferences.save()
     def close(self):
         self.closing=True
+        self.updates.shutdown()
         self._cancel_gutter()
         if self.pdf_gutter_pending is not None:
             try:self.root.after_cancel(self.pdf_gutter_pending)
@@ -1558,12 +1564,22 @@ class Application:
         self.root.destroy()
 
 def main():
+    args=sys.argv[1:]
+    if len(args)==5 and args[0]=="--apply-update":
+        sys.exit(apply_update(args[1],args[2],args[3],int(args[4])))
     root=create_root()
     app=Application(root)
-    if len(sys.argv)>1 and sys.argv[1]!="--smoke-test":
-        app.open_pdf(sys.argv[1])
-    if "--smoke-test" in sys.argv:
+    if len(args)==2 and args[0] in ("--update-ready","--update-cleanup"):
+        stage=args[1]
+        if args[0]=="--update-ready":root.after(300,lambda:acknowledge_start(stage))
+        def cleanup(attempt=0):
+            if not cleanup_finished(stage) and attempt<60:root.after(1000,lambda:cleanup(attempt+1))
+        root.after(1500,cleanup)
+    elif args and args[0]=="--smoke-test":
         root.after(700,app.close)
+    else:
+        if args:app.open_pdf(args[0])
+        root.after(1000,app.updates.startup)
     root.mainloop()
 
 if __name__=="__main__": main()

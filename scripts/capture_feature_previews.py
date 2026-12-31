@@ -149,6 +149,12 @@ def main():
                 return any(isinstance(child,ttk.Button) and child.cget('text')=='Apply selected pages' and str(child.cget('state'))=='normal' for child in descend(w))
             with patch('app.simpledialog.askstring',return_value='1-2'):
                 modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready)
+            from updater import Release
+            app.updates.release=Release("v0.7.1","Example update preview (synthetic release).\n• Improvements and fixes.", "", 123, "0"*64)
+            with patch("update_ui.standalone",return_value=True):
+                app.updates.open(check=False)
+                screenshot(app.updates.panel,"software-update.png")
+                app.updates.close()
             capture_prompt(app,root)
         finally:
             if app:app.close()

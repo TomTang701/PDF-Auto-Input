@@ -2,6 +2,14 @@
 import re
 
 ZH={
+"Updates…":"更新…","Update available":"有新版本","Software update":"软件更新","Checking for updates…":"正在检查更新…",
+"Check for updates at startup":"启动时检查更新","Updated program did not start":"新版本启动失败","Update now":"立即更新","Open release page":"打开发布页面",
+"Skip this version":"跳过此版本","Check now":"立即检查","Later":"稍后","Could not save update preference":"无法保存更新设置",
+"Check for updates":"检查更新","No release notes":"暂无更新说明","PDF processing remains offline. Only update checks contact GitHub.":"PDF 处理仍为离线模式，仅更新检查连接 GitHub。",
+"Download, verify and restart? Open PDFs and unsaved input text will be cleared. Settings will be kept.":"下载、校验并重启？打开的 PDF 和未保存的录入文本将被清除，设置会保留。",
+"Downloading and verifying…":"正在下载并校验…","No newer verified release":"没有可用的新正式版本","Could not check for updates":"无法检查更新",
+"Update failed; original program kept":"更新失败，已保留原程序",
+
 "Append next page":"追加下一页","Select a committed rectangle first":"请先完成框选",
 "Already at the last PDF page":"已是 PDF 最后一页",
 "Next page already has a smart selection; review it first":"下一页已有智能选区；请先核对",

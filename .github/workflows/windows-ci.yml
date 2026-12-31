@@ -41,6 +41,9 @@ jobs:
           $p = Start-Process -FilePath $exe -ArgumentList "--smoke-test" -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Packaged application did not exit after smoke test" }
           if ($p.ExitCode -ne 0) { throw "Packaged application launch failed: $($p.ExitCode)" }
+      - name: Verify actual packaged updater transaction
+        timeout-minutes: 3
+        run: python scripts/test_packaged_update.py dist/PDF_Auto_Input.exe
       - uses: actions/upload-artifact@v6
         with:
           name: PDF-Auto-Input-Windows-x64
