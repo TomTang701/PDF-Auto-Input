@@ -53,6 +53,7 @@ class ThemeTests(unittest.TestCase):
                         self.assertLessEqual(widget.winfo_rootx()+widget.winfo_width(),root.winfo_rootx()+root.winfo_width()+2)
                 self.assertEqual(len(seen),4)
                 app.language_var.set("简体中文");app._change_language();root.update()
+                self.assertEqual(app.page_total.cget("text"),f"/ {len(app.doc)}")
                 app.theme_box.current(1);app._change_theme();root.update()
                 self.assertEqual(app.theme_box.get(),"深色")
                 self.assertEqual(app.text_value(),text)

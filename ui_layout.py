@@ -105,7 +105,7 @@ _DEFAULT={
     "done_bg":"#d0f0e9","next_bg":"#dbeafe","partial_bg":"#fef3c7",
     "pdf_row_bg":"#a7f3d0","pdf_row_fg":"#065f46",
     "stop_bg":"#fff4f0","stop_fg":"#9f3324","stop_hover":"#fee2d9","stop_pressed":"#f4c7ba",
-    "error":"#b91c1c","trough":"#dbe5ec","relief":"flat",
+    "error":"#b91c1c","trough":"#dbe5ec","relief":"raised",
 }
 _OVERRIDES={
     "dark":{

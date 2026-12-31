@@ -560,6 +560,7 @@ class Application:
     def _apply_language(self):
         for widget,text in self._static_labels:
             if widget.winfo_exists():widget.configure(text=tr(self,text))
+        if self.doc:self.page_total.configure(text=f"/ {len(self.doc)}")
         self._refresh_theme_choices()
         for choice in self.localized_choices:choice.refresh()
         for flow in self.flows:flow.schedule()
