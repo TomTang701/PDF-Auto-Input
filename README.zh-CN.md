@@ -8,7 +8,7 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 若选区边缘可能截断文字，底部显示琥珀色「检查选区边缘」。提示仅供核对，不会自动修改数据或阻止录入；请调整范围或对照原文。跨页批量预览和模板也会提示。
 
-[![实际 Windows 选区边缘提示](docs/images/v0.9.5/selection-edge-zh.png)](docs/images/v0.9.5/selection-edge-zh.png)
+[![实际 Windows 选区边缘提示](docs/images/v0.9.6/selection-edge-zh.png)](docs/images/v0.9.6/selection-edge-zh.png)
 
 ## 直接使用（不需要安装 Python）
 
@@ -25,7 +25,7 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 点击顶部「使用指南」，通过目录、上一章/下一章和可滚动的阅读窗查看十二个图文章节。中文与英文各使用真实本地化 Windows 界面截图；指南跟随当前主题，无需联网或打开额外软件，直接包含在独立 EXE 和便携版中。查阅指南不会触发自动录入。
 
-[![实际中文图文使用指南](docs/images/v0.9.5/guide-zh.png)](docs/images/v0.9.5/guide-zh.png)
+[![实际中文图文使用指南](docs/images/v0.9.6/guide-zh.png)](docs/images/v0.9.6/guide-zh.png)
 
 ## 精准框选与 PDF 搜索
 
@@ -43,7 +43,7 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 顶部工具栏精简，PDF 和待录入区的按钮会根据宽度调整排列。拖动左右分栏的分隔条可改变比例，关闭后记忆。换行方式、录入模式、开始、终止和进度直接可见；间隔与行范围区域独立滚动。「高级设置…」展开按键间隔、行首等待和原有数据清理选项，收起不会更改数值。
 
-[![实际中文紧凑窗口](docs/images/v0.9.5/chinese-window.png)](docs/images/v0.9.5/chinese-window.png)
+[![实际中文紧凑窗口](docs/images/v0.9.6/chinese-window.png)](docs/images/v0.9.6/chinese-window.png)
 
 右侧原文定位行用橙色边框区分；绿色、蓝色及橙色提示仍代表已发送、下一行/当前行和可能中断的行。保留原有录入逻辑，不会自动修改内容。高级设置即便收起，也会在底部显示已启用的空行/空格清理或关闭末行换行等非默认行为。
 
@@ -59,7 +59,7 @@ Windows 10/11 x64 本地离线 PDF 列框选 + 键盘逐行输入工具。无 OC
 
 若已使用 0.7.0 或更新的独立 EXE，可在其「更新… → 立即检查」中直接更新到 0.9.6，不必手动下载。 从 0.7.0 起，启动时后台检查 GitHub 正式 Release，默认开启，不需登录或 API 密钥。发现新版本时，顶部「更新…」显示「有新版本」；仅在主程序空闲、前台且没有打开文档或输入时可能弹窗。随时点击「更新…」可主动检查、查看版本说明、跳过版本或取消启动检查。自 0.8.2 起，窗口优先显示当前语言的正式双语说明；若某版本缺少对应翻译，将明确提示并显示原文。自 0.9.1 起，成功原位更新并重启后首次显示当前语言的更新摘要，正常再次启动不会重复提示。
 
-[![实际中文更新成功提示](docs/images/v0.9.5/update-notice-zh.png)](docs/images/v0.9.5/update-notice-zh.png)
+[![实际中文更新成功提示](docs/images/v0.9.6/update-notice-zh.png)](docs/images/v0.9.6/update-notice-zh.png)
 
 [![实际更新窗口（合成版本数据演示）](guide_assets/zh/update.png)](guide_assets/zh/update.png)
 

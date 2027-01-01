@@ -1,5 +1,10 @@
 # PDF Auto Input — 测试报告
 
+## v0.9.6
+- Local Linux: 200 tests, 164 passed, 36 native/GUI skipped; both static portable checks passed. Whole-batch date validation rejects mixed/invalid rows and leap dates invalid for the chosen year; preferences persist the opt-in flag, year and placement.
+- [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/53195451003): 200 tests, 198 passed, two portable-only checks skipped (passed locally). Real GUI verified configuration-only save, checkbox association/off switch, free and smart captures, adjustment, raw PDF selection and source mapping, two-step undo, whole/partial/mixed paste, ordinary editing and date detection. All prior native and PDF regressions passed.
+- Actual published v0.9.5 EXE verified against SHA-256 and upgraded in both languages. One-time localized notice, settings, staging cleanup, normal relaunch, standalone launch and bundled guide verified. All 47 real synthetic-data screenshots verified. Actual Sage 50 acceptance and native folder-portable launch remain unverified.
+
 ## v0.9.5
 - Local Linux: 196 tests, 161 passed, 35 native/GUI skipped. Both portable static checks passed. Date-year completion validates custom years and leap dates, both year orders, output widths and line endings, preserving other rows.
 - [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/53193481829): 196 tests, 194 passed, two portable-only checks skipped (passed locally). Real editor date dialog verified default year, invalid year lockout, both year positions, example and count, manual cancel, Undo, selected input range and automatic Double Enter. Native Windows mouse/Alt checks, both selection modes, all zoom levels through 300%, scrolled PDF and opt-out passed.
