@@ -22,6 +22,11 @@ from tests.make_sample import AMOUNTS
 
 OUT=ROOT/'docs'/'feature_previews'
 
+def sample_update_tag():
+    from updater import VERSION,version_tuple
+    major,minor,patch=version_tuple(VERSION)
+    return f"v{major}.{minor}.{patch+1}"
+
 def screenshot(widget,name):
     widget.update_idletasks();widget.update()
     time.sleep(.18);widget.update()
@@ -150,7 +155,7 @@ def main():
             with patch('app.simpledialog.askstring',return_value='1-2'):
                 modal_capture(root,app.batch_apply,lambda:by_title(root,'Batch capture — review before applying'),'batch-preview.png',ready=batch_ready)
             from updater import Release
-            app.updates.release=Release("v0.9.4","<!-- pai:en -->\nExample update preview (synthetic release).\n• Improvements and fixes.\n<!-- pai:end -->\n<!-- pai:zh -->\n示例更新说明（模拟版本）。\n• 功能改进与修复。\n<!-- pai:end -->", "", 123, "0"*64)
+            app.updates.release=Release(sample_update_tag(),"<!-- pai:en -->\nExample update preview (synthetic release).\n• Improvements and fixes.\n<!-- pai:end -->\n<!-- pai:zh -->\n示例更新说明（模拟版本）。\n• 功能改进与修复。\n<!-- pai:end -->", "", 123, "0"*64)
             with patch("update_ui.standalone",return_value=True):
                 app.updates.open(check=False)
                 screenshot(app.updates.panel,"software-update.png")

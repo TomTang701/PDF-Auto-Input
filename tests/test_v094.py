@@ -137,3 +137,10 @@ class SearchWindowIntegration(unittest.TestCase):
             else:
                 try:root.destroy()
                 except tk.TclError:pass
+
+
+class GuideUpdatePreview(unittest.TestCase):
+    def test_example_update_is_always_strictly_newer_than_current_version(self):
+        from scripts.capture_feature_previews import sample_update_tag
+        from updater import VERSION,version_tuple
+        self.assertGreater(version_tuple(sample_update_tag()),version_tuple(VERSION))
