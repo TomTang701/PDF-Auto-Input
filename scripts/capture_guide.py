@@ -74,8 +74,23 @@ def main():
                 # Magnifier is a real canvas overlay during a scrolled high-zoom selection.
                 app.selection_mode_var.set("Free rectangle");app.set_zoom(150)
                 app.canvas.xview_moveto(.4);app.canvas.yview_moveto(.15);root.update()
-                app.select_begin(SimpleNamespace(x=90,y=70,state=0));root.update()
-                app.select_move(SimpleNamespace(x=150,y=120,state=0));app.loupe.render_now();root.update()
+                # Center the demonstration on a visible numeric glyph, not blank space.
+                points=[]
+                for glyph in app.view.glyphs:
+                    if not glyph.text.isdigit() or glyph.cx<420:continue
+                    x=round(app.margin+glyph.cx*app.image_size[0]/app.view.width-app.canvas.canvasx(0))
+                    y=round(app.margin+glyph.cy*app.image_size[1]/app.view.height-app.canvas.canvasy(0))
+                    if 90<x<app.canvas.winfo_width()-15 and 80<y<app.canvas.winfo_height()-25:
+                        points.append((x,y))
+                assert points,"No visible amount digits for high-zoom demonstration"
+                x,y=min(points,key=lambda p:abs(p[1]-app.canvas.winfo_height()/2))
+                app.select_begin(SimpleNamespace(x=x-32,y=y-24,state=0));root.update()
+                app.select_move(SimpleNamespace(x=x,y=y,state=0));app.loupe.render_now();root.update()
+                from pdf_tools import lens_image
+                from PIL import ImageStat
+                source=app.loupe.cached if app.loupe.cached is not None else app.preview_image
+                sample=lens_image(source,app.loupe.request[2],app.image_size,(180,126))
+                assert max(ImageStat.Stat(sample).stddev)>5,"Magnifier illustration must contain visible text"
                 assert app.canvas.find_withtag("loupe")
                 capture.screenshot(root,"loupe.png");app.cancel_smart_gesture()
                 assert not app.canvas.find_withtag("loupe")
