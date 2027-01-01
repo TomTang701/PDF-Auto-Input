@@ -1,5 +1,10 @@
 # PDF Auto Input — 测试报告
 
+## v0.9.5
+- Local Linux: 196 tests, 161 passed, 35 native/GUI skipped. Both portable static checks passed. Date-year completion validates custom years and leap dates, both year orders, output widths and line endings, preserving other rows.
+- [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/53193481829): 196 tests, 194 passed, two portable-only checks skipped (passed locally). Real editor date dialog verified default year, invalid year lockout, both year positions, example and count, manual cancel, Undo, selected input range and automatic Double Enter. Native Windows mouse/Alt checks, both selection modes, all zoom levels through 300%, scrolled PDF and opt-out passed.
+- Actual published v0.9.4 EXE verified against SHA-256 and upgraded in both languages. One-time new-features notice, configuration preservation, staging cleanup, normal relaunch, standalone launch and both offline guide languages passed. All 45 real synthetic-data screenshots verified. Actual Sage 50 acceptance and native folder-portable launch remain unverified.
+
 ## v0.9.4
 - Local Linux: 187 tests, 153 passed, 34 native/GUI skipped; portable x64 launcher, bundled source and guide asset static checks passed.
 - [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/53129783427): 187 tests, 185 passed, two portable-only checks skipped (passed locally). Search cap boundary, unreadable-page warnings, language switching, custom start key and real-window search tests passed. All existing native input and PDF regression tests passed.
