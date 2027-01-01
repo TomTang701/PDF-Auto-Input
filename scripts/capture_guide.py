@@ -112,6 +112,24 @@ def main():
                     assert ("2026/12/31" if lang=="zh" else "12/31/2026") in w.nametowidget("summary").cget("text")
                 capture.modal_capture(root,app.complete_years,year_panel,"date-year.png",prepare=year_values,finish=lambda w:w.nametowidget("apply").invoke())
                 assert app.text_value()==("2026/12/31\n2026/1/2" if lang=="zh" else "12/31/2026\n1/2/2026")+"\n2/29\n12/25/2025\n$12.34"
+                # Capture real automatic completion against a synthetic PDF without years.
+                from reportlab.pdfgen import canvas
+                dates=Path(tmp)/"synthetic_month_day.pdf"
+                pdf=canvas.Canvas(str(dates),pagesize=(612,792))
+                pdf.setFont("Helvetica-Bold",12);pdf.drawString(50,752,"Date");pdf.drawString(165,752,"Description")
+                pdf.setFont("Helvetica",11)
+                for i,value in enumerate(("12/30","12/31","1/2","1/3","1/4","1/5","01/06/2025")):
+                    pdf.drawString(50,730-25*i,value);pdf.drawString(165,730-25*i,f"Example transaction {i+1:02d}")
+                pdf.save()
+                assert app.open_pdf(dates)
+                app.set_zoom(75);app.canvas.xview_moveto(0);app.canvas.yview_moveto(0);root.update()
+                app.selection_mode_var.set("Two-point smart");app.auto_year_check.invoke()
+                app.append_var.set(False)
+                app._commit_smart((45/612,50/792,140/612,228/792));root.update()
+                expected=("2026/12/30" if lang=="zh" else "12/30/2026")
+                assert app.text_value().startswith(expected),(lang,app.text_value())
+                assert app.auto_year_notice and app.source_map.lookup(app.text_value(),1)
+                capture.OUT=preview;capture.screenshot(root,f"auto-year-{lang}.png");capture.OUT=ASSET_ROOT/lang
                 # Test all actual help assets, using the same reader linked from the toolbar.
                 assert set(p.stem for p in capture.OUT.glob("*.png"))==set(CHAPTERS)
                 root.attributes("-topmost",False);app.guide.open();app.guide.panel.lift();app.guide.panel.focus_force();root.update()

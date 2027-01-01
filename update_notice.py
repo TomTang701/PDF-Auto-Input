@@ -5,10 +5,10 @@ from i18n import translate
 from updater import VERSION,version_tuple
 
 NOTES={
- "en":("Add a missing year to valid US month/day rows using an explicit editor tool. Choose the year and its position (first or last), preview the row count and example, and undo if needed.",
-       "Automatic selection magnifier now works at every supported zoom. The manual Alt preview remains available."),
- "zh":("新增补全年份工具：可自定义年份及前置/后置位置，仅补全有效的美式月/日行，预览修改行数和示例并支持撤销。",
-       "自动放大镜支持全部缩放比例，仍可按住 Alt 手动预览。"),
+ "en":("Enable Auto year beside Add year… to complete whole valid date-only captures or pastes immediately. It is off by default.",
+       "Your chosen year and position are saved. Mixed/invalid batches remain unchanged; source links and Undo are preserved."),
+ "zh":("补全年份旁新增自动补全（默认关闭）：开启后纯日期框选或整行粘贴立即补全年份。",
+       "自定义年份和前后置设置本地记忆。混合或无效批次不改动，保留来源链接及撤销。"),
 }
 def notice_text(language):
     return "\n\n".join("• "+line for line in NOTES["zh" if language=="zh" else "en"])

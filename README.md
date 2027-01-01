@@ -23,8 +23,8 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 
 ## Quick start (Windows x64)
 
-1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.5/PDF_Auto_Input_v0.9.5_Windows_x64.exe) and double-click it. No other files or Python installation are required.
-2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.5/PDF_Auto_Input_v0.9.5_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
+1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.6/PDF_Auto_Input_v0.9.6_Windows_x64.exe) and double-click it. No other files or Python installation are required.
+2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.6/PDF_Auto_Input_v0.9.6_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
 3. Open a PDF (optionally use `samples/synthetic_statement.pdf` from the ZIP), drag a rectangle around a column and review extracted data.
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. With confirmation enabled (default), press F8 twice for each new run. The first press only shows the current action; the second starts the countdown. Manual next-row entry during a run remains one press.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
@@ -84,7 +84,7 @@ Use the theme selector in the top bar to switch instantly between Default (light
 
 ## Optional software updates
 
-If v0.7.0 or a newer standalone version is already installed, use its **Updates… → Check now** to install v0.9.5 without manually downloading the EXE. Starting with v0.7.0, the application checks the public GitHub stable Release in the background at startup (no account or token required). If a newer verified release exists, the **Updates…** button changes to **Update available**; a dialog may appear only when the main application is idle and focused with no document or input. Click **Updates…** any time to check manually, disable startup checks, view release notes, skip a version or defer. From v0.8.2 the dialog selects the current language from publisher-authored bilingual notes and clearly labels a fallback to original notes if a translation is absent. From v0.9.1 a successful standalone update shows a one-time localized new-features notice on the new application; normal relaunches do not show it.
+If v0.7.0 or a newer standalone version is already installed, use its **Updates… → Check now** to install v0.9.6 without manually downloading the EXE. Starting with v0.7.0, the application checks the public GitHub stable Release in the background at startup (no account or token required). If a newer verified release exists, the **Updates…** button changes to **Update available**; a dialog may appear only when the main application is idle and focused with no document or input. Click **Updates…** any time to check manually, disable startup checks, view release notes, skip a version or defer. From v0.8.2 the dialog selects the current language from publisher-authored bilingual notes and clearly labels a fallback to original notes if a translation is absent. From v0.9.1 a successful standalone update shows a one-time localized new-features notice on the new application; normal relaunches do not show it.
 
 [![Successful upgrade notice](docs/images/v0.9.5/update-notice-en.png)](docs/images/v0.9.5/update-notice-en.png)
 
@@ -137,9 +137,13 @@ Click **Generate numbers…**, enter a starting value, increment and row count (
 
 ### Add missing years to dates
 
-Click **Add year…** above the editor. Choose a four-digit year (the current year is the default), select year last (default) or year first, preview the affected-row count and example, and click **Complete**. For example, selecting 2026 changes a row of `12/31` into `12/31/2026` or `2026/12/31`. Only valid whole US M/D rows are altered; existing year dates, invalid dates, amounts, blank rows and other text stay unchanged. Undo is available, the selected input range is preserved, and automatic date detection still applies. As with manual edits, original source links are cleared.
+Click **Add year…** above the editor. Choose a four-digit year (the current year is the default), select year last (default) or year first, preview the affected-row count and example, and click **Complete**. Use **Save settings** to save the year and position without changing existing input. For example, selecting 2026 changes a row of `12/31` into `12/31/2026` or `2026/12/31`. Only valid whole US M/D rows are altered; existing year dates, invalid dates, amounts, blank rows and other text stay unchanged. Undo is available, the selected input range is preserved, and automatic date detection still applies. As with manual edits, original source links are cleared.
 
 [![Actual date-year completion dialog](guide_assets/en/date-year.png)](guide_assets/en/date-year.png)
+
+**Auto year** is next to Add year… and defaults to off. Enable it to complete new PDF selections (including smart adjustments, templates and batch captures) or whole-row pastes instantly using the saved year and position. All nonblank rows in the incoming batch must be valid dates, with at least one missing year; mixed or invalid batches are unchanged. Manual edits, partial-line pastes and F8 never trigger conversion. Source-row links stay available, and Copy selection still copies the raw PDF text. Undo first removes the automatic year additions. The setting is remembered.
+
+[![Actual automatic date completion from a synthetic PDF](docs/images/v0.9.6/auto-year-en.png)](docs/images/v0.9.6/auto-year-en.png)
 
 ### 6. Build a custom row action
 

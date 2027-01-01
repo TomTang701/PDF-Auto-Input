@@ -121,7 +121,7 @@ ZH={
 "Keyboard injection is Windows-only":"仅 Windows 支持键盘模拟","Global hotkeys are Windows-only":"仅 Windows 支持全局快捷键",
 }
 ZH.update({
-"Add year…":"补全年份…","Add missing year":"补全年份","Year":"年份","Complete":"补全",
+"Add year…":"补全年份…","Auto year":"自动补全","Save settings":"保存设置","Add missing year":"补全年份","Year":"年份","Complete":"补全",
 "Only valid US M/D rows gain the selected year. Other rows stay unchanged. Undo is available.":"仅有效的美式月/日行补全年份。其他行不变，可撤销。",
 "Year position":"年份位置","M/D/YYYY (year last)":"月/日/年（后置）","YYYY/M/D (year first)":"年/月/日（前置）","Choose year first or year last.":"请选择年份前置或后置。",
 "Enter a valid four-digit year (0001–9999).":"请输入有效的四位年份（0001–9999）。",
@@ -164,6 +164,7 @@ for nav,label in {"Insert":"插入","End":"行尾","Down":"向下","Page Down":"
     "Right":"向右","Home":"行首","Up":"向上","Page Up":"上一页","Delete":"删除"}.items():ZH[f"NumPad {nav}"]=f"小键盘{label}"
 
 PATTERNS=[
+(r"Auto-completed (\d+) date rows · Undo removes added years","已自动补全 {0} 行日期 · 撤销可移除新增年份"),
 (r"(\d+) date rows will be completed","将补全 {0} 行日期"),
 (r"Target focus changed; press (F\d+) again","目标焦点已变化，请重新按 {0}。"),
 (r"Searching page (\d+) of (\d+)","正在搜索第 {0}/{1} 页"),

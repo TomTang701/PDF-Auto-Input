@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.6 — 2027-01-01
+
+- Opt-in Auto year beside Add year… immediately completes pure valid date-only PDF captures or whole-row pastes, using saved custom year and before/after position.
+- Whole mixed or invalid batches remain unchanged. Preserve source locations and raw Copy selection; Undo first removes automatic year additions. Ordinary editing and F8 do not trigger conversion.
+- Add explicit Save settings, bilingual screenshots and regression tests.
+
 ## v0.9.5 — 2027-01-01
 
 - Add an explicit bilingual editor tool to complete missing years on valid whole US M/D date rows. Custom four-digit year, year-last or year-first output, change-count/example preview and Undo; non-date rows, existing years, invalid dates and whitespace are preserved.

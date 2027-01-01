@@ -70,6 +70,16 @@ def complete_date_years(text,year,position="after"):
         parts[i]=re.sub(r"^([ \t]*)([0-9]{1,2})/([0-9]{1,2})([ \t]*)$",complete,parts[i])
     return "".join(parts),count
 
+def auto_complete_date_years(text,year,position="after"):
+    """Conservative automatic operation: all non-empty rows must be valid dates.
+    If a yearless date is invalid for the selected year, don't change any row.
+    """
+    if not date_only_rows(text):return text,0
+    expected=sum(bool(re.fullmatch(r"[0-9]{1,2}/[0-9]{1,2}",row.strip())) for row in re.split(r"\r\n|\r|\n",text))
+    if not expected:return text,0
+    result,count=complete_date_years(text,year,position)
+    return (result,count) if count==expected else (text,0)
+
 def generate_number_rows(initial,step,count):
     """Build one exact decimal value per row without binary floating-point rounding."""
     numbers=[initial.strip(),step.strip()]
@@ -275,7 +285,7 @@ def _valid_template_geometry(rect,page_size):
         raise ValueError("Invalid template geometry")
     return list(rect),list(page_size)
 
-LOCAL_SETTING_DEFAULTS={"last_notice_version":"","auto_loupe":True,"theme":"default","split_percent":55,"advanced_open":False,"check_updates":True,"skip_version":"","double_start":True,"auto_date":True,"mode":"Automatic","row_action":"Enter",
+LOCAL_SETTING_DEFAULTS={"last_notice_version":"","auto_year":False,"date_year":"","date_year_position":"after","auto_loupe":True,"theme":"default","split_percent":55,"advanced_open":False,"check_updates":True,"skip_version":"","double_start":True,"auto_date":True,"mode":"Automatic","row_action":"Enter",
     "char_ms":30,"line_ms":200,"action_ms":200,"pre_ms":0,"countdown":1,
     "last_key":True,"ignore_blank":False,"trim":False,"append":False,"zoom":100,"selection_mode":"Free rectangle"}
 LOCAL_SETTING_LIMITS={"split_percent":(35,65),"char_ms":(0,1000),"line_ms":(0,5000),"action_ms":(0,5000),"pre_ms":(0,5000),"countdown":(0,10)}
@@ -323,6 +333,10 @@ class Preferences:
             elif name in ("skip_version","last_notice_version"):
                 from updater import version_tuple
                 valid=isinstance(value,str) and (value=="" or (value.startswith("v") and version_tuple(value) is not None))
+            elif name=="date_year":
+                valid=isinstance(value,str) and (value=="" or bool(re.fullmatch(r"[0-9]{4}",value)) and int(value)>0)
+            elif name=="date_year_position":
+                valid=value in ("before","after")
             elif name=="zoom":
                 valid=type(value) is int and value in LOCAL_ZOOMS
             elif name=="theme":

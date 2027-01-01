@@ -16,7 +16,7 @@ from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequ
 from key_actions import DISPLAY_KEYS, SingleKeyCapture, validate_control_sequence
 from win_input import WindowsKeyboard, Hotkeys
 from i18n import translate, choice_labels
-from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows, complete_date_years
+from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows, complete_date_years, auto_complete_date_years
 
 from updater import VERSION, apply_update, acknowledge_start, cleanup_finished
 from update_ui import UpdateUI
@@ -358,11 +358,16 @@ class Application:
         right.rowconfigure(4,weight=2,minsize=96)
         textbar=ttk.Frame(right); textbar.grid(row=0,column=0,sticky="ew",pady=(0,5))
         textheading=ttk.Frame(textbar);textheading.pack(fill="x")
-        ttk.Label(textheading,text="Input text",style="Section.TLabel").pack(side="left")
+        input_title=ttk.Label(textheading,text="Input text",style="Section.TLabel")
+        year_group=ttk.Frame(textheading)
+        self.year_btn=ttk.Button(year_group,text="Add year…",command=self.complete_years)
+        self.year_btn.pack(side="left",padx=(0,4))
+        self.auto_year_var=tk.BooleanVar(value=self.preferences.settings["auto_year"])
+        self.auto_year_check=ttk.Checkbutton(year_group,text="Auto year",variable=self.auto_year_var,command=self._toggle_auto_year)
+        self.auto_year_check.pack(side="left")
         self.number_btn=ttk.Button(textheading,text="Generate numbers…",command=self.generate_numbers)
-        self.number_btn.pack(side="right")
-        self.year_btn=ttk.Button(textheading,text="Add year…",command=self.complete_years)
-        self.year_btn.pack(side="right",padx=(0,4))
+        self.flows.append(Flow(textheading,(input_title,year_group,self.number_btn),gap=4))
+        self.auto_year_notice=""
         texttools=ttk.Frame(textbar);texttools.pack(fill="x",pady=(3,0))
         self.undo_btn=ttk.Button(texttools,text="Undo",width=5,style="Tool.TButton",command=self.undo_input)
         self.review_btn=ttk.Button(texttools,text="Review",width=7,style="Tool.TButton",command=self.open_review)
@@ -455,7 +460,7 @@ class Application:
         self.trim_var=tk.BooleanVar(value=self.preferences.settings["trim"])
         self.auto_date_var=tk.BooleanVar(value=self.preferences.settings["auto_date"])
         self.date_confirm_var=tk.BooleanVar(value=self.preferences.settings["double_start"])
-        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.find_btn,"normal"),(self.loupe_check,"normal"),(self.guide_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.year_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.theme_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.find_btn,"normal"),(self.loupe_check,"normal"),(self.guide_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.year_btn,"normal"),(self.auto_year_check,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.theme_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
         def combo(parent,row,col,label,var,vals,width=12):
             field=ttk.Frame(parent);field.grid(row=row,column=col,sticky="ew",padx=(0,5))
             ttk.Label(field,text=label,style="Subtitle.TLabel").pack(side="left",anchor="w",padx=(0,3))
@@ -694,10 +699,27 @@ class Application:
             self.engine.row_index=self.engine.char_index=self.engine.action_index=0
             self.engine.send_attempted=False
             self.engine.state=self.engine.message="Ready"
+    def _auto_date_batch(self,text):
+        if not self.auto_year_var.get():return text,0
+        year=self.preferences.settings["date_year"] or str(date.today().year)
+        return auto_complete_date_years(text,year,self.preferences.settings["date_year_position"])
+    def _replace_auto_batch(self,raw,prepared,count,new_batch,links=None):
+        # Treat automatic completion as a separate undo step. No event loop runs
+        # between raw capture and the final transformed text.
+        if count:
+            self.replace_text(raw,new_batch=new_batch,source_links=links)
+            self.replace_text(prepared,new_batch=False,source_links=links)
+            self.auto_year_notice=f"Auto-completed {count} date rows · Undo removes added years"
+            self.run_legend.set(tr(self,self.auto_year_notice))
+        else:
+            self.replace_text(prepared,new_batch=new_batch,source_links=links)
     def _source_capture(self,text,locations,append):
         current=self.text_value()
-        self.source_map.capture(current,text,locations,append)
-        self.replace_text(self.source_map.text,new_batch=not append,source_links=self.source_map.locations)
+        prepared,count=self._auto_date_batch(text)
+        self.source_map.capture(current,prepared,locations,append)
+        raw=current+"\n"+text if append and current else text
+        self._replace_auto_batch(raw,self.source_map.text,count,not append,self.source_map.locations)
+        return prepared
     def _page_locations(self,locations,page=None):
         return tuple(SourceLocation(self.index if page is None else page,rect) for rect in locations)
     def _redraw_gutter(self):
@@ -754,8 +776,9 @@ class Application:
         self.goto(index)
         if self.index!=index:return False
         self.selection=rect;self.selected_text=result.text
-        if self._smart_mode():self.smart_regions[index]=(rect,Capture.create(self.text_value(),result.text,True))
-        self._source_capture(result.text,self._page_locations(result.locations),True)
+        previous=self.text_value()
+        prepared=self._source_capture(result.text,self._page_locations(result.locations),True)
+        if self._smart_mode():self.smart_regions[index]=(rect,Capture.create(previous,prepared,True),result.text)
         self._draw_selection()
         detail="Review selection edge" if result.status=="Review selection edge" else "Review extracted values on the right"
         self._set_pdf_status(f"Appended page {index+1}: {result.rows} rows • "+detail)
@@ -1028,10 +1051,11 @@ class Application:
         settings=self.preferences.templates[name]["settings"]
         # Preview extracted text before input; never inject or start automatically.
         self.selection=rect;self.selected_text=text
+        previous=self.text_value()
+        prepared=self._source_capture(text,self._page_locations(locations),self.append_var.get())
         if self._smart_mode():
-            self.smart_regions[self.index]=(rect,Capture.create(self.text_value(),text,self.append_var.get()))
+            self.smart_regions[self.index]=(rect,Capture.create(previous,prepared,self.append_var.get()),text)
         self._draw_selection()
-        self._source_capture(text,self._page_locations(locations),self.append_var.get())
         self._apply_settings(settings)
         self.count_var.set(str(settings["countdown"]));self.mode_var.set(settings["mode"])
         self.last_var.set(settings["last_key"]);self.blank_var.set(settings["ignore_blank"]);self.trim_var.set(settings["trim"])
@@ -1272,7 +1296,7 @@ class Application:
     def _restore_smart_region(self):
         region=self.smart_regions.get(self.index) if self._smart_mode() else None
         self.selection=region[0] if region else None
-        self.selected_text=region[1].selected if region else ""
+        self.selected_text=region[2] if region else ""
     def _clear_smart_gesture(self):
         self.smart_first=None;self.smart_edit=None;self.smart_preview=None
         if hasattr(self,"loupe"):self.loupe.hide()
@@ -1365,24 +1389,25 @@ class Application:
             self._restore_smart_region();self._draw_selection()
             self._selection_feedback(0,rect,True);return
         current=self.text_value()
-        capture=old[1].adjust(current,text) if old else Capture.create(current,text,self.append_var.get())
+        prepared,count=self._auto_date_batch(text)
+        capture=old[1].adjust(current,prepared) if old else Capture.create(current,prepared,self.append_var.get())
         if capture is None:
             self.modal_busy=True
             try:replace=messagebox.askyesno(APP_TITLE,tr(self,"Input changed since this selection. Replace all input with the adjusted selection?"),default="no",parent=self.root)
             finally:self.modal_busy=False
             if not replace:
                 self._restore_smart_region();self._draw_selection();self._set_pdf_status("Selection adjustment cancelled");return
-            capture=Capture.create(current,text,False)
-        self.smart_regions[self.index]=(rect,capture)
+            capture=Capture.create(current,prepared,False)
+        self.smart_regions[self.index]=(rect,capture,text)
         self.selection=rect;self.selected_text=text
         refs=self._page_locations(locations)
         if old and capture.prefix==old[1].prefix and current==capture.prefix+old[1].selected+capture.suffix:
-            self.source_map.adjust(current,capture.prefix,old[1].selected,text,capture.suffix,refs)
+            self.source_map.adjust(current,capture.prefix,old[1].selected,prepared,capture.suffix,refs)
         elif capture.prefix:
-            self.source_map.capture(current,text,refs,True)
+            self.source_map.capture(current,prepared,refs,True)
         else:
             self.source_map.replace(capture.result,refs)
-        self.replace_text(capture.result,new_batch=bool(old) or not self.append_var.get(),source_links=self.source_map.locations)
+        self._replace_auto_batch(capture.prefix+text+capture.suffix,capture.result,count,bool(old) or not self.append_var.get(),self.source_map.locations)
         self._draw_selection()
         self._selection_feedback(len(text.splitlines()),rect,True)
     def _smart_begin(self,event):
@@ -1451,6 +1476,7 @@ class Application:
     def replace_text(self,value,new_batch=True,source_links=None):
         if self.engine.active:return
         self.input_needs_review=False
+        self.auto_year_notice=""
         old=self.text_value()
         self.source_map.replace(value,source_links or ())
         self._clear_source_location()
@@ -1543,7 +1569,7 @@ class Application:
         original=self.text_value()
         result=None
         panel=ttk.Frame(self.root,name="date_year",padding=16,borderwidth=2,relief="ridge")
-        year=tk.StringVar(value=str(date.today().year))
+        year=tk.StringVar(value=self.preferences.settings["date_year"] or str(date.today().year))
         def cancel(_=None):
             if panel.winfo_exists():panel.destroy()
             return "break"
@@ -1554,35 +1580,52 @@ class Application:
                 example=complete_date_years("12/31",year.get(),position)[0]
             except ValueError as exc:
                 summary.configure(text=tr(self,str(exc)))
-                apply_btn.configure(state="disabled")
+                apply_btn.configure(state="disabled");save_btn.configure(state="disabled")
                 return None
             summary.configure(text=tr(self,f"{count} date rows will be completed")+f"\n12/31 → {example}")
-            apply_btn.configure(state="normal" if count else "disabled")
+            apply_btn.configure(state="normal" if count else "disabled");save_btn.configure(state="normal")
             return value if count else None
         def apply(_=None):
             nonlocal result
             updated=preview()
-            if updated is None:return "break"
+            if updated is None or not save_config():return "break"
             result=updated
             return cancel()
-        ttk.Label(panel,text="Add missing year",style="Section.TLabel").grid(row=0,column=0,columnspan=2,sticky="w",pady=(0,8))
+        def save_config():
+            try:complete_date_years("",year.get())
+            except ValueError as exc:
+                summary.configure(text=tr(self,str(exc)));return False
+            changed={"date_year":year.get().strip(),"date_year_position":"before" if position_box.current()==1 else "after"}
+            previous_settings={key:self.preferences.settings[key] for key in changed}
+            self.preferences.set_settings(changed)
+            try:self.preferences.save()
+            except OSError as exc:
+                self.preferences.set_settings(previous_settings)
+                summary.configure(text=tr(self,"Could not save local settings: ")+str(exc));return False
+            return True
+        def save_only(_=None):
+            if save_config():return cancel()
+            return "break"
+        ttk.Label(panel,text="Add missing year",style="Section.TLabel").grid(row=0,column=0,columnspan=3,sticky="w",pady=(0,8))
         ttk.Label(panel,text="Year").grid(row=1,column=0,sticky="w",padx=(0,12),pady=4)
         field=ttk.Entry(panel,name="year",width=18,textvariable=year)
-        field.grid(row=1,column=1,sticky="ew",pady=4)
+        field.grid(row=1,column=1,columnspan=2,sticky="ew",pady=4)
         ttk.Label(panel,text="Year position").grid(row=2,column=0,sticky="w",padx=(0,12),pady=4)
         position_box=ttk.Combobox(panel,name="position",state="readonly",width=24,
             values=(tr(self,"M/D/YYYY (year last)"),tr(self,"YYYY/M/D (year first)")))
-        position_box.current(0)
-        position_box.grid(row=2,column=1,sticky="ew",pady=4)
-        ttk.Label(panel,text="Only valid US M/D rows gain the selected year. Other rows stay unchanged. Undo is available.",wraplength=330,justify="left").grid(row=3,column=0,columnspan=2,sticky="w",pady=(8,4))
+        position_box.current(1 if self.preferences.settings["date_year_position"]=="before" else 0)
+        position_box.grid(row=2,column=1,columnspan=2,sticky="ew",pady=4)
+        ttk.Label(panel,text="Only valid US M/D rows gain the selected year. Other rows stay unchanged. Undo is available.",wraplength=330,justify="left").grid(row=3,column=0,columnspan=3,sticky="w",pady=(8,4))
         summary=ttk.Label(panel,name="summary",text="",wraplength=330,justify="left")
-        summary.grid(row=4,column=0,columnspan=2,sticky="w",pady=(4,0))
+        summary.grid(row=4,column=0,columnspan=3,sticky="w",pady=(4,0))
         cancel_btn=ttk.Button(panel,name="cancel",text="Cancel",command=cancel)
         cancel_btn.grid(row=5,column=0,sticky="ew",padx=(0,5),pady=(8,0))
+        save_btn=ttk.Button(panel,name="save",text="Save settings",command=save_only)
+        save_btn.grid(row=5,column=1,sticky="ew",padx=(0,5),pady=(8,0))
         apply_btn=ttk.Button(panel,name="apply",text="Complete",command=apply)
-        apply_btn.grid(row=5,column=1,sticky="ew",pady=(8,0))
-        panel.columnconfigure(1,weight=1)
-        controls=[field,position_box,cancel_btn,apply_btn]
+        apply_btn.grid(row=5,column=2,sticky="ew",pady=(8,0))
+        panel.columnconfigure(1,weight=1);panel.columnconfigure(2,weight=1)
+        controls=[field,position_box,cancel_btn,save_btn,apply_btn]
         for idx,widget in enumerate(controls):
             def focus(target):
                 target.focus_set()
@@ -1591,7 +1634,7 @@ class Application:
             widget.bind("<Shift-Tab>",lambda e,target=controls[(idx-1)%len(controls)]:focus(target))
             widget.bind("<ISO_Left_Tab>",lambda e,target=controls[(idx-1)%len(controls)]:focus(target))
             widget.bind("<Escape>",cancel)
-            if widget is not position_box:widget.bind("<Return>",cancel if widget is cancel_btn else apply)
+            if widget is not position_box:widget.bind("<Return>",cancel if widget is cancel_btn else save_only if widget is save_btn else apply)
         position_box.bind("<<ComboboxSelected>>",preview)
         trace=year.trace_add("write",preview)
         try:
@@ -1620,10 +1663,12 @@ class Application:
         if self.engine.active:return
         try:self.editor.edit_undo()
         except tk.TclError:return
+        self.auto_year_notice=""
         self.source_map.invalidate();self._clear_source_location();self._reset_run_marks()
         self._update_lines()
     def _text_changed(self,_=None):
         if self.editor.edit_modified():
+            self.auto_year_notice=""
             self.source_map.invalidate();self._clear_source_location();self._reset_run_marks()
             self.input_needs_review=False
             self.editor.edit_modified(False)
@@ -1641,11 +1686,37 @@ class Application:
     def _manual_row_action(self,_=None):
         self.row_action_manual=True
         self.preferences.set_settings({"row_action":self.key_var.get()})
+    def _toggle_auto_year(self):
+        previous=self.preferences.settings["auto_year"]
+        self.preferences.set_settings({"auto_year":self.auto_year_var.get()})
+        try:self.preferences.save()
+        except OSError as exc:
+            self.preferences.set_settings({"auto_year":previous});self.auto_year_var.set(previous)
+            messagebox.showerror(APP_TITLE,tr(self,"Could not save local settings: ")+str(exc),parent=self.root)
     def _paste_new_batch(self,_=None):
+        if self.engine.active or self.modal_busy or self.closing:return
         selected=self.editor.tag_ranges("sel")
-        if selected and self.editor.compare(selected[0],"==","1.0") and self.editor.compare(selected[-1],">=","end-1c"):
+        full=bool(selected and self.editor.compare(selected[0],"==","1.0") and self.editor.compare(selected[-1],">=","end-1c"))
+        if full:
             self._reset_row_action()
             self.start_var.set("1");self.end_var.set("0")
+        if not self.auto_year_var.get():return
+        try:raw=self.editor.clipboard_get().replace("\r\n","\n").replace("\r","\n")
+        except tk.TclError:return
+        prepared,count=self._auto_date_batch(raw)
+        if not count:return
+        current=self.text_value()
+        first,last=(selected[0],selected[-1]) if selected else (self.editor.index("insert"),)*2
+        prefix=self.editor.get("1.0",first);suffix=self.editor.get(last,"end-1c")
+        # Do not interpret a partial-line paste as a new date batch.
+        if prefix and not prefix.endswith("\n"):return
+        if suffix and not (suffix.startswith("\n") or raw.endswith("\n") and self.editor.index(last).endswith(".0")):return
+        self._replace_auto_batch(prefix+raw+suffix,prefix+prepared+suffix,count,full or not current)
+        inserted=prefix+prepared
+        line=inserted.count("\n")+1;column=len(inserted.rsplit("\n",1)[-1])
+        self.editor.mark_set("insert",f"{line}.{column}")
+        self.editor.see("insert")
+        return "break"
     def _should_confirm_start(self,target):
         return target is not None and self.date_confirm_var.get()
     def _cancel_date_prompt(self):
@@ -1814,7 +1885,7 @@ class Application:
         if run_mark!=self.last_run_mark:
             self.last_run_mark=run_mark
             self._schedule_gutter()
-        legend="✓ Keys sent   •   Blue: next   •   ! Check partial row" if e.records else "Click a row number to locate PDF source"
+        legend="✓ Keys sent   •   Blue: next   •   ! Check partial row" if e.records else self.auto_year_notice or "Click a row number to locate PDF source"
         localized=tr(self,legend)
         if self.run_legend.get()!=localized:self.run_legend.set(localized)
         if self.last_gutter_row!=active_row:
@@ -1834,7 +1905,7 @@ class Application:
             self.start_btn.configure(state="disabled" if active or not self._can_inject() else "normal")
             self.stop_btn.configure(state="normal" if active or self.start_confirmation.pending is not None else "disabled")
     def _save_local_settings(self):
-        values={"auto_loupe":self.loupe_var.get(),"split_percent":self.pane_sizer.percent,"advanced_open":self.advanced_var.get(),"mode":self.mode_var.get(),"last_key":self.last_var.get(),
+        values={"auto_year":self.auto_year_var.get(),"auto_loupe":self.loupe_var.get(),"split_percent":self.pane_sizer.percent,"advanced_open":self.advanced_var.get(),"mode":self.mode_var.get(),"last_key":self.last_var.get(),
             "ignore_blank":self.blank_var.get(),"trim":self.trim_var.get(),
             "auto_date":self.auto_date_var.get(),"double_start":self.date_confirm_var.get(),
             "append":self.append_var.get(),"zoom":self.zoom,"selection_mode":self.selection_mode_var.get()}
