@@ -137,7 +137,7 @@ Click **Generate numbers…**, enter a starting value, increment and row count (
 
 ### Add missing years to dates
 
-Click **Add year…** above the editor. Choose a four-digit year (the current year is the default), preview the affected-row count and click **Complete**. For example, selecting 2026 changes a row of `12/31` into `12/31/2026`. Only valid whole US M/D rows are altered; existing year dates, invalid dates, amounts, blank rows and other text stay unchanged. Undo is available, the selected input range is preserved, and automatic date detection still applies. As with manual edits, original source links are cleared.
+Click **Add year…** above the editor. Choose a four-digit year (the current year is the default), select year last (default) or year first, preview the affected-row count and example, and click **Complete**. For example, selecting 2026 changes a row of `12/31` into `12/31/2026` or `2026/12/31`. Only valid whole US M/D rows are altered; existing year dates, invalid dates, amounts, blank rows and other text stay unchanged. Undo is available, the selected input range is preserved, and automatic date detection still applies. As with manual edits, original source links are cleared.
 
 [![Actual date-year completion dialog](guide_assets/en/date-year.png)](guide_assets/en/date-year.png)
 

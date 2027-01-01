@@ -91,9 +91,12 @@ def main():
                 def year_panel():return next((w for w in root.winfo_children() if str(w).endswith(".date_year")),None)
                 def year_values(w):
                     field=w.nametowidget("year");field.delete(0,"end");field.insert(0,"2026")
+                    if lang=="zh":
+                        position=w.nametowidget("position");position.current(1);position.event_generate("<<ComboboxSelected>>")
                     assert "2" in w.nametowidget("summary").cget("text")
+                    assert ("2026/12/31" if lang=="zh" else "12/31/2026") in w.nametowidget("summary").cget("text")
                 capture.modal_capture(root,app.complete_years,year_panel,"date-year.png",prepare=year_values,finish=lambda w:w.nametowidget("apply").invoke())
-                assert app.text_value()=="12/31/2026\n1/2/2026\n2/29\n12/25/2025\n$12.34"
+                assert app.text_value()==("2026/12/31\n2026/1/2" if lang=="zh" else "12/31/2026\n1/2/2026")+"\n2/29\n12/25/2025\n$12.34"
                 # Test all actual help assets, using the same reader linked from the toolbar.
                 assert set(p.stem for p in capture.OUT.glob("*.png"))==set(CHAPTERS)
                 root.attributes("-topmost",False);app.guide.open();app.guide.panel.lift();app.guide.panel.focus_force();root.update()

@@ -5,9 +5,9 @@ from i18n import translate
 from updater import VERSION,version_tuple
 
 NOTES={
- "en":("Add a missing year to valid US month/day rows using an explicit editor tool. Choose the year, preview the row count, and undo if needed.",
+ "en":("Add a missing year to valid US month/day rows using an explicit editor tool. Choose the year and its position (first or last), preview the row count and example, and undo if needed.",
        "Automatic selection magnifier now works at every supported zoom. The manual Alt preview remains available."),
- "zh":("新增补全年份工具：可自定义年份，仅补全有效的美式月/日行，预览修改行数并支持撤销。",
+ "zh":("新增补全年份工具：可自定义年份及前置/后置位置，仅补全有效的美式月/日行，预览修改行数和示例并支持撤销。",
        "自动放大镜支持全部缩放比例，仍可按住 Alt 手动预览。"),
 }
 def notice_text(language):

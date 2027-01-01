@@ -48,18 +48,22 @@ def date_only_rows(text):
     rows=[row.strip() for row in text.replace("\r\n","\n").replace("\r","\n").split("\n") if row.strip()]
     return bool(rows) and all(_date_row(row) for row in rows)
 
-def complete_date_years(text,year):
-    """Explicitly append a chosen year to whole US M/D rows only, preserving the text."""
+def complete_date_years(text,year,position="after"):
+    """Explicitly add a chosen year to whole US M/D rows only, preserving the text."""
     year=year.strip()
     if not re.fullmatch(r"[0-9]{4}",year) or int(year)<1:
         raise ValueError("Enter a valid four-digit year (0001–9999).")
+    if position not in ("after","before"):
+        raise ValueError("Choose year first or year last.")
     count=0
     def complete(match):
         nonlocal count
         if not _calendar_date(int(year),int(match[2]),int(match[3])):
             return match[0]
         count+=1
-        return f"{match[1]}{match[2]}/{match[3]}/{year}{match[4]}"
+        md=f"{match[2]}/{match[3]}"
+        value=f"{year}/{md}" if position=="before" else f"{md}/{year}"
+        return f"{match[1]}{value}{match[4]}"
     # Split on native line endings and preserve the separators verbatim.
     parts=re.split(r"(\r\n|\n|\r)",text)
     for i in range(0,len(parts),2):

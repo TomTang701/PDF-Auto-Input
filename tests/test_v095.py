@@ -3,15 +3,25 @@ import unittest
 from pdf_tools import lens_visible
 
 class CompleteDateYears(unittest.TestCase):
-    def complete(self,text,year):
+    def complete(self,text,year,*args):
         from workbench import complete_date_years
-        return complete_date_years(text,year)
+        return complete_date_years(text,year,*args)
 
     def test_only_unambiguous_us_month_day_rows_are_completed(self):
         text="  12/31 \n1/2\n12/31/2025\n01/03/25\n2025-01-01\n12/31 amount\n12/32\n31/12\n3-4\n3.4\n$12.34\n\n"
         result,count=self.complete(text,"2026")
         self.assertEqual(result,"  12/31/2026 \n1/2/2026\n12/31/2025\n01/03/25\n2025-01-01\n12/31 amount\n12/32\n31/12\n3-4\n3.4\n$12.34\n\n")
         self.assertEqual(count,2)
+
+    def test_year_first_preserves_order_width_and_unrelated_rows(self):
+        text="  12/31 \n01/02\n2/29\n31/12\n2024/1/1\n$2.00\n"
+        result,count=self.complete(text,"2026","before")
+        self.assertEqual(result,"  2026/12/31 \n2026/01/02\n2/29\n31/12\n2024/1/1\n$2.00\n")
+        self.assertEqual(count,2)
+        from workbench import date_only_rows
+        self.assertTrue(date_only_rows(self.complete("12/31\n01/02","2026","before")[0]))
+        self.assertEqual(self.complete("12/31","2026","after"),("12/31/2026",1))
+        with self.assertRaises(ValueError):self.complete("12/31","2026","unknown")
 
     def test_leap_day_is_validated_against_custom_year(self):
         self.assertEqual(self.complete("2/29\n2/28","2027"),("2/29\n2/28/2027",1))
@@ -89,6 +99,7 @@ class DateYearEditorEntry(unittest.TestCase):
                 root.update_idletasks()
                 self.assertEqual(str(panel.nametowidget("apply").cget("state")),"normal")
                 self.assertIn("2",panel.nametowidget("summary").cget("text"))
+                self.assertIn("12/31/2026",panel.nametowidget("summary").cget("text"))
                 panel.nametowidget("apply").invoke()
             operate(apply)
             self.assertEqual(app.text_value(),"12/31/2026\n1/1/2026\n")
@@ -99,6 +110,22 @@ class DateYearEditorEntry(unittest.TestCase):
             self.assertEqual(app.text_value(),original)
             app.language="zh";app._apply_language();root.update()
             self.assertEqual(app.year_btn.cget("text"),"补全年份…")
+            def prefix(panel):
+                e=panel.nametowidget("year")
+                e.delete(0,"end");e.insert(0,"2026")
+                position=panel.nametowidget("position");position.current(1)
+                position.event_generate("<<ComboboxSelected>>")
+                root.update_idletasks()
+                self.assertIn("2026/12/31",panel.nametowidget("summary").cget("text"))
+                self.assertIn("2",panel.nametowidget("summary").cget("text"))
+                panel.nametowidget("apply").invoke()
+            operate(prefix)
+            self.assertEqual(app.text_value(),"2026/12/31\n2026/1/1\n")
+            self.assertEqual(app.key_var.get(),"Double Enter")
+            self.assertEqual(app.start_var.get(),"2")
+            self.assertEqual(app.end_var.get(),"2")
+            app.undo_input();root.update()
+            self.assertEqual(app.text_value(),original)
             def cancel(panel):
                 self.assertEqual(panel.nametowidget("apply").cget("text"),"补全")
                 panel.nametowidget("cancel").invoke()

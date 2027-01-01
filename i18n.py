@@ -122,7 +122,8 @@ ZH={
 }
 ZH.update({
 "Add year…":"补全年份…","Add missing year":"补全年份","Year":"年份","Complete":"补全",
-"Only valid US M/D rows gain the selected year (12/31 → 12/31/YYYY). Other rows stay unchanged. Undo is available.":"仅有效的美式月/日行补全年份（12/31 → 12/31/YYYY）。其他行不变，可撤销。",
+"Only valid US M/D rows gain the selected year. Other rows stay unchanged. Undo is available.":"仅有效的美式月/日行补全年份。其他行不变，可撤销。",
+"Year position":"年份位置","M/D/YYYY (year last)":"月/日/年（后置）","YYYY/M/D (year first)":"年/月/日（前置）","Choose year first or year last.":"请选择年份前置或后置。",
 "Enter a valid four-digit year (0001–9999).":"请输入有效的四位年份（0001–9999）。",
 "Confirm start with two hotkey presses":"双按快捷键确认启动",
 "{key} again to start · Move mouse to cancel":"再按 {key} 开始 · 移动鼠标取消",

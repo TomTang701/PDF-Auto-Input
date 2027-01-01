@@ -1536,7 +1536,7 @@ class Application:
             self.editor.focus_set()
 
     def complete_years(self):
-        """Append a custom year to valid whole M/D editor rows, only on confirmation."""
+        """Add a custom year to valid whole M/D editor rows, only on confirmation."""
         if self.engine.active or self.modal_busy or self.closing:return
         self.modal_busy=True
         previous=self.root.focus_displayof()
@@ -1549,12 +1549,14 @@ class Application:
             return "break"
         def preview(*_):
             try:
-                value,count=complete_date_years(original,year.get())
+                position="before" if position_box.current()==1 else "after"
+                value,count=complete_date_years(original,year.get(),position)
+                example=complete_date_years("12/31",year.get(),position)[0]
             except ValueError as exc:
                 summary.configure(text=tr(self,str(exc)))
                 apply_btn.configure(state="disabled")
                 return None
-            summary.configure(text=tr(self,f"{count} date rows will be completed"))
+            summary.configure(text=tr(self,f"{count} date rows will be completed")+f"\n12/31 → {example}")
             apply_btn.configure(state="normal" if count else "disabled")
             return value if count else None
         def apply(_=None):
@@ -1567,15 +1569,20 @@ class Application:
         ttk.Label(panel,text="Year").grid(row=1,column=0,sticky="w",padx=(0,12),pady=4)
         field=ttk.Entry(panel,name="year",width=18,textvariable=year)
         field.grid(row=1,column=1,sticky="ew",pady=4)
-        ttk.Label(panel,text="Only valid US M/D rows gain the selected year (12/31 → 12/31/YYYY). Other rows stay unchanged. Undo is available.",wraplength=330,justify="left").grid(row=2,column=0,columnspan=2,sticky="w",pady=(8,4))
+        ttk.Label(panel,text="Year position").grid(row=2,column=0,sticky="w",padx=(0,12),pady=4)
+        position_box=ttk.Combobox(panel,name="position",state="readonly",width=24,
+            values=(tr(self,"M/D/YYYY (year last)"),tr(self,"YYYY/M/D (year first)")))
+        position_box.current(0)
+        position_box.grid(row=2,column=1,sticky="ew",pady=4)
+        ttk.Label(panel,text="Only valid US M/D rows gain the selected year. Other rows stay unchanged. Undo is available.",wraplength=330,justify="left").grid(row=3,column=0,columnspan=2,sticky="w",pady=(8,4))
         summary=ttk.Label(panel,name="summary",text="",wraplength=330,justify="left")
-        summary.grid(row=3,column=0,columnspan=2,sticky="w",pady=(4,0))
+        summary.grid(row=4,column=0,columnspan=2,sticky="w",pady=(4,0))
         cancel_btn=ttk.Button(panel,name="cancel",text="Cancel",command=cancel)
-        cancel_btn.grid(row=4,column=0,sticky="ew",padx=(0,5),pady=(8,0))
+        cancel_btn.grid(row=5,column=0,sticky="ew",padx=(0,5),pady=(8,0))
         apply_btn=ttk.Button(panel,name="apply",text="Complete",command=apply)
-        apply_btn.grid(row=4,column=1,sticky="ew",pady=(8,0))
+        apply_btn.grid(row=5,column=1,sticky="ew",pady=(8,0))
         panel.columnconfigure(1,weight=1)
-        controls=[field,cancel_btn,apply_btn]
+        controls=[field,position_box,cancel_btn,apply_btn]
         for idx,widget in enumerate(controls):
             def focus(target):
                 target.focus_set()
@@ -1584,7 +1591,8 @@ class Application:
             widget.bind("<Shift-Tab>",lambda e,target=controls[(idx-1)%len(controls)]:focus(target))
             widget.bind("<ISO_Left_Tab>",lambda e,target=controls[(idx-1)%len(controls)]:focus(target))
             widget.bind("<Escape>",cancel)
-            widget.bind("<Return>",cancel if widget is cancel_btn else apply)
+            if widget is not position_box:widget.bind("<Return>",cancel if widget is cancel_btn else apply)
+        position_box.bind("<<ComboboxSelected>>",preview)
         trace=year.trace_add("write",preview)
         try:
             translate_tree(self,panel);preview()

@@ -66,9 +66,9 @@ CHAPTERS={
  "点击 PDF 工具栏的「搜索…」或按 Ctrl+F，输入关键词后回车或点击搜索。程序跨页匹配原始文字层，当前结果用紫色边框高亮。用左右箭头、回车或 Shift+回车切换结果。\n\n点击 × 清除搜索高亮，不使用 OCR，不自动复制或修改待录入文本。较大文档逐页搜索；若页面读取失败或达到结果上限，会显示提示。"),
  "date-year":(
  "12. Add missing years",
- "Select Add year… above the input editor, choose a four-digit year (the current year is pre-filled), and check the number of rows before clicking Complete. For example, 12/31 becomes 12/31/2026 when the selected year is 2026.\n\nOnly complete rows containing a valid US M/D date are changed. Full dates, invalid dates (including Feb 29 in a non-leap year), amounts, blank rows, and other text remain unchanged. Undo restores the previous text. Input range and manual action settings are kept; automatic date detection still applies. Like an ordinary edit, source links are cleared. No typing starts automatically.",
+ "Select Add year… above the input editor, choose a four-digit year (the current year is pre-filled), and select year last (default) or year first. Check the count and example before clicking Complete. For 2026, 12/31 becomes 12/31/2026 or 2026/12/31.\n\nOnly complete rows containing a valid US M/D date are changed. Full dates, invalid dates (including Feb 29 in a non-leap year), amounts, blank rows, and other text remain unchanged. Undo restores the previous text. Input range and manual action settings are kept; automatic date detection still applies. Like an ordinary edit, source links are cleared. No typing starts automatically.",
  "12. 补全年份",
- "在待输入框上方点击「补全年份…」，选择四位年份（默认当前年份），确认将补全的行数后点击「补全」。例如选择 2026 年时，12/31 会变成 12/31/2026。\n\n仅整行有效的美式月/日日期会被修改。完整日期、无效日期（含平年 2 月 29 日）、金额、空行和其他文字不变，可撤销。保留录入范围和手动换行设置，自动日期判定仍有效。与普通编辑一样，清除原文行链接；不会自动录入。"),
+ "在待输入框上方点击「补全年份…」，选择四位年份（默认当前年份）及年份后置（默认）或前置，确认修改行数和示例后点击「补全」。例如选择 2026 年时，12/31 可变成 12/31/2026 或 2026/12/31。\n\n仅整行有效的美式月/日日期会被修改。完整日期、无效日期（含平年 2 月 29 日）、金额、空行和其他文字不变，可撤销。保留录入范围和手动换行设置，自动日期判定仍有效。与普通编辑一样，清除原文行链接；不会自动录入。"),
 }
 def guide_chapters(lang):
     i=2 if lang=="zh" else 0
