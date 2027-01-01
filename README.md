@@ -23,8 +23,8 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 
 ## Quick start (Windows x64)
 
-1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.4/PDF_Auto_Input_v0.9.4_Windows_x64.exe) and double-click it. No other files or Python installation are required.
-2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.4/PDF_Auto_Input_v0.9.4_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
+1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.5/PDF_Auto_Input_v0.9.5_Windows_x64.exe) and double-click it. No other files or Python installation are required.
+2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.5/PDF_Auto_Input_v0.9.5_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
 3. Open a PDF (optionally use `samples/synthetic_statement.pdf` from the ZIP), drag a rectangle around a column and review extracted data.
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. With confirmation enabled (default), press F8 twice for each new run. The first press only shows the current action; the second starts the countdown. Manual next-row entry during a run remains one press.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
@@ -37,7 +37,7 @@ An amber **Review selection edge** status flags possible clipping; it never corr
 
 ## Offline user guide
 
-Click **User guide** in the top bar for eleven navigable, read-only illustrated chapters. The guide uses the current interface language, with separate actual Windows screenshots for English and Simplified Chinese. It follows the current theme, remains fully offline, and is bundled inside the single EXE and folder-portable build. Opening the guide never starts input.
+Click **User guide** in the top bar for twelve navigable, read-only illustrated chapters. The guide uses the current interface language, with separate actual Windows screenshots for English and Simplified Chinese. It follows the current theme, remains fully offline, and is bundled inside the single EXE and folder-portable build. Opening the guide never starts input.
 
 [![Built-in English guide](docs/images/v0.9.4/guide-en.png)](docs/images/v0.9.4/guide-en.png)
 
@@ -45,7 +45,7 @@ Click **User guide** in the top bar for eleven navigable, read-only illustrated 
 
 ## Precision selection and PDF search
 
-**Auto loupe** appears next to the pointer during selection and handle adjustment at 100% zoom or below. Hold Alt to preview before the first click or at higher zoom; the overlay is passive and remains inside the PDF viewport, away from the real pointer. The magnification uses a bounded higher-resolution render when available. The crosshair does not alter capture geometry. Release Alt, finish/cancel the gesture or leave the PDF to hide it. Disable Auto loupe to use only manual preview. Manual Alt follows physical mouse movement; modifier keys such as Num Lock cannot trigger a loupe.
+**Auto loupe** appears next to the pointer during selection and handle adjustment at every supported zoom. Hold Alt to preview before the first click or when automatic display is off; the overlay is passive and remains inside the PDF viewport, away from the real pointer. The magnification uses a bounded higher-resolution render when available. The crosshair does not alter capture geometry. Release Alt, finish/cancel the gesture or leave the PDF to hide it. Disable Auto loupe to use only manual preview. Manual Alt follows physical mouse movement; modifier keys such as Num Lock cannot trigger a loupe.
 
 [![Actual selection magnifier](guide_assets/en/loupe.png)](guide_assets/en/loupe.png)
 
@@ -84,7 +84,7 @@ Use the theme selector in the top bar to switch instantly between Default (light
 
 ## Optional software updates
 
-If v0.7.0 or a newer standalone version is already installed, use its **Updates… → Check now** to install v0.9.4 without manually downloading the EXE. Starting with v0.7.0, the application checks the public GitHub stable Release in the background at startup (no account or token required). If a newer verified release exists, the **Updates…** button changes to **Update available**; a dialog may appear only when the main application is idle and focused with no document or input. Click **Updates…** any time to check manually, disable startup checks, view release notes, skip a version or defer. From v0.8.2 the dialog selects the current language from publisher-authored bilingual notes and clearly labels a fallback to original notes if a translation is absent. From v0.9.1 a successful standalone update shows a one-time localized new-features notice on the new application; normal relaunches do not show it.
+If v0.7.0 or a newer standalone version is already installed, use its **Updates… → Check now** to install v0.9.5 without manually downloading the EXE. Starting with v0.7.0, the application checks the public GitHub stable Release in the background at startup (no account or token required). If a newer verified release exists, the **Updates…** button changes to **Update available**; a dialog may appear only when the main application is idle and focused with no document or input. Click **Updates…** any time to check manually, disable startup checks, view release notes, skip a version or defer. From v0.8.2 the dialog selects the current language from publisher-authored bilingual notes and clearly labels a fallback to original notes if a translation is absent. From v0.9.1 a successful standalone update shows a one-time localized new-features notice on the new application; normal relaunches do not show it.
 
 [![Successful upgrade notice](docs/images/v0.9.4/update-notice-en.png)](docs/images/v0.9.4/update-notice-en.png)
 
@@ -134,6 +134,12 @@ Open **Review**. Keep automatic detection or explicitly choose Dates, Amounts or
 Click **Generate numbers…**, enter a starting value, increment and row count (1–10,000), then **Generate and replace**. Values `1001 / 1 / 5` generate 1001 through 1005, one per line. Exact decimal and negative increments, including zero, are supported. This replaces the editor contents and resets the row range; Undo restores the old content. Generation never starts input automatically.
 
 [![Number generation with start, increment and row count](docs/images/v0.9.4/number-generator.png)](docs/images/v0.9.4/number-generator.png)
+
+### Add missing years to dates
+
+Click **Add year…** above the editor. Choose a four-digit year (the current year is the default), preview the affected-row count and click **Complete**. For example, selecting 2026 changes a row of `12/31` into `12/31/2026`. Only valid whole US M/D rows are altered; existing year dates, invalid dates, amounts, blank rows and other text stay unchanged. Undo is available, the selected input range is preserved, and automatic date detection still applies. As with manual edits, original source links are cleared.
+
+[![Actual date-year completion dialog](guide_assets/en/date-year.png)](guide_assets/en/date-year.png)
 
 ### 6. Build a custom row action
 

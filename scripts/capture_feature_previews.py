@@ -53,7 +53,7 @@ def modal_capture(root,operation,find,name,ready=lambda w:True,prepare=lambda w:
             if time.monotonic()<deadline:timer=root.after(80,poll);return
             errors.append(RuntimeError(f'Modal not ready for {name}'))
             for child in root.winfo_children():
-                if isinstance(child,tk.Toplevel) or str(child).endswith('.number_generator'):child.destroy()
+                if isinstance(child,tk.Toplevel) or str(child).endswith(('.number_generator','.date_year')):child.destroy()
             return
         try:
             if isinstance(w,tk.Toplevel):

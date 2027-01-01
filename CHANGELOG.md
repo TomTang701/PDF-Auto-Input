@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.5 — 2027-01-01
+
+- Add an explicit bilingual editor tool to complete missing years on valid whole US M/D date rows. Custom four-digit year, change-count preview and Undo; non-date rows, existing years, invalid dates and whitespace are preserved.
+- Remove the automatic selection magnifier’s 100% zoom ceiling. The overlay, Alt preview, opt-out, bounded render cache and original coordinates are preserved.
+- Expand date, GUI, zoom/scroll, native Windows mouse and packaged update regression tests.
+
 ## v0.9.4 — 2027-01-01
 
 - Preserve PDF search completeness warnings when switching languages; report the result limit only if additional matches actually exist.

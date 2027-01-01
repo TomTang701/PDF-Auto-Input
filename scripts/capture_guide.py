@@ -71,14 +71,11 @@ def main():
                     assert ("Example update notice" in text)==(lang=="en"),text
                     capture.screenshot(app.updates.panel,"update.png");app.updates.close()
                 app.updates.release=None;app.updates.refresh()
-                # Magnifier is a real canvas overlay during a low-zoom selection.
-                app.selection_mode_var.set("Free rectangle");app.set_zoom(50)
-                app.canvas.xview_moveto(0);app.canvas.yview_moveto(0);root.update()
-                def point(px,py):
-                    return SimpleNamespace(x=round(app.margin+px*app.image_size[0]-app.canvas.canvasx(0)),
-                        y=round(app.margin+py*app.image_size[1]-app.canvas.canvasy(0)),state=0)
-                app.select_begin(point(420/612,50/792));root.update()
-                app.select_move(point(545/612,140/792));app.loupe.render_now();root.update()
+                # Magnifier is a real canvas overlay during a scrolled high-zoom selection.
+                app.selection_mode_var.set("Free rectangle");app.set_zoom(150)
+                app.canvas.xview_moveto(.4);app.canvas.yview_moveto(.15);root.update()
+                app.select_begin(SimpleNamespace(x=90,y=70,state=0));root.update()
+                app.select_move(SimpleNamespace(x=150,y=120,state=0));app.loupe.render_now();root.update()
                 assert app.canvas.find_withtag("loupe")
                 capture.screenshot(root,"loupe.png");app.cancel_smart_gesture()
                 assert not app.canvas.find_withtag("loupe")
@@ -89,6 +86,14 @@ def main():
                 capture.screenshot(root,"search.png");app.search.hide()
                 capture.capture_prompt(app,root,"run.png")
                 root.deiconify();root.attributes("-topmost",True);root.lift();root.focus_force();root.update()
+                # Capture the real explicit date-year tool, with synthetic values only.
+                app.replace_text("12/31\n1/2\n2/29\n12/25/2025\n$12.34")
+                def year_panel():return next((w for w in root.winfo_children() if str(w).endswith(".date_year")),None)
+                def year_values(w):
+                    field=w.nametowidget("year");field.delete(0,"end");field.insert(0,"2026")
+                    assert "2" in w.nametowidget("summary").cget("text")
+                capture.modal_capture(root,app.complete_years,year_panel,"date-year.png",prepare=year_values,finish=lambda w:w.nametowidget("apply").invoke())
+                assert app.text_value()=="12/31/2026\n1/2/2026\n2/29\n12/25/2025\n$12.34"
                 # Test all actual help assets, using the same reader linked from the toolbar.
                 assert set(p.stem for p in capture.OUT.glob("*.png"))==set(CHAPTERS)
                 root.attributes("-topmost",False);app.guide.open();app.guide.panel.lift();app.guide.panel.focus_force();root.update()

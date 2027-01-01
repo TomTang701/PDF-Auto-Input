@@ -18,7 +18,7 @@ from PIL import Image, ImageTk
 from i18n import translate
 
 def lens_visible(inside,gesturing,zoom,automatic,manual):
-    return bool(inside and (manual or (automatic and gesturing and zoom<=100)))
+    return bool(inside and (manual or (automatic and gesturing)))
 
 def lens_position(x,y,w,h,lw,lh,gap=15):
     """Find a fully visible location that never covers the actual cursor."""

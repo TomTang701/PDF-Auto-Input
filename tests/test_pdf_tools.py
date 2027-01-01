@@ -39,7 +39,7 @@ class PDFTools(unittest.TestCase):
             finally:doc.close()
     def test_lens_trigger_boundaries(self):
         self.assertTrue(lens_visible(True,True,100,True,False))
-        self.assertFalse(lens_visible(True,True,125,True,False))
+        self.assertTrue(lens_visible(True,True,125,True,False))
         self.assertFalse(lens_visible(True,True,75,False,False))
         self.assertFalse(lens_visible(True,False,75,True,False))
         self.assertTrue(lens_visible(True,False,300,False,True))

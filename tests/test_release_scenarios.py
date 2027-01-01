@@ -69,10 +69,10 @@ class ReleaseScenarios(unittest.TestCase):
             def visible():return bool(app.canvas.find_withtag("loupe"))
             with patch("pdf_tools.alt_physically_down",return_value=False):
                 for mode in ("Free rectangle","Two-point smart"):
-                    for zoom,auto,expected in ((50,True,True),(100,True,True),(125,True,False),(50,False,False)):
+                    for zoom,auto,expected in ((50,True,True),(100,True,True),(125,True,True),(200,True,True),(300,True,True),(50,False,False),(300,False,False)):
                         app.selection_mode_var.set(mode);app.set_zoom(zoom);app.loupe_var.set(auto)
                         app.smart_regions.clear();app._restore_smart_region();app._draw_selection()
-                        app.canvas.xview_moveto(0);app.canvas.yview_moveto(0);root.update()
+                        app.canvas.xview_moveto(.2 if zoom>100 else 0);app.canvas.yview_moveto(.2 if zoom>100 else 0);root.update()
                         app.select_begin(evt(MARGIN+60,MARGIN+60))
                         app.select_move(evt(MARGIN+100,MARGIN+90,0x20008))
                         app.loupe.render_now();root.update()
@@ -134,7 +134,8 @@ class ReleaseScenarios(unittest.TestCase):
                 self.assertTrue(pump(root,lambda:not alt_physically_down() and not vis()),"Alt release did not hide magnifier")
                 move(MARGIN+220,MARGIN+140);self.assertFalse(vis())
                 # Real two-point selection with automatic display enabled.
-                app.selection_mode_var.set("Two-point smart");app.loupe_var.set(True);root.update()
+                app.selection_mode_var.set("Two-point smart");app.loupe_var.set(True);app.set_zoom(150)
+                app.canvas.xview_moveto(.15);app.canvas.yview_moveto(.15);root.update()
                 move(MARGIN+205,MARGIN+32);u.mouse_event(0x0002,0,0,0,0);u.mouse_event(0x0004,0,0,0,0);root.update()
                 move(MARGIN+260,MARGIN+100)
                 self.assertTrue(pump(root,vis),"Two-point loupe missing")
@@ -148,7 +149,7 @@ class ReleaseScenarios(unittest.TestCase):
                 u.SetCursorPos(check.winfo_rootx()+check.winfo_width()//2,check.winfo_rooty()+check.winfo_height()//2)
                 root.update();u.mouse_event(0x0002,0,0,0,0);u.mouse_event(0x0004,0,0,0,0);root.update()
                 self.assertFalse(app.loupe_var.get(),"Real checkbox click did not disable automatic magnifier")
-                for zoom,lock in ((50,False),(100,True),(150,True),(75,False)):
+                for zoom,lock in ((50,False),(100,True),(150,True),(75,False),(300,False)):
                     numlock(lock);app.set_zoom(zoom);app.canvas.xview_moveto(0);app.canvas.yview_moveto(0);root.update()
                     move(MARGIN+60,MARGIN+45);u.mouse_event(0x0002,0,0,0,0);root.update()
                     move(MARGIN+105,MARGIN+75);root.update()

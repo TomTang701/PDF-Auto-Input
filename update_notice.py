@@ -5,10 +5,10 @@ from i18n import translate
 from updater import VERSION,version_tuple
 
 NOTES={
- "en":("Search completeness warnings stay visible when switching languages, and the result limit is only reported when additional matches exist.",
-       "Start confirmation and focus recovery messages follow the configured hotkey rather than the default F8."),
- "zh":("切换语言时保留 PDF 搜索完整性提示；仅在确实还有更多匹配时报告结果上限。",
-       "启动确认及焦点恢复提示适配自定义快捷键，不再固定显示默认 F8。"),
+ "en":("Add a missing year to valid US month/day rows using an explicit editor tool. Choose the year, preview the row count, and undo if needed.",
+       "Automatic selection magnifier now works at every supported zoom. The manual Alt preview remains available."),
+ "zh":("新增补全年份工具：可自定义年份，仅补全有效的美式月/日行，预览修改行数并支持撤销。",
+       "自动放大镜支持全部缩放比例，仍可按住 Alt 手动预览。"),
 }
 def notice_text(language):
     return "\n\n".join("• "+line for line in NOTES["zh" if language=="zh" else "en"])

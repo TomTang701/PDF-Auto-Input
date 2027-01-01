@@ -1,6 +1,7 @@
 """PDF Auto Input - local Tk desktop application."""
 from __future__ import annotations
 from pathlib import Path
+from datetime import date
 from queue import Queue, Empty
 import math
 import sys
@@ -15,7 +16,7 @@ from input_engine import Controller, Config, ACTIVE, MAX_SEQUENCE, validate_sequ
 from key_actions import DISPLAY_KEYS, SingleKeyCapture, validate_control_sequence
 from win_input import WindowsKeyboard, Hotkeys
 from i18n import translate, choice_labels
-from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows
+from workbench import parse_page_range, BatchSession, BatchPage, BatchResult, review_context, Preferences, HOTKEY_CHOICES, validate_hotkeys, date_only_rows, generate_number_rows, complete_date_years
 
 from updater import VERSION, apply_update, acknowledge_start, cleanup_finished
 from update_ui import UpdateUI
@@ -360,6 +361,8 @@ class Application:
         ttk.Label(textheading,text="Input text",style="Section.TLabel").pack(side="left")
         self.number_btn=ttk.Button(textheading,text="Generate numbers…",command=self.generate_numbers)
         self.number_btn.pack(side="right")
+        self.year_btn=ttk.Button(textheading,text="Add year…",command=self.complete_years)
+        self.year_btn.pack(side="right",padx=(0,4))
         texttools=ttk.Frame(textbar);texttools.pack(fill="x",pady=(3,0))
         self.undo_btn=ttk.Button(texttools,text="Undo",width=5,style="Tool.TButton",command=self.undo_input)
         self.review_btn=ttk.Button(texttools,text="Review",width=7,style="Tool.TButton",command=self.open_review)
@@ -452,7 +455,7 @@ class Application:
         self.trim_var=tk.BooleanVar(value=self.preferences.settings["trim"])
         self.auto_date_var=tk.BooleanVar(value=self.preferences.settings["auto_date"])
         self.date_confirm_var=tk.BooleanVar(value=self.preferences.settings["double_start"])
-        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.find_btn,"normal"),(self.loupe_check,"normal"),(self.guide_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.theme_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
+        self.setting_widgets=[(self.hotkey_btn,"normal"),(self.find_btn,"normal"),(self.loupe_check,"normal"),(self.guide_btn,"normal"),(self.append_btn,"normal"),(self.batch_btn,"normal"),(self.next_capture_btn,"normal"),(self.review_btn,"normal"),(self.number_btn,"normal"),(self.year_btn,"normal"),(self.undo_btn,"normal"),(self.template_btn,"normal"),(self.language_box,"readonly"),(self.theme_box,"readonly"),(self.selection_mode_box,"readonly"),(self.advanced_btn,"normal")]
         def combo(parent,row,col,label,var,vals,width=12):
             field=ttk.Frame(parent);field.grid(row=row,column=col,sticky="ew",padx=(0,5))
             ttk.Label(field,text=label,style="Subtitle.TLabel").pack(side="left",anchor="w",padx=(0,3))
@@ -1530,6 +1533,79 @@ class Application:
             self._reset_row_action()
             self.start_var.set("1");self.end_var.set("0")
             self.replace_text(result)
+            self.editor.focus_set()
+
+    def complete_years(self):
+        """Append a custom year to valid whole M/D editor rows, only on confirmation."""
+        if self.engine.active or self.modal_busy or self.closing:return
+        self.modal_busy=True
+        previous=self.root.focus_displayof()
+        original=self.text_value()
+        result=None
+        panel=ttk.Frame(self.root,name="date_year",padding=16,borderwidth=2,relief="ridge")
+        year=tk.StringVar(value=str(date.today().year))
+        def cancel(_=None):
+            if panel.winfo_exists():panel.destroy()
+            return "break"
+        def preview(*_):
+            try:
+                value,count=complete_date_years(original,year.get())
+            except ValueError as exc:
+                summary.configure(text=tr(self,str(exc)))
+                apply_btn.configure(state="disabled")
+                return None
+            summary.configure(text=tr(self,f"{count} date rows will be completed"))
+            apply_btn.configure(state="normal" if count else "disabled")
+            return value if count else None
+        def apply(_=None):
+            nonlocal result
+            updated=preview()
+            if updated is None:return "break"
+            result=updated
+            return cancel()
+        ttk.Label(panel,text="Add missing year",style="Section.TLabel").grid(row=0,column=0,columnspan=2,sticky="w",pady=(0,8))
+        ttk.Label(panel,text="Year").grid(row=1,column=0,sticky="w",padx=(0,12),pady=4)
+        field=ttk.Entry(panel,name="year",width=18,textvariable=year)
+        field.grid(row=1,column=1,sticky="ew",pady=4)
+        ttk.Label(panel,text="Only valid US M/D rows gain the selected year (12/31 → 12/31/YYYY). Other rows stay unchanged. Undo is available.",wraplength=330,justify="left").grid(row=2,column=0,columnspan=2,sticky="w",pady=(8,4))
+        summary=ttk.Label(panel,name="summary",text="",wraplength=330,justify="left")
+        summary.grid(row=3,column=0,columnspan=2,sticky="w",pady=(4,0))
+        cancel_btn=ttk.Button(panel,name="cancel",text="Cancel",command=cancel)
+        cancel_btn.grid(row=4,column=0,sticky="ew",padx=(0,5),pady=(8,0))
+        apply_btn=ttk.Button(panel,name="apply",text="Complete",command=apply)
+        apply_btn.grid(row=4,column=1,sticky="ew",pady=(8,0))
+        panel.columnconfigure(1,weight=1)
+        controls=[field,cancel_btn,apply_btn]
+        for idx,widget in enumerate(controls):
+            def focus(target):
+                target.focus_set()
+                return "break"
+            widget.bind("<Tab>",lambda e,target=controls[(idx+1)%len(controls)]:focus(target))
+            widget.bind("<Shift-Tab>",lambda e,target=controls[(idx-1)%len(controls)]:focus(target))
+            widget.bind("<ISO_Left_Tab>",lambda e,target=controls[(idx-1)%len(controls)]:focus(target))
+            widget.bind("<Escape>",cancel)
+            widget.bind("<Return>",cancel if widget is cancel_btn else apply)
+        trace=year.trace_add("write",preview)
+        try:
+            translate_tree(self,panel);preview()
+            panel.place(relx=.5,rely=.5,anchor="center")
+            panel.lift();panel.update_idletasks();panel.grab_set()
+            field.focus_set();field.selection_range(0,"end")
+            self.root.wait_window(panel)
+        except tk.TclError:
+            if not self.closing:raise
+        finally:
+            try:year.trace_remove("write",trace)
+            except tk.TclError:pass
+            self.modal_busy=False
+            if not self.closing:
+                if panel.winfo_exists():panel.destroy()
+                if previous is not None and previous.winfo_exists() and self.root.focus_displayof() is not None:
+                    previous.focus_set()
+        if result is not None and not self.closing:
+            # This is an explicit edit: preserve selected input range/manual action.
+            # Source links are invalidated as for ordinary editor changes.
+            self.replace_text(result,new_batch=False)
             self.editor.focus_set()
 
     def undo_input(self):

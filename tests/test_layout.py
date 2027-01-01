@@ -47,6 +47,7 @@ class LayoutLogicTests(unittest.TestCase):
                         app.language_var.set(lang);app._change_language();root.update()
                         self.assertEqual(app.loupe_check.cget("text"),"Auto Magnifier (or hold Alt)" if lang=="English" else "自动放大镜（按住 Alt 亦可）")
                         self.assertTrue(inside(app.loupe_check,app.capturebar))
+                        self.assertTrue(inside(app.year_btn,root),(width,height,lang,"Add year"))
                         for widget in (app.row_action_box,app.mode_box,app.start_btn,app.stop_btn,app.progress,app.advanced_btn):
                             self.assertTrue(inside(widget,root),(width,height,lang,str(widget),widget.winfo_geometry()))
                         self.assertTrue(inside(app.row_action_box,app.primary_settings))

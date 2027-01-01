@@ -56,14 +56,19 @@ CHAPTERS={
  "「更新… → 立即检查」查询官方 GitHub 发布版本。若有经过验证的新版本，优先使用当前语言显示更新说明。更新是可选项，正常提取功能可离线使用。\n\n单文件 EXE 选择「立即更新」并确认；下载后校验文件，原文件备份至新程序成功启动。请先保存待输入内容，重启后 PDF 与暂存录入内容会清除。文件夹便携版和源码版通过发布页手动更新。独立 EXE 成功更新并重启后首次显示新功能说明。"),
  "loupe":(
  "10. Selection magnifier",
- "The Auto Magnifier checkbox shows a magnified view beside the pointer only during selection or handle adjustment at zoom 100% or less. Hold Alt to preview before the first click or at higher zoom. The red crosshair marks the real pointer position.\n\nRelease Alt, finish the selection, press Esc, or move outside the PDF to hide it. The original PDF coordinates and extracted data never change. Turn off Auto Magnifier to disable automatic display.",
+ "The Auto Magnifier checkbox shows a magnified view beside the pointer only during selection or handle adjustment at every supported zoom. Hold Alt to preview before the first click or when automatic display is off. The red crosshair marks the real pointer position.\n\nRelease Alt, finish the selection, press Esc, or move outside the PDF to hide it. The original PDF coordinates and extracted data never change. Turn off Auto Magnifier to disable automatic display.",
  "10. 框选局部放大镜",
- "勾选自动放大镜时，在缩放不超过 100% 正在框选或调整手柄的过程中，鼠标旁显示局部放大画面。按住 Alt 可在第一次点击前或在更高缩放比例手动预览。红色十字表示真实鼠标位置。\n\n松开 Alt、完成框选、按 Esc 或移出 PDF 即隐藏；原始 PDF 坐标及录入数据不变。取消自动放大镜后仍可按 Alt 手动使用。"),
+ "勾选自动放大镜时，在任意支持的缩放比例下进行框选或调整手柄，鼠标旁显示局部放大画面。按住 Alt 可在第一次点击前或关闭自动放大镜时手动预览。红色十字表示真实鼠标位置。\n\n松开 Alt、完成框选、按 Esc 或移出 PDF 即隐藏；原始 PDF 坐标及录入数据不变。取消自动放大镜后仍可按 Alt 手动使用。"),
  "search":(
  "11. Find text across pages",
  "Choose Find… in the PDF toolbar (or Ctrl+F), enter a keyword, then press Enter or Find. The application searches the existing text layer across pages and outlines the current match in purple. Use the arrows or Enter/Shift+Enter to navigate.\n\nClose × to clear search highlights. No OCR, no automatic copying and no changes to the extracted input. A large document is searched one page at a time; rare unreadable pages or a result limit are indicated.",
  "11. PDF 全文搜索",
  "点击 PDF 工具栏的「搜索…」或按 Ctrl+F，输入关键词后回车或点击搜索。程序跨页匹配原始文字层，当前结果用紫色边框高亮。用左右箭头、回车或 Shift+回车切换结果。\n\n点击 × 清除搜索高亮，不使用 OCR，不自动复制或修改待录入文本。较大文档逐页搜索；若页面读取失败或达到结果上限，会显示提示。"),
+ "date-year":(
+ "12. Add missing years",
+ "Select Add year… above the input editor, choose a four-digit year (the current year is pre-filled), and check the number of rows before clicking Complete. For example, 12/31 becomes 12/31/2026 when the selected year is 2026.\n\nOnly complete rows containing a valid US M/D date are changed. Full dates, invalid dates (including Feb 29 in a non-leap year), amounts, blank rows, and other text remain unchanged. Undo restores the previous text. Input range and manual action settings are kept; automatic date detection still applies. Like an ordinary edit, source links are cleared. No typing starts automatically.",
+ "12. 补全年份",
+ "在待输入框上方点击「补全年份…」，选择四位年份（默认当前年份），确认将补全的行数后点击「补全」。例如选择 2026 年时，12/31 会变成 12/31/2026。\n\n仅整行有效的美式月/日日期会被修改。完整日期、无效日期（含平年 2 月 29 日）、金额、空行和其他文字不变，可撤销。保留录入范围和手动换行设置，自动日期判定仍有效。与普通编辑一样，清除原文行链接；不会自动录入。"),
 }
 def guide_chapters(lang):
     i=2 if lang=="zh" else 0
