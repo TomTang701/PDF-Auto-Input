@@ -1,5 +1,11 @@
 # PDF Auto Input — 测试报告
 
+## v0.9.4
+- Local Linux: 187 tests, 153 passed, 34 native/GUI skipped; portable x64 launcher, bundled source and guide asset static checks passed.
+- [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/53129783427): 187 tests, 185 passed, two portable-only checks skipped (passed locally). Search cap boundary, unreadable-page warnings, language switching, custom start key and real-window search tests passed. All existing native input and PDF regression tests passed.
+- Actual published v0.9.3 EXE verified against SHA-256 and upgraded twice, retaining settings and dark theme. Both English and Chinese one-time notices, startup acknowledgement, staging cleanup and ordinary relaunch verified. Packaged launch and bilingual offline guide smoke tests passed.
+- Refreshed real Windows synthetic-data screenshots; sample update illustration always shows a strictly newer version. Folder-portable launcher verified statically; real Sage 50 acceptance remains unverified.
+
 ## v0.9.3
 - Local Linux: 179 tests, 146 passed, 33 native/GUI skipped. Both static portable checks passed. Real PDF matrix covers five font styles, five font sizes, two selection modes, repeated narrow characters and financial strings; boundary warnings preserve extraction.
 - [Final Windows CI](https://github.com/TomTang701/PDF-Auto-Input/actions/runs/52936572865): 179 tests, 177 passed, two portable-only skipped (passed locally). Actual native Win32 EDIT controls verified same-window child focus changes stop a partly typed row; deliberate navigation and manual next-row behavior preserved. GUI verified amber boundary advisory, language switch, zoom and scroll reuse, and clear cancelled-confirmation status. Existing native input, layout, magnifier and search regressions passed.

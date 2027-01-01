@@ -5,6 +5,7 @@
 - Preserve PDF search completeness warnings when switching languages; report the result limit only if additional matches actually exist.
 - Honor the configured start hotkey in the bilingual confirmation and focus-recovery status.
 - Add regression coverage for search cap boundaries, language refresh and configurable start keys; packaged update verification starts from published v0.9.3.
+- Generate synthetic update illustrations with a genuinely newer example version, avoiding confusing same-version numbers in the bilingual guide.
 
 ## v0.9.3 — 2026-12-31
 
