@@ -5,12 +5,10 @@ from i18n import translate
 from updater import VERSION,version_tuple
 
 NOTES={
- "en":("A non-blocking selection edge advisory helps identify partially cut PDF text; captured data stays unchanged.",
-       "Stronger keyboard focus protection stops an active text row if the destination field changes unexpectedly.",
-       "Faster search of nonmatching pages and indexed scrolling labels; expanded PDF and native Windows regression tests."),
- "zh":("新增选区边缘提示，帮助发现可能截断的文字；不自动修改提取数据。",
-       "加强录入焦点保护：正在输入的一行若意外切换输入框，将立即终止。",
-       "优化无匹配页面搜索与行号滚动性能，增加 PDF 和 Windows 原生回归测试。"),
+ "en":("Search completeness warnings stay visible when switching languages, and the result limit is only reported when additional matches exist.",
+       "Start confirmation and focus recovery messages follow the configured hotkey rather than the default F8."),
+ "zh":("切换语言时保留 PDF 搜索完整性提示；仅在确实还有更多匹配时报告结果上限。",
+       "启动确认及焦点恢复提示适配自定义快捷键，不再固定显示默认 F8。"),
 }
 def notice_text(language):
     return "\n\n".join("• "+line for line in NOTES["zh" if language=="zh" else "en"])

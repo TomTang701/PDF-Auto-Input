@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.4 — 2027-01-01
+
+- Preserve PDF search completeness warnings when switching languages; report the result limit only if additional matches actually exist.
+- Honor the configured start hotkey in the bilingual confirmation and focus-recovery status.
+- Add regression coverage for search cap boundaries, language refresh and configurable start keys; packaged update verification starts from published v0.9.3.
+
 ## v0.9.3 — 2026-12-31
 
 - Add a localized amber, nonblocking selection-edge advisory for materially cut text and excluded smart tokens. It preserves extraction; templates, append and batch previews show warnings too.

@@ -177,10 +177,17 @@ class PDFSearch:
     def tr(self,text):return translate(self.app.language,text)
     def refresh(self):
         self.find.configure(text=self.tr("Find"))
-        self.status.set(self.tr(self.status_raw))
+        self._render_status()
         self._buttons()
+    def _render_status(self):
+        # Keep search completeness warnings through language changes and navigation.
+        parts=[self.tr(self.status_raw)]
+        if self.results and not self.busy and self.status_raw:
+            if self.truncated:parts.append(self.tr("Result limit reached"))
+            if self.errors:parts.append(self.tr("Some pages could not be read"))
+        self.status.set(" • ".join(parts))
     def _set(self,text):
-        self.status_raw=text;self.status.set(self.tr(text));self._buttons()
+        self.status_raw=text;self._render_status();self._buttons()
     def _buttons(self):
         state="normal" if self.results and not self.busy else "disabled"
         self.prev.configure(state=state);self.next_btn.configure(state=state)
@@ -197,6 +204,7 @@ class PDFSearch:
             try:self.root.after_cancel(self.pending)
             except tk.TclError:pass
         self.pending=None;self.busy=False;self.results=[];self.current=-1;self.document=None;self.term=""
+        self.page=0;self.errors=0;self.truncated=False
         self.app.canvas.delete("search-match");self._set("")
     def _query_changed(self,*_):
         if hasattr(self,"status_raw"):self.reset()
@@ -221,8 +229,7 @@ class PDFSearch:
         if self.app.closing or self.document is not self.app.doc or not self.busy:self.reset();return
         if self.app.engine.active:
             self.pending=self.root.after(100,self._step);return
-        if self.page>=len(self.document) or len(self.results)>=self.LIMIT:
-            self.truncated=self.page<len(self.document) or len(self.results)>=self.LIMIT
+        if self.page>=len(self.document) or self.truncated:
             self.busy=False
             if self.results:
                 if self._safe():self.next(1)
@@ -230,10 +237,14 @@ class PDFSearch:
             else:self._set("No matches found" if not self.errors else "No matches found; some pages could not be read")
             return
         try:
+            # Probe one additional match, even at the cap, to distinguish an
+            # exact count from an incomplete result list. Remain page-at-a-time.
+            remaining=self.LIMIT-len(self.results)
             if self.page==self.app.index and self.app.view:
-                items=self.app.view.find_text(self.term,self.LIMIT-len(self.results))
-            else:items=self.document.search_page(self.page,self.term,self.LIMIT-len(self.results))
-            self.results.extend(Match(self.page,rects) for rects in items)
+                items=self.app.view.find_text(self.term,remaining+1)
+            else:items=self.document.search_page(self.page,self.term,remaining+1)
+            self.results.extend(Match(self.page,rects) for rects in items[:remaining])
+            self.truncated=len(items)>remaining
         except Exception:self.errors+=1
         self.page+=1
         self._set(f"Searching page {min(self.page+1,len(self.document))} of {len(self.document)}")
@@ -242,11 +253,6 @@ class PDFSearch:
         total=len(self.results)
         if self.current<0:self._set(f"{total} matches found")
         else:self._set(f"Match {self.current+1} / {total} • page {self.results[self.current].page+1}")
-        if self.truncated or self.errors:
-            extra=[]
-            if self.truncated:extra.append(self.tr("Result limit reached"))
-            if self.errors:extra.append(self.tr("Some pages could not be read"))
-            self.status.set(self.status.get()+" • "+" • ".join(extra))
     def next(self,d):
         if not self.results or self.busy or not self._safe():return "break"
         index=(self.current+d)%len(self.results) if self.current>=0 else (0 if d>0 else len(self.results)-1)

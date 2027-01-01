@@ -121,7 +121,7 @@ ZH={
 "Keyboard injection is Windows-only":"仅 Windows 支持键盘模拟","Global hotkeys are Windows-only":"仅 Windows 支持全局快捷键",
 }
 ZH.update({
-"Confirm start with two hotkey presses":"双 F8 确认启动",
+"Confirm start with two hotkey presses":"双按快捷键确认启动",
 "{key} again to start · Move mouse to cancel":"再按 {key} 开始 · 移动鼠标取消",
 "Press start hotkey again to confirm":"再次按启动快捷键确认",
 "Confirmation reset; press start hotkey again":"确认已重置，请再次按启动快捷键。",
@@ -160,6 +160,7 @@ for nav,label in {"Insert":"插入","End":"行尾","Down":"向下","Page Down":"
     "Right":"向右","Home":"行首","Up":"向上","Page Up":"上一页","Delete":"删除"}.items():ZH[f"NumPad {nav}"]=f"小键盘{label}"
 
 PATTERNS=[
+(r"Target focus changed; press (F\d+) again","目标焦点已变化，请重新按 {0}。"),
 (r"Searching page (\d+) of (\d+)","正在搜索第 {0}/{1} 页"),
 (r"Match (\d+) / (\d+) • page (\d+)","匹配 {0}/{1} • 第 {2} 页"),
 (r"(\d+) matches found","共找到 {0} 项"),

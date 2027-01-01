@@ -23,8 +23,8 @@ Designed for repetitive financial and spreadsheet data entry, without sending do
 
 ## Quick start (Windows x64)
 
-1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.3/PDF_Auto_Input_v0.9.3_Windows_x64.exe) and double-click it. No other files or Python installation are required.
-2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.3/PDF_Auto_Input_v0.9.3_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
+1. **Recommended:** [download the standalone Windows x64 EXE](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.4/PDF_Auto_Input_v0.9.4_Windows_x64.exe) and double-click it. No other files or Python installation are required.
+2. **Optional fallback:** [download the portable ZIP](https://github.com/TomTang701/PDF-Auto-Input/releases/download/v0.9.4/PDF_Auto_Input_v0.9.4_Windows_x64.zip), extract the entire archive, then double-click `PDF_Auto_Input/dist/PDF_Auto_Input.exe`. Only this folder-based launcher needs its adjacent `python/` and `app/` folders.
 3. Open a PDF (optionally use `samples/synthetic_statement.pdf` from the ZIP), drag a rectangle around a column and review extracted data.
 4. Focus the destination application's first editable field. Default hotkeys: **F8** start/next, **F10** stop. With confirmation enabled (default), press F8 twice for each new run. The first press only shows the current action; the second starts the countdown. Manual next-row entry during a run remains one press.
 5. Test on Notepad, Excel, or the provided synthetic key-test window before using actual records.
@@ -49,7 +49,7 @@ Click **User guide** in the top bar for eleven navigable, read-only illustrated 
 
 [![Actual selection magnifier](guide_assets/en/loupe.png)](guide_assets/en/loupe.png)
 
-**Find…** (Ctrl+F) searches the existing PDF text layer across pages, case-insensitively. Enter a phrase, click Find, and navigate with the previous/next arrows or Enter/Shift+Enter. A purple outline marks the current exact match. Close × to clear; queries are not stored. Large documents are processed page by page, with visible status and a 10,000-result ceiling. Search does not copy or modify editor text.
+**Find…** (Ctrl+F) searches the existing PDF text layer across pages, case-insensitively. Enter a phrase, click Find, and navigate with the previous/next arrows or Enter/Shift+Enter. A purple outline marks the current exact match. Close × to clear; queries are not stored. Large documents are processed page by page, with visible status and a 10,000-result ceiling. If additional matches exceed the ceiling or a page could not be read, a localized warning remains visible even after changing the language. Search does not copy or modify editor text.
 
 [![Actual PDF search and match highlight](guide_assets/en/search.png)](guide_assets/en/search.png)
 
@@ -84,7 +84,7 @@ Use the theme selector in the top bar to switch instantly between Default (light
 
 ## Optional software updates
 
-If v0.7.0 or a newer standalone version is already installed, use its **Updates… → Check now** to install v0.9.3 without manually downloading the EXE. Starting with v0.7.0, the application checks the public GitHub stable Release in the background at startup (no account or token required). If a newer verified release exists, the **Updates…** button changes to **Update available**; a dialog may appear only when the main application is idle and focused with no document or input. Click **Updates…** any time to check manually, disable startup checks, view release notes, skip a version or defer. From v0.8.2 the dialog selects the current language from publisher-authored bilingual notes and clearly labels a fallback to original notes if a translation is absent. From v0.9.1 a successful standalone update shows a one-time localized new-features notice on the new application; normal relaunches do not show it.
+If v0.7.0 or a newer standalone version is already installed, use its **Updates… → Check now** to install v0.9.4 without manually downloading the EXE. Starting with v0.7.0, the application checks the public GitHub stable Release in the background at startup (no account or token required). If a newer verified release exists, the **Updates…** button changes to **Update available**; a dialog may appear only when the main application is idle and focused with no document or input. Click **Updates…** any time to check manually, disable startup checks, view release notes, skip a version or defer. From v0.8.2 the dialog selects the current language from publisher-authored bilingual notes and clearly labels a fallback to original notes if a translation is absent. From v0.9.1 a successful standalone update shows a one-time localized new-features notice on the new application; normal relaunches do not show it.
 
 [![Successful upgrade notice](docs/images/v0.9.3/update-notice-en.png)](docs/images/v0.9.3/update-notice-en.png)
 

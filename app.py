@@ -1659,17 +1659,17 @@ class Application:
             snapshot=self._confirmation_snapshot(target)
             if snapshot is None:
                 self._cancel_date_prompt()
-                self.engine.message="Target focus changed; press F8 again";self._refresh_status();return
+                self.engine.message=f"Target focus changed; press {self.preferences.hotkeys[0]} again";self._refresh_status();return
             if not self.start_confirmation.press(snapshot):
                 if self.date_prompt_panel is not None:
                     self.date_prompt_panel.destroy();self.date_prompt_panel=None
                 if self._show_row_hint(target,snapshot):
                     self.engine.message="Press start hotkey again to confirm"
-                else:self.engine.message="Target focus changed; press F8 again"
+                else:self.engine.message=f"Target focus changed; press {self.preferences.hotkeys[0]} again"
                 self._refresh_status();return
             self._cancel_date_prompt()
             if self._confirmation_snapshot(target)!=snapshot:
-                self.engine.message="Target focus changed; press F8 again";self._refresh_status();return
+                self.engine.message=f"Target focus changed; press {self.preferences.hotkeys[0]} again";self._refresh_status();return
             expected_focus=snapshot[1]
         else:
             self._cancel_date_prompt()

@@ -14,7 +14,7 @@ import time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 
-VERSION="0.9.3"
+VERSION="0.9.4"
 REPO_URL="https://github.com/TomTang701/PDF-Auto-Input"
 API_URL="https://api.github.com/repos/TomTang701/PDF-Auto-Input/releases/latest"
 STAGE_PREFIX=".pdf-auto-update-"
